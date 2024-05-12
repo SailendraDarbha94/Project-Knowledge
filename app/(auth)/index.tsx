@@ -1,28 +1,90 @@
-import { Image, StyleSheet, Platform, Text } from "react-native";
+import {
+  Image,
+  StyleSheet,
+  View,
+  Platform,
+  Text,
+  Button,
+  TextInput,
+  TouchableOpacity,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { db } from "../../firebaseConfig";
-import { ref, get, child } from "firebase/database";
+import { auth } from "../../firebaseConfig";
 import { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
+import { signInWithEmailAndPassword } from "firebase/auth";
 
-export default function AuthScreen() {
-  const dbRef = ref(db);
+export default function LoginScreen() {
+  const router = useRouter();
 
-  const [data, setData] = useState<any>(null);
+  const [email, setEmail] = useState<string>("");
+  const [password, setPassword] = useState<string>("");
 
-  useEffect(() => {
-    get(child(dbRef, "challenges")).then((sai) => {
-        if (sai.exists()) {
-          setData(sai.val());
-        }
-      });
-  }, []);
+  const loginUser = async () => {
+    if (!email || !password) {
+      alert("Please enter credentials");
+    } else {
+      signInWithEmailAndPassword(auth, email, password)
+        .then((userCredential) => {
+          alert("USER LOGGED IN");
+          console.log("USER LOGGED IN", userCredential);
+          router.push("/(tabs)");
+        })
+        .catch((err) => {
+          alert("ERROR OCCURED");
+          console.log(err);
+        });
+    }
+  };
 
   return (
     <SafeAreaView>
-      <Text className="bg-blue-200 text-2xl text-center">Sign Up</Text>
-      <Text className="bg-blue-200 text-2xl text-center">
-        {data ? data.challenger : "data not found"}
+      <Text className="bg-blue-300 p-2 text-2xl text-center mb-4">
+        Welcome Back
       </Text>
+      <View>
+        <TextInput
+          className="text-lg bg-slate-400 text-white border-2 border-gray-500 m-2 p-2 rounded-xl "
+          placeholder="E-Mail Address"
+          autoCapitalize="none"
+          value={email}
+          onChangeText={setEmail}
+        />
+        <TextInput
+          className="text-lg bg-slate-400 text-white border-2 border-gray-500 m-2 p-2 rounded-xl "
+          placeholder="Password"
+          autoCapitalize="none"
+          value={password}
+          onChangeText={setPassword}
+        />
+      </View>
+      <View>
+        <TouchableOpacity style={styles.button} onPress={loginUser}>
+          <Text style={styles.buttonText} className="text-center">
+            Login
+          </Text>
+        </TouchableOpacity>
+      </View>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  button: {
+    marginHorizontal: "auto",
+    maxWidth: 120,
+    backgroundColor: "#6b21a8", // Equivalent to bg-purple-700
+    paddingHorizontal: 16, // Equivalent to px-4
+    paddingVertical: 12, // Equivalent to py-3
+    borderRadius: 12, // Equivalent to rounded-lg
+    shadowColor: "#000", // Shadow color
+    shadowOffset: { width: 0, height: 2 }, // Shadow position
+    shadowOpacity: 0.25, // Shadow opacity
+    shadowRadius: 3.84, // Shadow blur radius
+    elevation: 5, // Elevation for Android
+  },
+  buttonText: {
+    color: "#fff", // Equivalent to text-white
+    fontSize: 16, // Set text size
+  },
+});
