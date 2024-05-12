@@ -9,7 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function HomeScreen() {
   return (
     <SafeAreaView>
-      <Text className="bg-blue-200 text-sm text-center">Hello world</Text>
+      <Text className="bg-blue-200 text-2xl text-center">Hello something World</Text>
     </SafeAreaView>
   );
 }
