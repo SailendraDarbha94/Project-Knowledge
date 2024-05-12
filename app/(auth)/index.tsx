@@ -65,6 +65,7 @@ export default function LoginScreen() {
           </Text>
         </TouchableOpacity>
       </View>
+      <Button title="go home" onPress={() => router.push('/(tabs)')} />
     </SafeAreaView>
   );
 }
