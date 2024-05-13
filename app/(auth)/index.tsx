@@ -31,6 +31,8 @@ export default function LoginScreen() {
           router.push("/(tabs)");
         })
         .catch((err) => {
+          setEmail('')
+          setPassword('')
           alert("ERROR OCCURED");
           console.log(err);
         });
@@ -39,24 +41,28 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView>
-      <Text className="bg-blue-300 p-2 text-2xl text-center mb-4">
-        Welcome Back
+      <Text className="mt-10 p-2 text-2xl text-center mb-4">
+        Welcome to CoGrow
       </Text>
       <View>
         <TextInput
-          className="text-lg bg-slate-400 text-white border-2 border-gray-500 m-2 p-2 rounded-xl "
+          className="text-lg bg-slate-200 text-white border-2 border-gray-500 m-2 p-2 rounded-xl "
           placeholder="E-Mail Address"
           autoCapitalize="none"
           value={email}
           onChangeText={setEmail}
         />
         <TextInput
-          className="text-lg bg-slate-400 text-white border-2 border-gray-500 m-2 p-2 rounded-xl "
+          className="text-lg bg-slate-200 text-white border-2 border-gray-500 m-2 p-2 rounded-xl "
           placeholder="Password"
           autoCapitalize="none"
           value={password}
           onChangeText={setPassword}
         />
+      </View>
+      <View className="flex flex-row justify-center items-center">
+        <Text className="text-lg">Don't have an account?</Text>
+        <Button title="Sign Up" onPress={() => router.push('/(auth)/signup')} />
       </View>
       <View>
         <TouchableOpacity style={styles.button} onPress={loginUser}>
@@ -65,15 +71,16 @@ export default function LoginScreen() {
           </Text>
         </TouchableOpacity>
       </View>
-      <Button title="go home" onPress={() => router.push('/(tabs)')} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
+    marginTop: 10,
     marginHorizontal: "auto",
     maxWidth: 120,
+    minWidth: 100,
     backgroundColor: "#6b21a8", // Equivalent to bg-purple-700
     paddingHorizontal: 16, // Equivalent to px-4
     paddingVertical: 12, // Equivalent to py-3

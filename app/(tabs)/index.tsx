@@ -13,9 +13,7 @@ import { useRouter } from "expo-router";
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from "react";
 export default function HomeScreen() {
-  const [uploading, setUploading] = useState<any>(null);
   const [image, setImage] = useState<any>(null);
-  const [uri, setUri] = useState<any>(null);
   const[url, setUrl] = useState<any>(null);
   const metadata = {
     contentType: 'image/jpeg'
@@ -24,8 +22,8 @@ export default function HomeScreen() {
   const uploadImage = async (uri:any) => {
     const res = await fetch(uri);
     const blob = await res.blob();
-    const filename = image.uri.substring(image.uri.lastIndexOf('/')+1)
-    const storageRef = ref(storage, 'images/' + new Date().getTime())
+    const filename = uri.substring(image.lastIndexOf('/')+1)
+    const storageRef = ref(storage, 'images/' + filename)
     const uploadTask = uploadBytesResumable(storageRef, blob)
 
     uploadTask.on("state_changed", (snap) => {
@@ -47,13 +45,13 @@ export default function HomeScreen() {
   const pickImageAsync = async () => {
     let result = await ImagePicker.launchImageLibraryAsync({
       allowsEditing: false,
-      quality: 1,
+      quality: 0.1,
     });
 
     if (!result.canceled) {
-      const source = {uri: result.assets[0].uri.toString()}
+      const source = result.assets[0].uri.toString()
       setImage(source)
-      uploadImage(source.uri)
+      uploadImage(source)
     } else {
       alert('You did not select any image.');
     }

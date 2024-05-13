@@ -6,6 +6,7 @@ import {
   Text,
   Button,
   TextInput,
+  TouchableOpacity,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { auth, db } from "../../firebaseConfig";
@@ -38,6 +39,8 @@ export default function AuthScreen() {
         if(password !== confirmPassword){
             alert('Passwords do not match')
             return
+        } else if(!email || !password || !confirmPassword || !firstName || !lastName){
+          alert('Please fill the details')
         } else {
             createUserWithEmailAndPassword(auth, email, password).then((userCredential) => {
                 const user = userCredential.user
@@ -64,49 +67,54 @@ export default function AuthScreen() {
 
   return (
     <SafeAreaView>
-      <Text className="bg-blue-300 p-2 text-2xl text-center mb-4">Register New User</Text>
+      <Text className="mt-10 p-2 text-2xl text-center mb-4">Create an Account</Text>
       <View>
         <TextInput
-          className="text-lg bg-slate-400 text-white border-2 border-gray-500 m-2 p-2 rounded-xl "
+          className="text-lg bg-blue-100 text-white  m-2 p-2 rounded-xl "
           placeholder="First Name"
           autoCapitalize="none"
           value={firstName}
           onChangeText={setFirstName}
         />
         <TextInput
-          className="text-lg bg-slate-400 text-white border-2 border-gray-500 m-2 p-2 rounded-xl "
+          className="text-lg bg-blue-100 text-white  m-2 p-2 rounded-xl "
           placeholder="Last Name"
           autoCapitalize="none"
           value={lastName}
           onChangeText={setLastName}
         />
         <TextInput
-          className="text-lg bg-slate-400 text-white border-2 border-gray-500 m-2 p-2 rounded-xl "
+          className="text-lg bg-blue-100 text-white  m-2 p-2 rounded-xl "
           placeholder="E-Mail Address"
           autoCapitalize="none"
           value={email}
           onChangeText={setEmail}
         />
         <TextInput
-          className="text-lg bg-slate-400 text-white border-2 border-gray-500 m-2 p-2 rounded-xl "
+          className="text-lg bg-blue-100 text-white  m-2 p-2 rounded-xl "
           placeholder="Password"
           autoCapitalize="none"
           value={password}
           onChangeText={setPassword}
         />
         <TextInput
-          className="text-lg bg-slate-400 text-white border-2 border-gray-500 m-2 p-2 rounded-xl "
+          className="text-lg bg-blue-100 text-white  m-2 p-2 rounded-xl "
           placeholder="Confirm Password"
           autoCapitalize="none"
           value={confirmPassword}
           onChangeText={setConfirmPassword}
         />
       </View>
-      <View>
-        <Button title="Sign Up" onPress={createNewUser} />
+      <View className="flex flex-row justify-center items-center">
+        <Text className="text-lg">Already have an account?</Text>
+        <Button title="Login" onPress={() => router.push('/(auth)')} />
       </View>
       <View>
-        <Button title="Go home" onPress={() => router.push('/(tabs)')} />
+        <TouchableOpacity style={styles.button} onPress={createNewUser}>
+          <Text style={styles.buttonText} className="text-center">
+            Sign Up
+          </Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
@@ -114,6 +122,22 @@ export default function AuthScreen() {
 
 const styles = StyleSheet.create({
   button: {
-    fontSize: 20,
+    marginTop: 10,
+    marginHorizontal: "auto",
+    maxWidth: 120,
+    minWidth: 100,
+    backgroundColor: "#6b21a8", // Equivalent to bg-purple-700
+    paddingHorizontal: 16, // Equivalent to px-4
+    paddingVertical: 12, // Equivalent to py-3
+    borderRadius: 12, // Equivalent to rounded-lg
+    shadowColor: "#000", // Shadow color
+    shadowOffset: { width: 0, height: 2 }, // Shadow position
+    shadowOpacity: 0.25, // Shadow opacity
+    shadowRadius: 3.84, // Shadow blur radius
+    elevation: 5, // Elevation for Android
+  },
+  buttonText: {
+    color: "#fff", // Equivalent to text-white
+    fontSize: 16, // Set text size
   },
 });
