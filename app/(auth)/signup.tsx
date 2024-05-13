@@ -67,46 +67,51 @@ export default function AuthScreen() {
 
   return (
     <SafeAreaView>
-      <Text className="mt-10 p-2 text-2xl text-center mb-4">Create an Account</Text>
+      <Text className="mt-10 p-2 text-2xl text-center mb-4 dark:text-white">Create an Account</Text>
       <View>
         <TextInput
-          className="text-lg bg-blue-100 text-white  m-2 p-2 rounded-xl "
+          className="text-lg bg-blue-100 text-black  m-2 p-2 rounded-xl "
           placeholder="First Name"
           autoCapitalize="none"
+          placeholderTextColor="black"
           value={firstName}
           onChangeText={setFirstName}
         />
         <TextInput
-          className="text-lg bg-blue-100 text-white  m-2 p-2 rounded-xl "
+          className="text-lg bg-blue-100 text-black  m-2 p-2 rounded-xl "
           placeholder="Last Name"
           autoCapitalize="none"
+          placeholderTextColor="black"
           value={lastName}
           onChangeText={setLastName}
         />
         <TextInput
-          className="text-lg bg-blue-100 text-white  m-2 p-2 rounded-xl "
+          className="text-lg bg-blue-100 text-black  m-2 p-2 rounded-xl "
           placeholder="E-Mail Address"
           autoCapitalize="none"
           value={email}
+          placeholderTextColor="black"
           onChangeText={setEmail}
         />
         <TextInput
-          className="text-lg bg-blue-100 text-white  m-2 p-2 rounded-xl "
+          className="text-lg bg-blue-100 text-black  m-2 p-2 rounded-xl "
           placeholder="Password"
           autoCapitalize="none"
+          placeholderTextColor="black"
           value={password}
           onChangeText={setPassword}
         />
         <TextInput
-          className="text-lg bg-blue-100 text-white  m-2 p-2 rounded-xl "
+          className="text-lg bg-blue-100 text-black  m-2 p-2 rounded-xl "
           placeholder="Confirm Password"
           autoCapitalize="none"
+          placeholderTextColor="black"
           value={confirmPassword}
           onChangeText={setConfirmPassword}
         />
       </View>
       <View className="flex flex-row justify-center items-center">
-        <Text className="text-lg">Already have an account?</Text>
+        <Text className="text-lg dark:text-white">Already have an account?</Text>
         <Button title="Login" onPress={() => router.push('/(auth)')} />
       </View>
       <View>

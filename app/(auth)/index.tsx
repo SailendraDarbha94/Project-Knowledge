@@ -41,27 +41,29 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView>
-      <Text className="mt-10 p-2 text-2xl text-center mb-4">
+      <Text className="mt-10 p-2 text-2xl text-center mb-4 dark:text-white">
         Welcome to CoGrow
       </Text>
       <View>
         <TextInput
-          className="text-lg bg-slate-200 text-white border-2 border-gray-500 m-2 p-2 rounded-xl "
+          className="text-lg bg-slate-200 text-black border-2 border-gray-500 m-2 p-2 rounded-xl "
           placeholder="E-Mail Address"
+          placeholderTextColor="black"
           autoCapitalize="none"
           value={email}
           onChangeText={setEmail}
         />
         <TextInput
-          className="text-lg bg-slate-200 text-white border-2 border-gray-500 m-2 p-2 rounded-xl "
+          className="text-lg bg-slate-200 text-black border-2 border-gray-500 m-2 p-2 rounded-xl "
           placeholder="Password"
           autoCapitalize="none"
+          placeholderTextColor="black"
           value={password}
           onChangeText={setPassword}
         />
       </View>
       <View className="flex flex-row justify-center items-center">
-        <Text className="text-lg">Don't have an account?</Text>
+        <Text className="text-lg dark:text-white">Don't have an account?</Text>
         <Button title="Sign Up" onPress={() => router.push('/(auth)/signup')} />
       </View>
       <View>
