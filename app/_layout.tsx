@@ -11,17 +11,25 @@ import "react-native-reanimated";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/firebaseConfig";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { ImageContext } from "../contexts/ImageContext";
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const [images, setImages] = useState<any>([]);
+
+  // Function to add a new image
+  const addImage = (image: any) => {
+    setImages((prevImages: any) => [...prevImages, image]);
+  };
+
   const [loaded] = useFonts({
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
   });
   const [user, setUser] = useState<any>(null);
-  const router = useRouter()
+  const router = useRouter();
   useEffect(() => {
     if (loaded) {
       SplashScreen.hideAsync();
@@ -30,10 +38,10 @@ export default function RootLayout() {
       if (user) {
         console.log("USER IS LOGGED IN");
         setUser(user);
-        router.push('/(tabs)')
+        router.push("/(tabs)");
       } else {
         console.log("USER NOT FOUND");
-        router.push('/(auth)')
+        router.push("/(auth)");
       }
     });
   }, [loaded]);
@@ -44,18 +52,20 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="+not-found" />
-        <Stack.Screen
-          name="(auth)/signup"
-          options={{ headerShown: false, headerTitle: "Sign Up Screen" }}
-        />
-        <Stack.Screen
-          name="(auth)/index"
-          options={{ headerShown: false, headerTitle: "Login Screen" }}
-        />
-      </Stack>
+      {/* <ImageContext.Provider value={{ images, addImage }}> */}
+        <Stack>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="+not-found" />
+          <Stack.Screen
+            name="(auth)/signup"
+            options={{ headerShown: false, headerTitle: "Sign Up Screen" }}
+          />
+          <Stack.Screen
+            name="(auth)/index"
+            options={{ headerShown: false, headerTitle: "Login Screen" }}
+          />
+        </Stack>
+      {/* </ImageContext.Provider> */}
     </ThemeProvider>
   );
 }

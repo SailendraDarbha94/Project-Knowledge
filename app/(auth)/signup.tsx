@@ -27,47 +27,65 @@ export default function AuthScreen() {
   //         }
   //       });
   //   }, []);
-       const router = useRouter();
+  const router = useRouter();
 
   const [email, setEmail] = useState<string>("");
   const [firstName, setFirstName] = useState<string>("");
   const [lastName, setLastName] = useState<string>("");
+  const [phone, setPhone] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [confirmPassword, setConfirmPassword] = useState<string>("");
 
-    const createNewUser = async () => {
-        if(password !== confirmPassword){
-            alert('Passwords do not match')
-            return
-        } else if(!email || !password || !confirmPassword || !firstName || !lastName){
-          alert('Please fill the details')
-        } else {
-            createUserWithEmailAndPassword(auth, email, password).then((userCredential) => {
-                const user = userCredential.user
-                console.log(user)
-                saveUserData(user.uid, firstName, lastName, user.email)
-            }).catch((error) => {
-                console.log(error)
-            })
-        }
-    }
-  const saveUserData = async (userId: string, firstName: string, lastName: string, email: string | null) => {
-    try {
-        set(ref(db, 'users/' + userId), {
-            firstName: firstName,
-            lastName: lastName,
-            email: email
-        }).then((callback) => console.log(callback)).finally(() => {
-            alert('User data saved')
+  const createNewUser = async () => {
+    if (password !== confirmPassword) {
+      alert("Passwords do not match");
+      return;
+    } else if (
+      !email ||
+      !password ||
+      !confirmPassword ||
+      !firstName ||
+      !lastName
+    ) {
+      alert("Please fill the details");
+    } else {
+      createUserWithEmailAndPassword(auth, email, password)
+        .then((userCredential) => {
+          const user = userCredential.user;
+          console.log(user);
+          saveUserData(user.uid, firstName, lastName, user.email);
         })
-    } catch (err) {
-        console.log(err)
+        .catch((error) => {
+          console.log(error);
+        });
     }
-  }
+  };
+  const saveUserData = async (
+    userId: string,
+    firstName: string,
+    lastName: string,
+    email: string | null
+  ) => {
+    try {
+      set(ref(db, "users/" + userId), {
+        firstName: firstName,
+        lastName: lastName,
+        email: email,
+      })
+        .then((callback) => console.log(callback))
+        .finally(() => {
+          alert("User data saved");
+        });
+    } catch (err) {
+      console.log(err);
+    }
+  };
 
   return (
     <SafeAreaView>
-      <Text className="mt-10 p-2 text-2xl text-center mb-4 dark:text-white">Create an Account</Text>
+      <Text className="mt-10 p-2 text-2xl text-center mb-4 dark:text-white">
+        Create an Account
+      </Text>
       <View>
         <TextInput
           className="text-lg bg-blue-100 text-black  m-2 p-2 rounded-xl "
@@ -95,6 +113,14 @@ export default function AuthScreen() {
         />
         <TextInput
           className="text-lg bg-blue-100 text-black  m-2 p-2 rounded-xl "
+          placeholder="Phone Number"
+          autoCapitalize="none"
+          value={phone}
+          placeholderTextColor="black"
+          onChangeText={setPhone}
+        />
+        <TextInput
+          className="text-lg bg-blue-100 text-black  m-2 p-2 rounded-xl "
           placeholder="Password"
           autoCapitalize="none"
           placeholderTextColor="black"
@@ -111,8 +137,10 @@ export default function AuthScreen() {
         />
       </View>
       <View className="flex flex-row justify-center items-center">
-        <Text className="text-lg dark:text-white">Already have an account?</Text>
-        <Button title="Login" onPress={() => router.push('/(auth)')} />
+        <Text className="text-lg dark:text-white">
+          Already have an account?
+        </Text>
+        <Button title="Login" onPress={() => router.push("/(auth)")} />
       </View>
       <View>
         <TouchableOpacity style={styles.button} onPress={createNewUser}>

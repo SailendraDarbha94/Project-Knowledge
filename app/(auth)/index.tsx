@@ -19,6 +19,7 @@ export default function LoginScreen() {
 
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
+  
 
   const loginUser = async () => {
     if (!email || !password) {
@@ -31,8 +32,8 @@ export default function LoginScreen() {
           router.push("/(tabs)");
         })
         .catch((err) => {
-          setEmail('')
-          setPassword('')
+          setEmail("");
+          setPassword("");
           alert("ERROR OCCURED");
           console.log(err);
         });
@@ -41,8 +42,11 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView>
-      <Text className="mt-10 p-2 text-2xl text-center mb-4 dark:text-white">
-        Welcome to CoGrow
+      <Text className="mt-10 px-2 text-2xl text-center dark:text-white">
+        Welcome to CARS
+      </Text>
+      <Text className="text-lg text-center mb-4 dark:text-white">
+        Claims Adjusting & Reporting System
       </Text>
       <View>
         <TextInput
@@ -64,7 +68,11 @@ export default function LoginScreen() {
       </View>
       <View className="flex flex-row justify-center items-center">
         <Text className="text-lg dark:text-white">Don't have an account?</Text>
-        <Button title="Sign Up" onPress={() => router.push('/(auth)/signup')} />
+        <Button title="Sign Up" onPress={() => router.push("/(auth)/signup")} />
+      </View>
+      <View className="flex flex-row justify-center items-center">
+        <Text className="text-lg dark:text-white">Testing </Text>
+        <Button title="Test" onPress={() => router.push("/(tabs)")} />
       </View>
       <View>
         <TouchableOpacity style={styles.button} onPress={loginUser}>
