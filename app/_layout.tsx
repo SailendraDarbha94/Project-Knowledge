@@ -52,7 +52,7 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-      {/* <ImageContext.Provider value={{ images, addImage }}> */}
+      <ImageContext.Provider value={{ images, addImage }}>
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="+not-found" />
@@ -65,7 +65,7 @@ export default function RootLayout() {
             options={{ headerShown: false, headerTitle: "Login Screen" }}
           />
         </Stack>
-      {/* </ImageContext.Provider> */}
+      </ImageContext.Provider>
     </ThemeProvider>
   );
 }
