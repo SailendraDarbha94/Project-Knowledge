@@ -26,6 +26,7 @@ import {
 import * as ImagePicker from "expo-image-picker";
 import { ImageContext } from "@/contexts/ImageContext";
 import { useRouter } from "expo-router";
+import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 export default function HomeScreen() {
   const [image, setImage] = useState<any>(null);
   const [cameraReady, setCameraReady] = useState<boolean>(false);
@@ -84,9 +85,14 @@ export default function HomeScreen() {
   const takeAPicture = async () => {
     if (cameraRef.current) {
       const photo = await cameraRef.current.takePictureAsync();
-      console.log(images);
-      await addImage(photo);
-      router.push("/(tabs)/form")
+      //console.log(images);
+      const compressedImage: any = await manipulateAsync(photo.uri, [], {
+        compress: 0.4,
+        format: SaveFormat.PNG,
+      });
+      console.log(compressedImage);
+      await addImage(compressedImage);
+      router.push("/(auth)");
     }
 
     // if (!result.canceled) {

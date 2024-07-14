@@ -21,10 +21,13 @@ import { child, ref as DbRef, push, update } from "firebase/database";
 import DatePicker from "@/components/DatePicker";
 import { getDownloadURL, ref, uploadBytesResumable } from "firebase/storage";
 import { db, storage } from "@/firebaseConfig";
+import { FormContext } from "@/contexts/FormContext";
 export default function TabTwoScreen() {
   const { images, addImage, setNewImages } = useContext(ImageContext);
   const router = useRouter();
   // const [show, setShow] = useState<boolean>(true);
+  const { formData, updateFormData } = useContext(FormContext);
+
   const [email, setEmail] = useState<string>("");
   const [firstName, setFirstName] = useState<string>("");
   const [middleName, setMiddleName] = useState<string>("");
@@ -34,8 +37,9 @@ export default function TabTwoScreen() {
   const [policyNumber, setPolicyNumber] = useState<string>("");
   const [adjuster, setAdjuster] = useState<string>("");
   const [riskType, setRiskType] = useState<null | string>(null);
-  const [height, setHeight] = useState<string>("h-12");
   const [island, setIsland] = useState<null | string>(null);
+
+  const [height, setHeight] = useState<string>("h-12");
   const [islandHeight, setIslandHeight] = useState<string>("h-12");
 
   const navigation = useNavigation();
@@ -76,6 +80,10 @@ export default function TabTwoScreen() {
 
   const submitData = async () => {
     let dataObj: any = {
+      insurer: "GGI",
+      country: "Grenada",
+      event: "Hurricane Beryl",
+      date_and_time: new Date(1719811800000),
       images: [],
     };
     if (!firstName || !lastName || !policyNumber || !adjuster) {
@@ -156,6 +164,7 @@ export default function TabTwoScreen() {
   //   }
   // };
 
+  const [cameraShow, setCameraShow] = useState<boolean>(false);
   return (
     <ParallaxScrollView
       headerBackgroundColor={{ light: "#D0D0D0", dark: "#353636" }}
@@ -233,8 +242,8 @@ export default function TabTwoScreen() {
           placeholder=""
           autoCapitalize="none"
           placeholderTextColor="black"
-          value={firstName}
-          onChangeText={setFirstName}
+          value={formData ? formData.first_name : ""}
+          onChangeText={(e) => updateFormData({ first_name : e })}
         />
       </View>
       <View>
@@ -527,5 +536,28 @@ const styles = StyleSheet.create({
   androidDateTime: {
     flexDirection: "row",
     justifyContent: "space-around",
+  },
+  container: {
+    flex: 1,
+    justifyContent: "center",
+  },
+  camera: {
+    flex: 1,
+  },
+  buttonContainer: {
+    flex: 1,
+    flexDirection: "row",
+    backgroundColor: "transparent",
+    margin: 64,
+  },
+  button: {
+    flex: 1,
+    alignSelf: "flex-end",
+    alignItems: "center",
+  },
+  text: {
+    fontSize: 24,
+    fontWeight: "bold",
+    color: "white",
   },
 });

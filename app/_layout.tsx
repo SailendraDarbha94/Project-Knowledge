@@ -12,6 +12,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/firebaseConfig";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { ImageContext } from "../contexts/ImageContext";
+import { FormContext, intitalData } from "@/contexts/FormContext";
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -27,7 +28,7 @@ export default function RootLayout() {
 
   const setNewImages = () => {
     setImages([]);
-  }
+  };
 
   const [loaded] = useFonts({
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
@@ -53,23 +54,39 @@ export default function RootLayout() {
   if (!loaded) {
     return null;
   }
+  const [formData, setFormData] = useState(intitalData);
 
+  // Function to update form data
+  const updateFormData = (newData: any) => {
+    setFormData((prevFormData) => ({
+      ...prevFormData,
+      ...newData,
+    }));
+  };
+
+  
   return (
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-      <ImageContext.Provider value={{ images, addImage, setNewImages }}>
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="+not-found" />
-          <Stack.Screen
-            name="(auth)/signup"
-            options={{ headerShown: false, headerTitle: "Sign Up Screen" }}
-          />
-          <Stack.Screen
-            name="camera/index"
-            options={{ headerShown: true, headerBackTitle: "Cancel", headerTitle: "Camera View" }}
-          />
-        </Stack>
-      </ImageContext.Provider>
+      <FormContext.Provider value={{ formData, updateFormData }}>
+        <ImageContext.Provider value={{ images, addImage, setNewImages }}>
+          <Stack>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="+not-found" />
+            <Stack.Screen
+              name="(auth)/signup"
+              options={{ headerShown: false, headerTitle: "Sign Up Screen" }}
+            />
+            <Stack.Screen
+              name="camera/index"
+              options={{
+                headerShown: true,
+                headerBackTitle: "Cancel",
+                headerTitle: "Camera View",
+              }}
+            />
+          </Stack>
+        </ImageContext.Provider>
+      </FormContext.Provider>
     </ThemeProvider>
   );
 }
