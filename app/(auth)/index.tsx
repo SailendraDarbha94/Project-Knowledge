@@ -5,24 +5,19 @@ import {
   Text,
   View,
   TextInput,
-  Button,
   TouchableOpacity,
-  Pressable,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
+import { manipulateAsync } from "expo-image-manipulator";
 import ParallaxScrollView from "@/components/ParallaxScrollView";
 import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
 import { useContext, useEffect, useRef, useState } from "react";
 import { ImageContext } from "@/contexts/ImageContext";
-import { useNavigation, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { child, ref as DbRef, push, update } from "firebase/database";
 import DatePicker from "@/components/DatePicker";
 import { getDownloadURL, ref, uploadBytesResumable } from "firebase/storage";
 import { db, storage } from "@/firebaseConfig";
-import { FormContext } from "@/contexts/FormContext";
-import { CameraView, useCameraPermissions } from "expo-camera";
 
 export default function TabTwoScreen() {
   const { images, addImage, setNewImages } = useContext(ImageContext);
@@ -42,15 +37,6 @@ export default function TabTwoScreen() {
 
   const [height, setHeight] = useState<string>("h-12");
   const [islandHeight, setIslandHeight] = useState<string>("h-12");
-
-  // const navigation = useNavigation();
-  // useEffect(() => {
-  //   navigation.setOptions({
-  //     headerShown: true,
-  //     headerBackVisible: false,
-  //     headerTitle: "CARS",
-  //   });
-  // }, [navigation]);
 
   const uploadImage = async (uri: any) => {
     const res = await fetch(uri);
@@ -169,37 +155,6 @@ export default function TabTwoScreen() {
   //     await setNewImages(freshImages);
   //   } else {
   //     console.log("Image not found:", params);
-  //   }
-  // };
-
-  // const handleFormChange = async (texter: string, caser: string) => {
-  //   switch (caser) {
-  //     case "first_name":
-  //       await updateFormData({ first_name: texter });
-  //       break;
-  //     case "middle_name":
-  //       await updateFormData({ middle_name: texter });
-  //       break;
-  //     case "last_name":
-  //       await updateFormData({ last_name: texter });
-  //     case "email":
-  //       await updateFormData({ email: texter });
-  //       break;
-  //     case "mobile_number":
-  //       await updateFormData({ mobile_number: texter });
-  //       break;
-  //     case "policy_number":
-  //       await updateFormData({ policy_number: texter });
-  //     case "adjuster":
-  //       await updateFormData({ adjuster: texter });
-  //       break;
-  //     case "risk_type":
-  //       await updateFormData({ risk_type: texter });
-  //     case "island":
-  //       await updateFormData({ island: texter });
-  //       break;
-  //     default:
-  //       console.log(texter, caser);
   //   }
   // };
 
