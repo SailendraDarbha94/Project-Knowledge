@@ -8,19 +8,12 @@ import {
   Platform,
   TouchableOpacity,
 } from "react-native";
-
-import { Collapsible } from "@/components/Collapsible";
-import { ExternalLink } from "@/components/ExternalLink";
-import ParallaxScrollView from "@/components/ParallaxScrollView";
-import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useContext, useEffect, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "@/firebaseConfig";
 import { User } from "@/constants/Interfaces";
 import { useRouter } from "expo-router";
-import { ImageContext } from "@/contexts/ImageContext";
 
 export default function TabTwoScreen() {
   const [user, setUser] = useState<User | null>(null);

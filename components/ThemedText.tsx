@@ -49,6 +49,7 @@ const styles = StyleSheet.create({
     lineHeight: 32,
   },
   subtitle: {
+    textAlign: "center",
     fontSize: 20,
     fontWeight: 'bold',
   },

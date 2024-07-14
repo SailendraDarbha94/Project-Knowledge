@@ -2,30 +2,29 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   StyleSheet,
   Image,
-  Platform,
   Text,
   View,
   TextInput,
   Button,
   TouchableOpacity,
-  TouchableHighlight,
   Pressable,
 } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 
-import { Collapsible } from "@/components/Collapsible";
-import { ExternalLink } from "@/components/ExternalLink";
 import ParallaxScrollView from "@/components/ParallaxScrollView";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { useContext, useState } from "react";
 import { ImageContext } from "@/contexts/ImageContext";
 import { useRouter } from "expo-router";
-import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
+import { child, ref as DbRef, push, update } from "firebase/database";
 import DatePicker from "@/components/DatePicker";
+import { getDownloadURL, ref, uploadBytesResumable } from "firebase/storage";
+import { db, storage } from "@/firebaseConfig";
 export default function TabTwoScreen() {
-  const { images, addImage } = useContext(ImageContext);
+  const { images, addImage, setNewImages } = useContext(ImageContext);
   const router = useRouter();
-  const [show, setShow] = useState<boolean>(true);
+  // const [show, setShow] = useState<boolean>(true);
   const [email, setEmail] = useState<string>("");
   const [firstName, setFirstName] = useState<string>("");
   const [middleName, setMiddleName] = useState<string>("");
@@ -38,6 +37,70 @@ export default function TabTwoScreen() {
   const [height, setHeight] = useState<string>("h-12");
   const [island, setIsland] = useState<null | string>(null);
   const [islandHeight, setIslandHeight] = useState<string>("h-12");
+
+  const uploadImage = async (uri: any) => {
+    const res = await fetch(uri);
+    const blob = await res.blob();
+    //const filename = uri.substring(image.lastIndexOf("/") + 1);
+    const timeStamp = new Date();
+    const filename = lastName + policyNumber + "___" + timeStamp.getTime();
+    const storageRef = ref(storage, "images/" + filename);
+    const uploadTask = uploadBytesResumable(storageRef, blob);
+
+    uploadTask.on(
+      "state_changed",
+      (snap) => {
+        console.log("UPLOAD TASK IS RUNNING");
+      },
+      (error) => {
+        console.log(error);
+      },
+      () => {
+        getDownloadURL(uploadTask.snapshot.ref).then(async (downloadURL) => {
+          console.log("FILE IS UPLOADED AT", downloadURL);
+        });
+      }
+    );
+    const path = "images/" + filename;
+    return path;
+  };
+
+  const submitData = async () => {
+    let dataObj: any = {
+      images: [],
+    };
+    if (!firstName || !lastName || !policyNumber || !adjuster) {
+      alert("Please enter the mandatory form details");
+    } else {
+      for (let i = 0; i < images.length; i++) {
+        console.log(images[i].uri);
+        const path = await uploadImage(images[i].uri);
+        dataObj.images = [...dataObj.images, path];
+      }
+
+      dataObj = {
+        ...dataObj,
+        first_name: firstName,
+        middle_name: middleName,
+        last_name: lastName,
+        date_of_birth: dob,
+        mobile_number: phone,
+        policy_number: policyNumber,
+        adjuster: adjuster,
+        risk_type: riskType,
+        island: island,
+      };
+      console.log("DATAOBJ_________", dataObj);
+      const newKey = push(child(DbRef(db), "claims")).key;
+      try {
+        const updates: any = {};
+        updates["/claims/" + newKey] = dataObj;
+        await update(DbRef(db), updates);
+      } catch (err) {
+        console.log(JSON.stringify(err));
+      }
+    }
+  };
 
   const setHeightFunc = () => {
     if (height === "h-14") {
@@ -55,6 +118,35 @@ export default function TabTwoScreen() {
     }
   };
 
+  const pickImageAsync = async () => {
+    let result = await ImagePicker.launchImageLibraryAsync({
+      allowsEditing: false,
+      quality: 0.1,
+    });
+
+    if (!result.canceled) {
+      //const uri = result.assets[0].uri.toString();
+      const photo = result.assets[0];
+      await addImage(photo);
+    } else {
+      alert("You did not select any image.");
+    }
+  };
+
+  // const deleteImage = async (params: string) => {
+  //   console.log(params);
+  //   let freshImages = images;
+  //   const index = freshImages.findIndex((image: any) => image.uri === params);
+  //   if (index !== -1) {
+  //     freshImages.splice(index, 1);
+  //     console.log("Image deleted successfully");
+  //     console.log("Updated images array:", images);
+  //     await setNewImages(freshImages);
+  //   } else {
+  //     console.log("Image not found:", params);
+  //   }
+  // };
+
   return (
     <ParallaxScrollView
       headerBackgroundColor={{ light: "#D0D0D0", dark: "#353636" }}
@@ -65,32 +157,82 @@ export default function TabTwoScreen() {
       <ThemedView style={styles.titleContainer}>
         <ThemedText type="title">CARS Form</ThemedText>
       </ThemedView>
-      <ThemedText>This is the form.</ThemedText>
-      <View>
+      <ThemedText type="defaultSemiBold">
+        Claims Adjusting & Reporting System
+      </ThemedText>
+      {/* <ThemedText type="defaultSemiBold" className="pl-3">
+        Insurer : GGI
+      </ThemedText>
+      <ThemedText type="defaultSemiBold" className="pl-3">
+        Country : Grenada
+      </ThemedText>
+      <ThemedText type="defaultSemiBold" className="pl-3">
+        Event : Hurricane Beryl
+      </ThemedText> */}
+      <View className="">
+        <Text className="font-semibold text-md">Insurer</Text>
         <TextInput
-          className="text-lg h-12 bg-blue-100 text-black  m-2 p-2 rounded-xl "
-          placeholder="First Name"
+          className="text-lg h-12 p-2 bg-blue-100 text-black rounded-b-xl rounded-tr-xl"
+          placeholder=""
+          autoCapitalize="none"
+          placeholderTextColor="black"
+          value="GGI"
+        />
+      </View>
+      <View className="">
+        <Text className="font-semibold text-md">Country</Text>
+        <TextInput
+          className="text-lg h-12 bg-blue-100 text-black rounded-b-xl rounded-tr-xl p-2"
+          placeholder=""
+          autoCapitalize="none"
+          placeholderTextColor="black"
+          value="Country"
+        />
+      </View>
+      <View className="">
+        <Text className="font-semibold text-md">Event</Text>
+        <TextInput
+          className="text-lg h-12 bg-blue-100 text-black  rounded-b-xl rounded-tr-xl p-2 "
+          placeholder=""
+          autoCapitalize="none"
+          placeholderTextColor="black"
+          value="Event"
+        />
+      </View>
+      <View>
+        <Text className="font-semibold text-md">First Name</Text>
+        <TextInput
+          className="text-lg h-12 bg-blue-100 text-black  p-2 rounded-b-xl rounded-tr-xl"
+          placeholder=""
           autoCapitalize="none"
           placeholderTextColor="black"
           value={firstName}
           onChangeText={setFirstName}
         />
+      </View>
+      <View>
+        <Text className="font-semibold text-md">Middle Name</Text>
         <TextInput
-          className="text-lg h-12 bg-blue-100 text-black  m-2 p-2 rounded-xl "
-          placeholder="Middle Name"
+          className="text-lg h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl"
+          placeholder=""
           autoCapitalize="none"
           placeholderTextColor="black"
           value={middleName}
           onChangeText={setMiddleName}
         />
+      </View>
+      <View>
+        <Text className="font-semibold text-md">Last Name</Text>
         <TextInput
-          className="text-lg h-12 bg-blue-100 text-black  m-2 p-2 rounded-xl "
-          placeholder="Last Name"
+          className="text-lg h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl"
+          placeholder=""
           autoCapitalize="none"
           placeholderTextColor="black"
           value={lastName}
           onChangeText={setLastName}
         />
+      </View>
+      <View>
         <DatePicker handleDateChange={setDob} />
         {/* <DatePicker date={dob} onDateChange={setDob} /> */}
         {/* <View>
@@ -108,148 +250,229 @@ export default function TabTwoScreen() {
             }}
           />
         </View> */}
-
+      </View>
+      <View>
+        <Text className="font-semibold text-md">Email Address</Text>
         <TextInput
-          className="text-lg h-12 bg-blue-100 text-black  m-2 p-2 rounded-xl "
-          placeholder="E-Mail Address"
+          className="text-lg h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl"
+          placeholder=""
           autoCapitalize="none"
           value={email}
           placeholderTextColor="black"
           onChangeText={setEmail}
         />
-        <View className={`${height} w-[95%] mt-2 mx-auto overflow-hidden`}>
-          {riskType ? (
-            <View className="text-lg h-12 flex-row justify-between items-center">
-              <Pressable onPress={() => setRiskType(null)}>
-                <Text className="text-lg pl-2 text-red-500">Reset Type</Text>
-              </Pressable>
-              <View className="bg-blue-100 p-2 rounded-xl">
-                <Text className="text-lg text-black">{riskType}</Text>
-              </View>
+      </View>
+      <View className={`${height} overflow-hidden`}>
+        {riskType ? (
+          <View className="text-lg h-12 flex-row justify-between items-center">
+            <Pressable onPress={() => setRiskType(null)}>
+              <Text className="text-lg pl-2 text-red-500">Reset Type</Text>
+            </Pressable>
+            <View className="bg-blue-100 p-2 rounded-xl">
+              <Text className="text-lg text-black">{riskType}</Text>
             </View>
-          ) : (
-            <TouchableOpacity
-              className={`bg-blue-100 transition-all h-12 rounded-xl flex justify-center`}
-              onPress={setHeightFunc}
-            >
-              <Text className="text-lg px-2">Type of Risk</Text>
-            </TouchableOpacity>
-          )}
+          </View>
+        ) : (
           <TouchableOpacity
-            className="h-12 mt-2 bg-slate-700 rounded-lg p-2"
-            onPress={() => {setRiskType("HOUSE"),setHeightFunc()}}
+            className={`bg-blue-100 transition-all h-12 rounded-xl flex justify-center`}
+            onPress={setHeightFunc}
           >
-            <Text className="text-lg text-center text-white">House</Text>
+            <Text className="text-lg px-2 text-center">Type of Risk</Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            className="h-12 mt-1 bg-slate-700 rounded-lg p-2"
-            onPress={() => {setRiskType("BUILDING"),setHeightFunc()}}
-          >
-            <Text className="text-lg text-center text-white">
-              Non-Residential
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            className="h-12 mt-1 bg-slate-700 rounded-lg p-2"
-            onPress={() => {setRiskType("VEHICLE"),setHeightFunc()}}
-          >
-            <Text className="text-lg text-center text-white">Vehicle</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            className="h-12 mt-1 bg-slate-700 rounded-lg p-2"
-            onPress={() => {setRiskType("BOAT"),setHeightFunc()}}
-          >
-            <Text className="text-lg text-center text-white">Boat</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            className="h-12 mt-1 bg-slate-700 rounded-lg p-2"
-            onPress={() => {setRiskType("OTHER"),setHeightFunc()}}
-          >
-            <Text className="text-lg text-center text-white">Other</Text>
-          </TouchableOpacity>
-        </View>
-        <View className={`${islandHeight} w-[95%] mt-2 mx-auto overflow-hidden`}>
-          {island ? (
-            <View className="text-lg h-12 flex-row justify-between items-center">
-              <Pressable onPress={() => setIsland(null)}>
-                <Text className="text-lg pl-2 text-red-500">Reset Island</Text>
-              </Pressable>
-              <View className="bg-blue-100 p-2 rounded-xl">
-                <Text className="text-lg text-black">{island}</Text>
-              </View>
-            </View>
-          ) : (
-            <TouchableOpacity
-              className={`bg-blue-100 transition-all h-12 rounded-xl flex justify-center`}
-              onPress={setIslandHeightFunc}
-            >
-              <Text className="text-lg px-2">Island Location</Text>
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity
-            className="h-12 mt-2 bg-slate-700 rounded-lg p-2"
-            onPress={() => {setIsland("GRENADA"),setIslandHeightFunc()}}
-          >
-            <Text className="text-lg text-center text-white">Grenada</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            className="h-12 mt-1 bg-slate-700 rounded-lg p-2"
-            onPress={() => {setIsland("CARRIACOU"),setIslandHeightFunc()}}
-          >
-            <Text className="text-lg text-center text-white">
-            Carriacou
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            className="h-12 mt-1 bg-slate-700 rounded-lg p-2"
-            onPress={() => {setIsland("PETITE_MARTINIQUE"),setIslandHeightFunc()}}
-          >
-            <Text className="text-lg text-center text-white">Petite Martinique</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            className="h-12 mt-1 bg-slate-700 rounded-lg p-2"
-            onPress={() => {setRiskType("OTHER"),setIslandHeightFunc()}}
-          >
-            <Text className="text-lg text-center text-white">Other</Text>
-          </TouchableOpacity>
-        </View>
+        )}
+        <TouchableOpacity
+          className="h-12 mt-2 border-2 border-black-200 rounded-lg p-2"
+          onPress={() => {
+            setRiskType("HOUSE"), setHeightFunc();
+          }}
+        >
+          <Text className="text-lg text-center text-black">House</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          className="h-12 mt-1 border-2 border-black-200 rounded-lg p-2"
+          onPress={() => {
+            setRiskType("BUILDING"), setHeightFunc();
+          }}
+        >
+          <Text className="text-lg text-center text-black">
+            Non-Residential
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          className="h-12 mt-1 border-2 border-black-200 rounded-lg p-2"
+          onPress={() => {
+            setRiskType("VEHICLE"), setHeightFunc();
+          }}
+        >
+          <Text className="text-lg text-center text-black">Vehicle</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          className="h-12 mt-1 border-2 border-black-200 rounded-lg p-2"
+          onPress={() => {
+            setRiskType("BOAT"), setHeightFunc();
+          }}
+        >
+          <Text className="text-lg text-center text-black">Boat</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          className="h-12 mt-1 border-2 border-black-200 rounded-lg p-2"
+          onPress={() => {
+            setRiskType("OTHER"), setHeightFunc();
+          }}
+        >
+          <Text className="text-lg text-center text-black">Other</Text>
+        </TouchableOpacity>
+      </View>
 
+      <View className={`${islandHeight} overflow-hidden`}>
+        {island ? (
+          <View className="text-lg h-12 flex-row justify-between items-center">
+            <Pressable onPress={() => setIsland(null)}>
+              <Text className="text-lg pl-2 text-red-500">Reset Island</Text>
+            </Pressable>
+            <View className="bg-blue-100 p-2 rounded-xl">
+              <Text className="text-lg text-black">{island}</Text>
+            </View>
+          </View>
+        ) : (
+          <TouchableOpacity
+            className={`bg-blue-100 transition-all h-12 rounded-xl flex justify-center`}
+            onPress={setIslandHeightFunc}
+          >
+            <Text className="text-lg px-2 text-center">Island Location</Text>
+          </TouchableOpacity>
+        )}
+        <TouchableOpacity
+          className="h-12 mt-2 border-2 border-black-200 rounded-lg p-2"
+          onPress={() => {
+            setIsland("GRENADA"), setIslandHeightFunc();
+          }}
+        >
+          <Text className="text-lg text-center text-black">Grenada</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          className="h-12 mt-1 border-2 border-black-200 rounded-lg p-2"
+          onPress={() => {
+            setIsland("CARRIACOU"), setIslandHeightFunc();
+          }}
+        >
+          <Text className="text-lg text-center text-black">Carriacou</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          className="h-12 mt-1 border-2 border-black-200 rounded-lg p-2"
+          onPress={() => {
+            setIsland("PETITE_MARTINIQUE"), setIslandHeightFunc();
+          }}
+        >
+          <Text className="text-lg text-center text-black">
+            Petite Martinique
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          className="h-12 mt-1 border-2 border-black-200 rounded-lg p-2"
+          onPress={() => {
+            setRiskType("OTHER"), setIslandHeightFunc();
+          }}
+        >
+          <Text className="text-lg text-center text-black">Other</Text>
+        </TouchableOpacity>
+      </View>
+      <View>
+        <Text className="font-semibold text-md">Mobile Number</Text>
         <TextInput
-          className="text-lg h-12 bg-blue-100 text-black  m-2 p-2 rounded-xl "
-          placeholder="Phone Number"
+          className="text-lg h-12 bg-blue-100 text-black rounded-b-xl rounded-tr-xl p-2"
+          placeholder=""
           autoCapitalize="none"
           value={phone}
           placeholderTextColor="black"
           onChangeText={setPhone}
         />
+      </View>
+      <View className="">
+        <Text className="font-semibold text-md">Policy Number</Text>
         <TextInput
-          className="text-lg h-12 bg-blue-100 text-black  m-2 p-2 rounded-xl "
-          placeholder="Policy Number"
+          className="text-lg h-12 bg-blue-100 text-black rounded-b-xl rounded-tr-xl p-2"
+          placeholder=""
           autoCapitalize="none"
           placeholderTextColor="black"
           value={policyNumber}
           onChangeText={setPolicyNumber}
         />
+      </View>
+      <View>
+        <Text className="font-semibold text-md">Adjuster</Text>
         <TextInput
-          className="text-lg h-12 bg-blue-100 text-black  m-2 p-2 rounded-xl "
-          placeholder="Adjuster"
+          className="text-lg h-12 bg-blue-100 text-black rounded-b-xl rounded-tr-xl p-2"
+          placeholder=""
           autoCapitalize="none"
           placeholderTextColor="black"
           value={adjuster}
           onChangeText={setAdjuster}
         />
       </View>
-
-      <View>
-        {images &&
-          images.map((foo: any) => {
-            return (
-              <View>
-                <Image src={foo.uri} className="w-20 h-20" />
+      <View className="w-full">
+        <View>
+          <View className="w-full flex-row justify-between">
+            <TouchableOpacity
+              onPress={() => router.push("/(tabs)")}
+              className="bg-yellow-300 border-2 border-black text-black w-[48%] h-10 items-center justify-center rounded-md"
+            >
+              <Text className="text-md font-bold">Take a Picture</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={pickImageAsync}
+              className="bg-yellow-300 border-2 border-black text-black w-[48%] h-10 items-center justify-center rounded-md"
+            >
+              <Text className="text-md text-center font-bold">
+                Choose from Library
+              </Text>
+            </TouchableOpacity>
+          </View>
+          <View className="flex flex-row flex-wrap justify-around">
+            {images && images.length ? (
+              images.map((image: any) => {
+                return (
+                  <View
+                    key={image.uri}
+                    className="w-[48%] h-44 my-1 border-2 border-black rounded-xl"
+                  >
+                    <View className="h-6/6">
+                      <Image
+                        src={image.uri}
+                        className="w-full h-full rounded-t-xl"
+                      />
+                    </View>
+                    {/* <View className="h-1/6">
+                    <TouchableOpacity className="h-full w-full bg-yellow-300 rounded-b-xl" onPress={() => deleteImage(image.uri)}>
+                      <Text className="text-xl font-bold text-center text-red-500">
+                        Delete
+                      </Text>
+                    </TouchableOpacity>
+                  </View> */}
+                  </View>
+                );
+              })
+            ) : (
+              <View className="w-full pt-6">
+                <Text className="text-lg text-center">
+                  Upload Images to view
+                </Text>
               </View>
-            );
-          })}
+            )}
+          </View>
+        </View>
+        {/* <Button
+          title="Reset Images"
+          color="red"
+          onPress={() => setNewImages()}
+        /> */}
       </View>
+      <TouchableOpacity
+        className="h-12 my-10 flex justify-center w-full bg-sky-700 rounded-xl"
+        onPress={submitData}
+      >
+        <Text className="text-xl font-bold text-center text-white">Submit</Text>
+      </TouchableOpacity>
     </ParallaxScrollView>
   );
 }

@@ -25,6 +25,10 @@ export default function RootLayout() {
     setImages((prevImages: any) => [...prevImages, image]);
   };
 
+  const setNewImages = () => {
+    setImages([]);
+  }
+
   const [loaded] = useFonts({
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
   });
@@ -40,7 +44,7 @@ export default function RootLayout() {
         setUser(user);
         router.push("/(tabs)");
       } else {
-        console.log("USER NOT FOUND");
+        //console.log("USER NOT FOUND");
         router.push("/(auth)");
       }
     });
@@ -52,7 +56,7 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-      <ImageContext.Provider value={{ images, addImage }}>
+      <ImageContext.Provider value={{ images, addImage, setNewImages }}>
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="+not-found" />
@@ -61,8 +65,8 @@ export default function RootLayout() {
             options={{ headerShown: false, headerTitle: "Sign Up Screen" }}
           />
           <Stack.Screen
-            name="(auth)/index"
-            options={{ headerShown: false, headerTitle: "Login Screen" }}
+            name="camera/index"
+            options={{ headerShown: true, headerBackTitle: "Cancel", headerTitle: "Camera View" }}
           />
         </Stack>
       </ImageContext.Provider>

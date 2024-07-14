@@ -23,10 +23,9 @@ import {
   uploadBytesResumable,
   getDownloadURL,
 } from "firebase/storage";
-
-import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { ImageContext } from "@/contexts/ImageContext";
+import { useRouter } from "expo-router";
 export default function HomeScreen() {
   const [image, setImage] = useState<any>(null);
   const [cameraReady, setCameraReady] = useState<boolean>(false);
@@ -78,15 +77,16 @@ export default function HomeScreen() {
   };
   //CAMERA MODULE STUFF
 
-  const { images, addImage } = useContext(ImageContext)
-
+  const { images, addImage } = useContext(ImageContext);
+  const router = useRouter();
   const [facing, setFacing] = useState<any>("back");
   const [permission, requestPermission] = useCameraPermissions();
   const takeAPicture = async () => {
     if (cameraRef.current) {
       const photo = await cameraRef.current.takePictureAsync();
-      console.log(photo);
-      await addImage(photo)
+      console.log(images);
+      await addImage(photo);
+      router.push("/(tabs)/form")
     }
 
     // if (!result.canceled) {
@@ -118,7 +118,6 @@ export default function HomeScreen() {
     setFacing((current: any) => (current === "back" ? "front" : "back"));
   }
 
-
   return (
     // <SafeAreaView>
     //   <Text className="bg-blue-200 text-2xl text-center">
@@ -138,9 +137,15 @@ export default function HomeScreen() {
         <TouchableOpacity style={styles.button} onPress={toggleCameraFacing}>
           <Text style={styles.text}>Flip Camera</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.button} onPress={takeAPicture}>
-          <Text style={styles.text}>Take Picture</Text>
-        </TouchableOpacity>
+        {cameraReady ? (
+          <TouchableOpacity style={styles.button} onPress={takeAPicture}>
+            <Text style={styles.text}>Take Picture</Text>
+          </TouchableOpacity>
+        ) : (
+          <View className="w-full">
+            <Text style={styles.text}>Loading...</Text>
+          </View>
+        )}
       </View>
     </CameraView>
   );
