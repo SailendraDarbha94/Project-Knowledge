@@ -8,14 +8,8 @@ import {
   Platform,
   TouchableOpacity,
 } from "react-native";
-
-import { Collapsible } from "@/components/Collapsible";
-import { ExternalLink } from "@/components/ExternalLink";
-import ParallaxScrollView from "@/components/ParallaxScrollView";
-import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "@/firebaseConfig";
 import { User } from "@/constants/Interfaces";
@@ -23,6 +17,7 @@ import { useRouter } from "expo-router";
 
 export default function TabTwoScreen() {
   const [user, setUser] = useState<User | null>(null);
+  
   useEffect(() => {
     onAuthStateChanged(auth, (user) => {
       if (user) {
@@ -31,16 +26,16 @@ export default function TabTwoScreen() {
       }
     });
   }, []);
-  const router = useRouter()
+  const router = useRouter();
   const signOutUser = async () => {
     signOut(auth)
       .then(() => {
         console.log("USER SIGNED OUT");
-        router.push('/(auth)');
+        router.push("/(auth)");
       })
       .catch((err) => console.log(err));
   };
-  
+
   return (
     <SafeAreaView className="w-full h-full bg-white">
       <View className="h-5/6 flex justify-start">
@@ -55,7 +50,9 @@ export default function TabTwoScreen() {
           <Text className="text-4xl font-bold my-2 underline">Profile</Text>
           <Text className="text-lg font-light">Email : {user?.email}</Text>
           <Text className="text-lg font-light">ID : {user?.uid}</Text>
-          <Text className="text-lg font-light">{user?.emailVerified ? 'Email Verified': 'Email Not Verified'}</Text>
+          <Text className="text-lg font-light">
+            {user?.emailVerified ? "Email Verified" : "Email Not Verified"}
+          </Text>
         </View>
       </View>
       <View className="h-1/6 flex justify-center items-center bg-white">
