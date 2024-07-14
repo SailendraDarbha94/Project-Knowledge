@@ -554,7 +554,15 @@ export default function TabTwoScreen() {
         className="h-12 my-10 flex justify-center w-full bg-sky-700 rounded-xl"
         onPress={submitData}
       >
-        <Text className="text-xl font-bold text-center text-white">Submit</Text>
+        {loading ? (
+          <Text className="text-xl font-bold text-center text-white">
+            Loading...
+          </Text>
+        ) : (
+          <Text className="text-xl font-bold text-center text-white">
+            Submit
+          </Text>
+        )}
       </TouchableOpacity>
     </ParallaxScrollView>
   );

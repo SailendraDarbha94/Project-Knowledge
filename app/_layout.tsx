@@ -39,16 +39,16 @@ export default function RootLayout() {
     if (loaded) {
       SplashScreen.hideAsync();
     }
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        console.log("USER IS LOGGED IN");
-        setUser(user);
-        router.push("/(tabs)");
-      } else {
-        //console.log("USER NOT FOUND");
-        router.push("/(auth)");
-      }
-    });
+    // onAuthStateChanged(auth, (user) => {
+    //   if (user) {
+    //     console.log("USER IS LOGGED IN");
+    //     setUser(user);
+    //     router.push("/(tabs)");
+    //   } else {
+    //     //console.log("USER NOT FOUND");
+    //     router.push("/(auth)");
+    //   }
+    // });
   }, [loaded]);
 
   if (!loaded) {
@@ -69,7 +69,7 @@ export default function RootLayout() {
       <ImageContext.Provider value={{ images, addImage, setNewImages }}>
         <Stack>
           <Stack.Screen
-            name="(auth)"
+            name="(auth)/index"
             options={{
               headerShown: true,
               headerBackVisible: false,
