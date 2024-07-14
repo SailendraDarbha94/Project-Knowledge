@@ -10,11 +10,11 @@ import {
   Pressable,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-
+import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import ParallaxScrollView from "@/components/ParallaxScrollView";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { ImageContext } from "@/contexts/ImageContext";
 import { useNavigation, useRouter } from "expo-router";
 import { child, ref as DbRef, push, update } from "firebase/database";
@@ -22,12 +22,13 @@ import DatePicker from "@/components/DatePicker";
 import { getDownloadURL, ref, uploadBytesResumable } from "firebase/storage";
 import { db, storage } from "@/firebaseConfig";
 import { FormContext } from "@/contexts/FormContext";
+import { CameraView, useCameraPermissions } from "expo-camera";
+
 export default function TabTwoScreen() {
   const { images, addImage, setNewImages } = useContext(ImageContext);
   const router = useRouter();
-  // const [show, setShow] = useState<boolean>(true);
-  const { formData, updateFormData } = useContext(FormContext);
-
+  //OTHER HOOKS
+  const [loading, setLoading] = useState<boolean>(false);
   const [email, setEmail] = useState<string>("");
   const [firstName, setFirstName] = useState<string>("");
   const [middleName, setMiddleName] = useState<string>("");
@@ -42,14 +43,14 @@ export default function TabTwoScreen() {
   const [height, setHeight] = useState<string>("h-12");
   const [islandHeight, setIslandHeight] = useState<string>("h-12");
 
-  const navigation = useNavigation();
-  useEffect(() => {
-    navigation.setOptions({
-      headerShown: true,
-      headerBackVisible: false,
-      headerTitle: "CARS",
-    });
-  }, [navigation]);
+  // const navigation = useNavigation();
+  // useEffect(() => {
+  //   navigation.setOptions({
+  //     headerShown: true,
+  //     headerBackVisible: false,
+  //     headerTitle: "CARS",
+  //   });
+  // }, [navigation]);
 
   const uploadImage = async (uri: any) => {
     const res = await fetch(uri);
@@ -79,6 +80,7 @@ export default function TabTwoScreen() {
   };
 
   const submitData = async () => {
+    setLoading(true);
     let dataObj: any = {
       insurer: "GGI",
       country: "Grenada",
@@ -113,8 +115,10 @@ export default function TabTwoScreen() {
         const updates: any = {};
         updates["/claims/" + newKey] = dataObj;
         await update(DbRef(db), updates);
+        setLoading(false);
       } catch (err) {
         console.log(JSON.stringify(err));
+        setLoading(false);
       }
     }
   };
@@ -144,7 +148,11 @@ export default function TabTwoScreen() {
     if (!result.canceled) {
       //const uri = result.assets[0].uri.toString();
       const photo = result.assets[0];
-      await addImage(photo);
+      const compressedImage: any = await manipulateAsync(photo.uri, [], {
+        compress: 0.3,
+        //format: SaveFormat.PNG,
+      });
+      await addImage(compressedImage);
     } else {
       alert("You did not select any image.");
     }
@@ -164,7 +172,37 @@ export default function TabTwoScreen() {
   //   }
   // };
 
-  const [cameraShow, setCameraShow] = useState<boolean>(false);
+  // const handleFormChange = async (texter: string, caser: string) => {
+  //   switch (caser) {
+  //     case "first_name":
+  //       await updateFormData({ first_name: texter });
+  //       break;
+  //     case "middle_name":
+  //       await updateFormData({ middle_name: texter });
+  //       break;
+  //     case "last_name":
+  //       await updateFormData({ last_name: texter });
+  //     case "email":
+  //       await updateFormData({ email: texter });
+  //       break;
+  //     case "mobile_number":
+  //       await updateFormData({ mobile_number: texter });
+  //       break;
+  //     case "policy_number":
+  //       await updateFormData({ policy_number: texter });
+  //     case "adjuster":
+  //       await updateFormData({ adjuster: texter });
+  //       break;
+  //     case "risk_type":
+  //       await updateFormData({ risk_type: texter });
+  //     case "island":
+  //       await updateFormData({ island: texter });
+  //       break;
+  //     default:
+  //       console.log(texter, caser);
+  //   }
+  // };
+
   return (
     <ParallaxScrollView
       headerBackgroundColor={{ light: "#D0D0D0", dark: "#353636" }}
@@ -235,6 +273,61 @@ export default function TabTwoScreen() {
           value="1st July 2024 11 A.M"
         />
       </View>
+      <View className="w-full">
+        <View>
+          <View className="w-full flex-row justify-between">
+            <TouchableOpacity
+              onPress={() => router.push("/camera")}
+              className="bg-yellow-300 border-2 border-black text-black w-[48%] h-10 items-center justify-center rounded-md"
+            >
+              <Text className="text-md font-bold">Take a Picture</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={pickImageAsync}
+              className="bg-yellow-300 border-2 border-black text-black w-[48%] h-10 items-center justify-center rounded-md"
+            >
+              <Text className="text-md text-center font-bold">
+                Choose from Library
+              </Text>
+            </TouchableOpacity>
+          </View>
+          <View className="flex flex-row flex-wrap justify-around">
+            {images && images.length ? (
+              images.map((image: any) => {
+                return (
+                  <View
+                    key={image.uri}
+                    className="w-[48%] h-44 my-1 border-2 border-black rounded-xl"
+                  >
+                    <View className="h-6/6">
+                      <Image
+                        src={image.uri}
+                        className="w-full h-full rounded-t-xl"
+                      />
+                    </View>
+                    {/* <View className="h-1/6">
+                    <TouchableOpacity className="h-full w-full bg-yellow-300 rounded-b-xl" onPress={() => deleteImage(image.uri)}>
+                      <Text className="text-xl font-bold text-center text-red-500">
+                        Delete
+                      </Text>
+                    </TouchableOpacity>
+                  </View> */}
+                  </View>
+                );
+              })
+            ) : (
+              <View className="w-full pt-6">
+                <Text className="text-lg text-center">Images to view</Text>
+              </View>
+            )}
+          </View>
+        </View>
+        {/* <Button
+          title="Reset Images"
+          color="red"
+          onPress={() => setNewImages()}
+        /> */}
+      </View>
       <View>
         <Text className="font-semibold text-md">First Name</Text>
         <TextInput
@@ -242,8 +335,8 @@ export default function TabTwoScreen() {
           placeholder=""
           autoCapitalize="none"
           placeholderTextColor="black"
-          value={formData ? formData.first_name : ""}
-          onChangeText={(e) => updateFormData({ first_name : e })}
+          value={firstName}
+          onChangeText={setFirstName}
         />
       </View>
       <View>
@@ -294,14 +387,14 @@ export default function TabTwoScreen() {
           className="text-lg h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl"
           placeholder=""
           autoCapitalize="none"
-          value={email}
           placeholderTextColor="black"
+          value={email}
           onChangeText={setEmail}
         />
       </View>
       <View>
         <Text className="font-semibold text-md">Type of Risk</Text>
-        <View className={`${height} overflow-hidden`}>
+        <View className={`${height} overflow-hidden `}>
           {riskType ? (
             <TouchableOpacity
               className={`bg-slate-200 transition-all h-12 rounded-b-xl rounded-tr-xl flex justify-center`}
@@ -416,7 +509,7 @@ export default function TabTwoScreen() {
           <TouchableOpacity
             className="h-12 mt-1 border-2 border-black-200 rounded-lg p-2"
             onPress={() => {
-              setRiskType("OTHER"), setIslandHeightFunc();
+              setIsland("OTHER"), setIslandHeightFunc();
             }}
           >
             <Text className="text-lg text-center text-black">Other</Text>
@@ -457,61 +550,6 @@ export default function TabTwoScreen() {
           onChangeText={setAdjuster}
         />
       </View>
-      <View className="w-full">
-        <View>
-          <View className="w-full flex-row justify-between">
-            <TouchableOpacity
-              onPress={() => router.push("/camera")}
-              className="bg-yellow-300 border-2 border-black text-black w-[48%] h-10 items-center justify-center rounded-md"
-            >
-              <Text className="text-md font-bold">Take a Picture</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={pickImageAsync}
-              className="bg-yellow-300 border-2 border-black text-black w-[48%] h-10 items-center justify-center rounded-md"
-            >
-              <Text className="text-md text-center font-bold">
-                Choose from Library
-              </Text>
-            </TouchableOpacity>
-          </View>
-          <View className="flex flex-row flex-wrap justify-around">
-            {images && images.length ? (
-              images.map((image: any) => {
-                return (
-                  <View
-                    key={image.uri}
-                    className="w-[48%] h-44 my-1 border-2 border-black rounded-xl"
-                  >
-                    <View className="h-6/6">
-                      <Image
-                        src={image.uri}
-                        className="w-full h-full rounded-t-xl"
-                      />
-                    </View>
-                    {/* <View className="h-1/6">
-                    <TouchableOpacity className="h-full w-full bg-yellow-300 rounded-b-xl" onPress={() => deleteImage(image.uri)}>
-                      <Text className="text-xl font-bold text-center text-red-500">
-                        Delete
-                      </Text>
-                    </TouchableOpacity>
-                  </View> */}
-                  </View>
-                );
-              })
-            ) : (
-              <View className="w-full pt-6">
-                <Text className="text-lg text-center">Images to view</Text>
-              </View>
-            )}
-          </View>
-        </View>
-        {/* <Button
-          title="Reset Images"
-          color="red"
-          onPress={() => setNewImages()}
-        /> */}
-      </View>
       <TouchableOpacity
         className="h-12 my-10 flex justify-center w-full bg-sky-700 rounded-xl"
         onPress={submitData}
@@ -543,6 +581,9 @@ const styles = StyleSheet.create({
   },
   camera: {
     flex: 1,
+  },
+  cameraNone: {
+    display: "none",
   },
   buttonContainer: {
     flex: 1,

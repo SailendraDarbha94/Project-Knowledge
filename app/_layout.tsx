@@ -64,29 +64,34 @@ export default function RootLayout() {
     }));
   };
 
-  
   return (
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-      <FormContext.Provider value={{ formData, updateFormData }}>
-        <ImageContext.Provider value={{ images, addImage, setNewImages }}>
-          <Stack>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="+not-found" />
-            <Stack.Screen
-              name="(auth)/signup"
-              options={{ headerShown: false, headerTitle: "Sign Up Screen" }}
-            />
-            <Stack.Screen
-              name="camera/index"
-              options={{
-                headerShown: true,
-                headerBackTitle: "Cancel",
-                headerTitle: "Camera View",
-              }}
-            />
-          </Stack>
-        </ImageContext.Provider>
-      </FormContext.Provider>
+      <ImageContext.Provider value={{ images, addImage, setNewImages }}>
+        <Stack>
+          <Stack.Screen
+            name="(auth)"
+            options={{
+              headerShown: true,
+              headerBackVisible: false,
+              headerTitle: "CARS",
+            }}
+          />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="+not-found" />
+          <Stack.Screen
+            name="(auth)/signup"
+            options={{ headerShown: false, headerTitle: "Sign Up Screen" }}
+          />
+          <Stack.Screen
+            name="camera/index"
+            options={{
+              headerShown: true,
+              headerBackTitle: "Cancel",
+              headerTitle: "Camera View",
+            }}
+          />
+        </Stack>
+      </ImageContext.Provider>
     </ThemeProvider>
   );
 }
