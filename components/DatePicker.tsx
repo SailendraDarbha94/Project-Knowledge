@@ -2,14 +2,14 @@ import { Text, Pressable, View, StyleSheet, Platform } from "react-native";
 import { useRef, useState } from "react";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { TouchableOpacity } from "react-native-gesture-handler";
 
-export default function DatePicker({ handleDateChange, datee }: any) {
+export default function DatePicker({ handleDateChange }: any) {
   const [date, setDate] = useState(new Date(1598051730000));
   const [show, setShow] = useState<boolean>(true);
   const onChange = (event: any, selectedDate: any) => {
     const currentDate = selectedDate;
-    console.log(selectedDate)
+    //console.log(selectedDate)
+    handleDateChange(currentDate)
     setDate(currentDate);
     setShow(false);
   };
@@ -57,7 +57,7 @@ export default function DatePicker({ handleDateChange, datee }: any) {
       <View className="w-full h-12 mx-auto flex-row items-center justify-between text-lg  text-black py-1 rounded-xl">
         {show ? (
           <Pressable className="bg-blue-100 h-12 flex justify-center items-center rounded-xl px-2">
-            <Text className="text-lg">Date of Birth</Text>
+            <Text className="text-lg">Select a Date</Text>
           </Pressable>
         ) : (
           <Pressable onPress={() => setShow(true)}>

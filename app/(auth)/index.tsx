@@ -29,7 +29,7 @@ export default function TabTwoScreen() {
   const [firstName, setFirstName] = useState<string>("");
   const [middleName, setMiddleName] = useState<string>("");
   const [lastName, setLastName] = useState<string>("");
-  const [dob, setDob] = useState<any>(new Date());
+  const [dob, setDob] = useState<any>("2020-08-14T23:15:00.000Z");
   const [phone, setPhone] = useState<string>("");
   const [policyNumber, setPolicyNumber] = useState<string>("");
   const [adjuster, setAdjuster] = useState<string>("");
@@ -181,6 +181,8 @@ export default function TabTwoScreen() {
       <View className="">
         <Text className="font-semibold text-md">Insurer</Text>
         <TextInput
+          editable={false}
+          selectTextOnFocus={false}
           className="text-lg h-12 p-2 bg-slate-200 text-black rounded-b-xl rounded-tr-xl"
           placeholder=""
           autoCapitalize="none"
@@ -191,6 +193,8 @@ export default function TabTwoScreen() {
       <View className="">
         <Text className="font-semibold text-md">Country</Text>
         <TextInput
+          editable={false}
+          selectTextOnFocus={false}
           className="text-lg h-12 bg-slate-200 text-black rounded-b-xl rounded-tr-xl p-2"
           placeholder=""
           autoCapitalize="none"
@@ -201,6 +205,8 @@ export default function TabTwoScreen() {
       <View className="">
         <Text className="font-semibold text-md">Event</Text>
         <TextInput
+          editable={false}
+          selectTextOnFocus={false}
           className="text-lg h-12 bg-slate-200 text-black  rounded-b-xl rounded-tr-xl p-2 "
           placeholder=""
           autoCapitalize="none"
@@ -211,6 +217,8 @@ export default function TabTwoScreen() {
       <View className="">
         <Text className="font-semibold text-md">Date & Time</Text>
         <TextInput
+          editable={false}
+          selectTextOnFocus={false}
           className="text-lg h-12 bg-slate-200 text-black  rounded-b-xl rounded-tr-xl p-2 "
           placeholder=""
           autoCapitalize="none"
@@ -253,7 +261,23 @@ export default function TabTwoScreen() {
       </View>
       <View>
         <Text className="font-semibold text-md">Date of Birth</Text>
-        <DatePicker datee={dob.toDateString()} handleDateChange={setDob} />
+        {dob === "2020-08-14T23:15:00.000Z" ? (
+          <DatePicker
+            handleDateChange={(e: any) => {
+              setDob(e);
+            }}
+          />
+        ) : (
+          <TextInput
+            editable={false}
+            selectTextOnFocus={false}
+            className="text-lg h-12 bg-slate-200 text-black  rounded-b-xl rounded-tr-xl p-2 "
+            placeholder=""
+            autoCapitalize="none"
+            placeholderTextColor="black"
+            value={dob.toDateString()}
+          />
+        )}
       </View>
       <View>
         <Text className="font-semibold text-md">Email Address</Text>
