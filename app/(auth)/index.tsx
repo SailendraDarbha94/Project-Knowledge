@@ -29,7 +29,7 @@ export default function TabTwoScreen() {
   const [firstName, setFirstName] = useState<string>("");
   const [middleName, setMiddleName] = useState<string>("");
   const [lastName, setLastName] = useState<string>("");
-  const [dob, setDob] = useState<any>("2020-08-14T23:15:00.000Z");
+  const [dob, setDob] = useState<any>("2000-08-14T23:15:00.000Z");
   const [phone, setPhone] = useState<string>("");
   const [policyNumber, setPolicyNumber] = useState<string>("");
   const [adjuster, setAdjuster] = useState<string>("");
@@ -109,7 +109,7 @@ export default function TabTwoScreen() {
         setMiddleName("");
         setLastName("");
         setEmail("");
-        setDob("2020-08-14T23:15:00.000Z");
+        setDob("2000-08-14T23:15:00.000Z");
         setPhone("");
         setPolicyNumber("");
         setAdjuster("");
@@ -122,7 +122,7 @@ export default function TabTwoScreen() {
         setFirstName("");
         setMiddleName("");
         setLastName("");
-        setDob("2020-08-14T23:15:00.000Z");
+        setDob("2000-08-14T23:15:00.000Z");
         setEmail("");
         setPhone("");
         setPolicyNumber("");
@@ -249,7 +249,7 @@ export default function TabTwoScreen() {
           placeholder=""
           autoCapitalize="none"
           placeholderTextColor="black"
-          value="1st July 2024 11 A.M"
+          value="1st July 2024 11 AM"
         />
       </View>
       <View className="w-full">
@@ -344,22 +344,32 @@ export default function TabTwoScreen() {
       </View>
       <View>
         <Text className="font-semibold text-md">Date of Birth</Text>
-        {dob === "2020-08-14T23:15:00.000Z" ? (
-          <DatePicker
-            handleDateChange={(e: any) => {
-              setDob(e);
-            }}
-          />
+        {dob === "2000-08-14T23:15:00.000Z" ? (
+          <View className="w-full flex flex-row justify-between h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl">
+            <View className="w-3/5 justify-center items-start">
+              <Text className="text-lg">Select a Date</Text>
+            </View>
+            <View className="w-2/5 justify-center items-end">
+              <DatePicker
+                handleDateChange={(e: any) => {
+                  setDob(e);
+                }}
+              />
+            </View>
+          </View>
         ) : (
-          <TextInput
-            editable={false}
-            selectTextOnFocus={false}
-            className="text-lg h-12 bg-slate-200 text-black  rounded-b-xl rounded-tr-xl p-2 "
-            placeholder=""
-            autoCapitalize="none"
-            placeholderTextColor="black"
-            value={dob.toDateString()}
-          />
+          <View className="w-full flex flex-row justify-between h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl">
+            <View className="w-3/5 justify-center items-start">
+              <Text className="text-lg">{new Date(dob).toDateString()}</Text>
+            </View>
+            <View className="w-2/5 justify-center items-end">
+              <DatePicker
+                handleDateChange={(e: any) => {
+                  setDob(e);
+                }}
+              />
+            </View>
+          </View>
         )}
       </View>
       <View>

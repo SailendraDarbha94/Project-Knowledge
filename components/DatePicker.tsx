@@ -4,14 +4,16 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 
 export default function DatePicker({ handleDateChange }: any) {
-  const [date, setDate] = useState(new Date(1598051730000));
-  const [show, setShow] = useState<boolean>(true);
+  const [date, setDate] = useState(new Date(911999000000));
   const onChange = (event: any, selectedDate: any) => {
     const currentDate = selectedDate;
     //console.log(selectedDate)
-    handleDateChange(currentDate)
+    handleDateChange(currentDate);
     setDate(currentDate);
-    setShow(false);
+    if (Platform.OS === "android") {
+      DateTimePickerAndroid.dismiss
+    }
+
   };
   if (Platform.OS === "android") {
     const showMode = (currentMode: any | undefined) => {
@@ -42,28 +44,19 @@ export default function DatePicker({ handleDateChange }: any) {
             })}
           </Text>
         </Pressable>
-        <Pressable onPress={showTimepicker}>
+        {/* <Pressable onPress={showTimepicker}>
           <Text>
             {date.toLocaleTimeString([], {
               hour: "2-digit",
               minute: "2-digit",
             })}
           </Text>
-        </Pressable>
+        </Pressable> */}
       </View>
     );
   } else {
     return (
       <View className="w-full h-12 mx-auto flex-row items-center justify-between text-lg  text-black py-1 rounded-xl">
-        {show ? (
-          <Pressable className="bg-blue-100 h-12 flex justify-center items-center rounded-xl px-2">
-            <Text className="text-lg">Select a Date</Text>
-          </Pressable>
-        ) : (
-          <Pressable onPress={() => setShow(true)}>
-            <Text className="text-lg pl-2 text-red-500">{date.toDateString()}</Text>
-          </Pressable>
-        )}
         <DateTimePicker
           testID="dateTimePicker"
           value={date}
