@@ -1,81 +1,19 @@
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useContext, useRef, useState } from "react";
 import {
-  Image,
-  Platform,
   Button,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
-import { HelloWave } from "@/components/HelloWave";
-import ParallaxScrollView from "@/components/ParallaxScrollView";
-import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { signOut } from "firebase/auth";
-import { auth, storage } from "@/firebaseConfig";
-import {
-  getStorage,
-  ref,
-  uploadString,
-  uploadBytesResumable,
-  getDownloadURL,
-} from "firebase/storage";
-import * as ImagePicker from "expo-image-picker";
 import { ImageContext } from "@/contexts/ImageContext";
 import { useRouter } from "expo-router";
-import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
+import { manipulateAsync } from "expo-image-manipulator";
 export default function HomeScreen() {
-  const [image, setImage] = useState<any>(null);
   const [cameraReady, setCameraReady] = useState<boolean>(false);
   const cameraRef = useRef<any>(undefined);
-  const [url, setUrl] = useState<any>(null);
 
-  const metadata = {
-    contentType: "image/jpeg",
-  };
-
-  const uploadImage = async (uri: any) => {
-    const res = await fetch(uri);
-    const blob = await res.blob();
-    const filename = uri.substring(image.lastIndexOf("/") + 1);
-    const storageRef = ref(storage, "images/" + filename);
-    const uploadTask = uploadBytesResumable(storageRef, blob);
-
-    uploadTask.on(
-      "state_changed",
-      (snap) => {
-        console.log("SOMETHING IS HAPPENING");
-      },
-      (error) => {
-        console.log(error);
-      },
-      () => {
-        getDownloadURL(uploadTask.snapshot.ref).then(async (downloadURL) => {
-          setUrl(downloadURL);
-          setImage(null);
-          console.log("FILE IS AVAILABLE AT", downloadURL);
-        });
-      }
-    );
-  };
-
-  const pickImageAsync = async () => {
-    let result = await ImagePicker.launchImageLibraryAsync({
-      allowsEditing: false,
-      quality: 0.1,
-    });
-
-    if (!result.canceled) {
-      const source = result.assets[0].uri.toString();
-      setImage(source);
-      uploadImage(source);
-    } else {
-      alert("You did not select any image.");
-    }
-  };
   //CAMERA MODULE STUFF
 
   const { images, addImage } = useContext(ImageContext);
@@ -87,21 +25,13 @@ export default function HomeScreen() {
       const photo = await cameraRef.current.takePictureAsync();
       //console.log(images);
       const compressedImage: any = await manipulateAsync(photo.uri, [], {
-        compress: 0.4,
-        format: SaveFormat.PNG,
+        compress: 0.3,
+        //format: SaveFormat.PNG,
       });
       console.log(compressedImage);
       await addImage(compressedImage);
       router.push("/(auth)");
     }
-
-    // if (!result.canceled) {
-    //   const source = result.assets[0].uri.toString();
-    //   setImage(source);
-    //   uploadImage(source);
-    // } else {
-    //   alert("You did not select any image.");
-    // }
   };
   if (!permission) {
     // Camera permissions are still loading.
@@ -125,13 +55,6 @@ export default function HomeScreen() {
   }
 
   return (
-    // <SafeAreaView>
-    //   <Text className="bg-blue-200 text-2xl text-center">
-    //     Hello something World
-    //   </Text>
-    //   <Button title="pick an image" onPress={pickImageAsync} />
-
-    // </SafeAreaView>
     <CameraView
       ref={cameraRef}
       animateShutter

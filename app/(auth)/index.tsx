@@ -6,12 +6,13 @@ import {
   View,
   TextInput,
   TouchableOpacity,
+  Button,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { manipulateAsync } from "expo-image-manipulator";
 import ParallaxScrollView from "@/components/ParallaxScrollView";
 import { ThemedText } from "@/components/ThemedText";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useState } from "react";
 import { ImageContext } from "@/contexts/ImageContext";
 import { useRouter } from "expo-router";
 import { child, ref as DbRef, push, update } from "firebase/database";
@@ -34,6 +35,8 @@ export default function TabTwoScreen() {
   const [adjuster, setAdjuster] = useState<string>("");
   const [riskType, setRiskType] = useState<null | string>(null);
   const [island, setIsland] = useState<null | string>(null);
+
+  const [resetShow, setResetShow] = useState<boolean>(false);
 
   const [height, setHeight] = useState<string>("h-12");
   const [islandHeight, setIslandHeight] = useState<string>("h-12");
@@ -102,9 +105,30 @@ export default function TabTwoScreen() {
         updates["/claims/" + newKey] = dataObj;
         await update(DbRef(db), updates);
         setLoading(false);
+        setFirstName("");
+        setMiddleName("");
+        setLastName("");
+        setEmail("");
+        setDob("2020-08-14T23:15:00.000Z");
+        setPhone("");
+        setPolicyNumber("");
+        setAdjuster("");
+        setRiskType("");
+        setIsland("");
+        setResetShow(true);
       } catch (err) {
         console.log(JSON.stringify(err));
         setLoading(false);
+        setFirstName("");
+        setMiddleName("");
+        setLastName("");
+        setDob("2020-08-14T23:15:00.000Z");
+        setEmail("");
+        setPhone("");
+        setPolicyNumber("");
+        setAdjuster("");
+        setRiskType("");
+        setIsland("");
       }
     }
   };
@@ -277,11 +301,13 @@ export default function TabTwoScreen() {
             )}
           </View>
         </View>
-        {/* <Button
-          title="Reset Images"
-          color="red"
-          onPress={() => setNewImages()}
-        /> */}
+        {resetShow ? (
+          <Button
+            title="Reset Images"
+            color="red"
+            onPress={() => setNewImages()}
+          />
+        ) : null}
       </View>
       <View>
         <Text className="font-semibold text-md">First Name</Text>
