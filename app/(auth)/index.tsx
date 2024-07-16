@@ -34,6 +34,7 @@ export default function TabTwoScreen() {
   const [policyNumber, setPolicyNumber] = useState<string>("");
   const [adjuster, setAdjuster] = useState<string>("");
   const [riskType, setRiskType] = useState<null | string>(null);
+  const [riskLocation, setRiskLocation] = useState<string>("");
   const [island, setIsland] = useState<null | string>(null);
 
   const [resetShow, setResetShow] = useState<boolean>(false);
@@ -96,6 +97,7 @@ export default function TabTwoScreen() {
         policy_number: policyNumber,
         adjuster: adjuster,
         risk_type: riskType,
+        risk_location: riskLocation,
         island: island,
       };
       console.log("DATAOBJ_________", dataObj);
@@ -114,6 +116,7 @@ export default function TabTwoScreen() {
         setPolicyNumber("");
         setAdjuster("");
         setRiskType("");
+        setRiskLocation("");
         setIsland("");
         setResetShow(true);
       } catch (err) {
@@ -128,6 +131,7 @@ export default function TabTwoScreen() {
         setPolicyNumber("");
         setAdjuster("");
         setRiskType("");
+        setRiskLocation("");
         setIsland("");
       }
     }
@@ -384,6 +388,17 @@ export default function TabTwoScreen() {
         />
       </View>
       <View>
+        <Text className="font-semibold text-md">Location of Risk</Text>
+        <TextInput
+          className="text-lg h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl"
+          placeholder=""
+          autoCapitalize="none"
+          placeholderTextColor="black"
+          value={riskLocation}
+          onChangeText={setRiskLocation}
+        />
+      </View>
+      <View>
         <Text className="font-semibold text-md">Type of Risk</Text>
         <View className={`${height} overflow-hidden `}>
           {riskType ? (
@@ -547,7 +562,7 @@ export default function TabTwoScreen() {
       >
         {loading ? (
           <Text className="text-xl font-bold text-center text-white">
-            Loading...
+            Uploading...
           </Text>
         ) : (
           <Text className="text-xl font-bold text-center text-white">
@@ -555,6 +570,11 @@ export default function TabTwoScreen() {
           </Text>
         )}
       </TouchableOpacity>
+      <View className="mt-10">
+        <TouchableOpacity onPress={() => router.push("/disclaimer/home")}>
+          <Text className="text-center text-blue-600 font-bold">Copyright @eBiz Ltd 2024</Text>
+        </TouchableOpacity>
+      </View>
     </ParallaxScrollView>
   );
 }
