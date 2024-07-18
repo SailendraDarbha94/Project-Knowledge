@@ -270,7 +270,7 @@ export default function TabTwoScreen() {
               className="bg-yellow-300 border-2 border-black text-black w-[48%] h-10 items-center justify-center rounded-md"
             >
               <Text className="text-md text-center font-bold">
-                Choose from Library
+                Choose from Phone
               </Text>
             </TouchableOpacity>
           </View>
@@ -305,16 +305,26 @@ export default function TabTwoScreen() {
             )}
           </View>
         </View>
-        {resetShow ? (
-          <Button
-            title="Reset Images"
-            color="red"
-            onPress={() => setNewImages()}
-          />
-        ) : null}
+        {/* <Button
+          title="Reset Images"
+          color="red"
+          onPress={() => setNewImages()}
+        /> */}
+      </View>
+      <View>
+        <Text className="font-semibold text-md">Last Name</Text>
+        <TextInput
+          className="text-lg h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl"
+          placeholder=""
+          autoCapitalize="none"
+          placeholderTextColor="black"
+          value={lastName}
+          onChangeText={setLastName}
+        />
       </View>
       <View>
         <Text className="font-semibold text-md">First Name</Text>
+
         <TextInput
           className="text-lg h-12 bg-blue-100 text-black  p-2 rounded-b-xl rounded-tr-xl"
           placeholder=""
@@ -333,17 +343,6 @@ export default function TabTwoScreen() {
           placeholderTextColor="black"
           value={middleName}
           onChangeText={setMiddleName}
-        />
-      </View>
-      <View>
-        <Text className="font-semibold text-md">Last Name</Text>
-        <TextInput
-          className="text-lg h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl"
-          placeholder=""
-          autoCapitalize="none"
-          placeholderTextColor="black"
-          value={lastName}
-          onChangeText={setLastName}
         />
       </View>
       <View>
@@ -377,6 +376,17 @@ export default function TabTwoScreen() {
         )}
       </View>
       <View>
+        <Text className="font-semibold text-md">Mobile Number</Text>
+        <TextInput
+          className="text-lg h-12 bg-blue-100 text-black rounded-b-xl rounded-tr-xl p-2"
+          placeholder=""
+          autoCapitalize="none"
+          value={phone}
+          placeholderTextColor="black"
+          onChangeText={setPhone}
+        />
+      </View>
+      <View>
         <Text className="font-semibold text-md">Email Address</Text>
         <TextInput
           className="text-lg h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl"
@@ -387,15 +397,26 @@ export default function TabTwoScreen() {
           onChangeText={setEmail}
         />
       </View>
-      <View>
-        <Text className="font-semibold text-md">Location of Risk</Text>
+      <View className="">
+        <Text className="font-semibold text-md">Policy Number</Text>
         <TextInput
-          className="text-lg h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl"
+          className="text-lg h-12 bg-blue-100 text-black rounded-b-xl rounded-tr-xl p-2"
           placeholder=""
           autoCapitalize="none"
           placeholderTextColor="black"
-          value={riskLocation}
-          onChangeText={setRiskLocation}
+          value={policyNumber}
+          onChangeText={setPolicyNumber}
+        />
+      </View>
+      <View>
+        <Text className="font-semibold text-md">Adjuster</Text>
+        <TextInput
+          className="text-lg h-12 bg-blue-100 text-black rounded-b-xl rounded-tr-xl p-2"
+          placeholder=""
+          autoCapitalize="none"
+          placeholderTextColor="black"
+          value={adjuster}
+          onChangeText={setAdjuster}
         />
       </View>
       <View>
@@ -522,38 +543,17 @@ export default function TabTwoScreen() {
           </TouchableOpacity>
         </View>
       </View>
-
       <View>
-        <Text className="font-semibold text-md">Mobile Number</Text>
+        <Text className="font-semibold text-md">Location of Risk</Text>
         <TextInput
-          className="text-lg h-12 bg-blue-100 text-black rounded-b-xl rounded-tr-xl p-2"
+          className="text-lg h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl"
           placeholder=""
-          autoCapitalize="none"
-          value={phone}
-          placeholderTextColor="black"
-          onChangeText={setPhone}
-        />
-      </View>
-      <View className="">
-        <Text className="font-semibold text-md">Policy Number</Text>
-        <TextInput
-          className="text-lg h-12 bg-blue-100 text-black rounded-b-xl rounded-tr-xl p-2"
-          placeholder=""
+          multiline={true}
+          numberOfLines={3}
           autoCapitalize="none"
           placeholderTextColor="black"
-          value={policyNumber}
-          onChangeText={setPolicyNumber}
-        />
-      </View>
-      <View>
-        <Text className="font-semibold text-md">Adjuster</Text>
-        <TextInput
-          className="text-lg h-12 bg-blue-100 text-black rounded-b-xl rounded-tr-xl p-2"
-          placeholder=""
-          autoCapitalize="none"
-          placeholderTextColor="black"
-          value={adjuster}
-          onChangeText={setAdjuster}
+          value={riskLocation}
+          onChangeText={setRiskLocation}
         />
       </View>
       <TouchableOpacity
@@ -572,7 +572,9 @@ export default function TabTwoScreen() {
       </TouchableOpacity>
       <View className="mt-10">
         <TouchableOpacity onPress={() => router.push("/disclaimer/home")}>
-          <Text className="text-center text-blue-600 font-bold">Copyright @eBiz Ltd 2024</Text>
+          <Text className="text-center text-blue-600 font-bold">
+            Copyright @eBiz Ltd 2024
+          </Text>
         </TouchableOpacity>
       </View>
     </ParallaxScrollView>
