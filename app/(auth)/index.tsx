@@ -348,7 +348,7 @@ export default function TabTwoScreen() {
       <View>
         <Text className="font-semibold text-md">Date of Birth</Text>
         {dob === "2000-08-14T23:15:00.000Z" ? (
-          <View className="w-full flex flex-row justify-between h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl">
+          <View className="w-full flex flex-row justify-between h-12 text-black py-2 rounded-b-xl rounded-tr-xl">
             <View className="w-3/5 justify-center items-start">
               <Text className="text-lg">Select a Date</Text>
             </View>
@@ -361,9 +361,10 @@ export default function TabTwoScreen() {
             </View>
           </View>
         ) : (
-          <View className="w-full flex flex-row justify-between h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl">
+          <View className="w-full flex flex-row justify-between h-12 text-black py-2 rounded-b-xl rounded-tr-xl">
             <View className="w-3/5 justify-center items-start">
-              <Text className="text-lg">{new Date(dob).toDateString()}</Text>
+              {/* <Text className="text-lg">{new Date(dob).toDateString()}</Text> */}
+              <Text className="text-lg">Selected Date:</Text>
             </View>
             <View className="w-2/5 justify-center items-end">
               <DatePicker
@@ -546,7 +547,7 @@ export default function TabTwoScreen() {
       <View>
         <Text className="font-semibold text-md">Location of Risk</Text>
         <TextInput
-          className="text-lg h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl"
+          className="text-lg h-24 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl"
           placeholder=""
           multiline={true}
           numberOfLines={3}

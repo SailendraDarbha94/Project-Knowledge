@@ -4,7 +4,7 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 
 export default function DatePicker({ handleDateChange }: any) {
-  const [date, setDate] = useState(new Date(911999000000));
+  const [date, setDate] = useState(new Date(978291060));
   const onChange = (event: any, selectedDate: any) => {
     const currentDate = selectedDate;
     //console.log(selectedDate)
