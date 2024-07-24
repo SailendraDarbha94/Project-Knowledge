@@ -78,7 +78,7 @@ export default function TabTwoScreen() {
       date_and_time: new Date(1719811800000),
       images: [],
     };
-    if (!firstName || !lastName || !policyNumber || !adjuster) {
+    if (!firstName || !lastName || !dob || !phone) {
       alert("Please enter the mandatory form details");
     } else {
       for (let i = 0; i < images.length; i++) {
@@ -312,7 +312,7 @@ export default function TabTwoScreen() {
         /> */}
       </View>
       <View>
-        <Text className="font-semibold text-md">Last Name</Text>
+        <Text className="font-semibold text-md">Last Name<Text className="font-semibold text-xl h-2 align-text-bottom text-red-500">*</Text></Text>
         <TextInput
           className="text-lg h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl"
           placeholder=""
@@ -323,7 +323,7 @@ export default function TabTwoScreen() {
         />
       </View>
       <View>
-        <Text className="font-semibold text-md">First Name</Text>
+        <Text className="font-semibold text-md">First Name<Text className="font-semibold text-xl h-2 align-text-bottom text-red-500">*</Text></Text>
 
         <TextInput
           className="text-lg h-12 bg-blue-100 text-black  p-2 rounded-b-xl rounded-tr-xl"
@@ -346,11 +346,11 @@ export default function TabTwoScreen() {
         />
       </View>
       <View>
-        <Text className="font-semibold text-md">Date of Birth</Text>
+        <Text className="font-semibold text-md">Date of Birth<Text className="font-semibold text-xl h-2 align-text-bottom text-red-500">*</Text></Text>
         {dob === "2000-08-14T23:15:00.000Z" ? (
           <View className="w-full flex flex-row justify-between h-12 text-black py-2 rounded-b-xl rounded-tr-xl">
             <View className="w-3/5 justify-center items-start">
-              <Text className="text-lg">Select a Date</Text>
+              <Text className="text-md font-semibold">Select a Date</Text>
             </View>
             <View className="w-2/5 justify-center items-end">
               <DatePicker
@@ -364,7 +364,7 @@ export default function TabTwoScreen() {
           <View className="w-full flex flex-row justify-between h-12 text-black py-2 rounded-b-xl rounded-tr-xl">
             <View className="w-3/5 justify-center items-start">
               {/* <Text className="text-lg">{new Date(dob).toDateString()}</Text> */}
-              <Text className="text-lg">Selected Date:</Text>
+              <Text className="text-md font-semibold">Selected Date:</Text>
             </View>
             <View className="w-2/5 justify-center items-end">
               <DatePicker
@@ -377,7 +377,7 @@ export default function TabTwoScreen() {
         )}
       </View>
       <View>
-        <Text className="font-semibold text-md">Mobile Number</Text>
+        <Text className="font-semibold text-md">Mobile Number<Text className="font-semibold text-xl h-2 align-text-bottom text-red-500">*</Text></Text>
         <TextInput
           className="text-lg h-12 bg-blue-100 text-black rounded-b-xl rounded-tr-xl p-2"
           placeholder=""
