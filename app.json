@@ -13,7 +13,8 @@
       "backgroundColor": "#DFDCC3"
     },
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "com.eBiz.CARS"
     },
     "android": {
       "adaptiveIcon": {

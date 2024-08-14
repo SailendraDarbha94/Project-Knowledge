@@ -6,7 +6,6 @@ import {
   View,
   TextInput,
   TouchableOpacity,
-  Button,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { manipulateAsync } from "expo-image-manipulator";
@@ -221,7 +220,7 @@ export default function TabTwoScreen() {
         />
       </View>
       <View className="">
-        <Text className="font-semibold text-md">Country</Text>
+        <Text className="font-semibold text-md dark:text-white">Country</Text>
         <TextInput
           editable={false}
           selectTextOnFocus={false}
@@ -300,7 +299,7 @@ export default function TabTwoScreen() {
               })
             ) : (
               <View className="w-full pt-6">
-                <Text className="text-lg text-center">Images to view</Text>
+                <Text className="text-lg text-center dark:text-white">Images to view</Text>
               </View>
             )}
           </View>
@@ -312,9 +311,9 @@ export default function TabTwoScreen() {
         /> */}
       </View>
       <View>
-        <Text className="font-semibold text-md">Last Name<Text className="font-semibold text-xl h-2 align-text-bottom text-red-500">*</Text></Text>
+        <Text className="font-semibold text-md dark:text-white">Last Name<Text className="font-semibold text-xl h-2 align-text-bottom text-red-500">*</Text></Text>
         <TextInput
-          className="text-lg h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl"
+          className="text-lg h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl "
           placeholder=""
           autoCapitalize="none"
           placeholderTextColor="black"
@@ -323,7 +322,7 @@ export default function TabTwoScreen() {
         />
       </View>
       <View>
-        <Text className="font-semibold text-md">First Name<Text className="font-semibold text-xl h-2 align-text-bottom text-red-500">*</Text></Text>
+        <Text className="font-semibold text-md dark:text-white">First Name<Text className="font-semibold text-xl h-2 align-text-bottom text-red-500">*</Text></Text>
 
         <TextInput
           className="text-lg h-12 bg-blue-100 text-black  p-2 rounded-b-xl rounded-tr-xl"
@@ -335,7 +334,7 @@ export default function TabTwoScreen() {
         />
       </View>
       <View>
-        <Text className="font-semibold text-md">Middle Name</Text>
+        <Text className="font-semibold text-md dark:text-white">Middle Name</Text>
         <TextInput
           className="text-lg h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl"
           placeholder=""
@@ -346,11 +345,11 @@ export default function TabTwoScreen() {
         />
       </View>
       <View>
-        <Text className="font-semibold text-md">Date of Birth<Text className="font-semibold text-xl h-2 align-text-bottom text-red-500">*</Text></Text>
+        <Text className="font-semibold text-md dark:text-white">Date of Birth<Text className="font-semibold text-xl h-2 align-text-bottom text-red-500">*</Text></Text>
         {dob === "2000-08-14T23:15:00.000Z" ? (
           <View className="w-full flex flex-row justify-between h-12 text-black py-2 rounded-b-xl rounded-tr-xl">
             <View className="w-3/5 justify-center items-start">
-              <Text className="text-md font-semibold">Select a Date</Text>
+              <Text className="text-md font-semibold dark:text-white">Select a Date</Text>
             </View>
             <View className="w-2/5 justify-center items-end">
               <DatePicker
@@ -364,7 +363,7 @@ export default function TabTwoScreen() {
           <View className="w-full flex flex-row justify-between h-12 text-black py-2 rounded-b-xl rounded-tr-xl">
             <View className="w-3/5 justify-center items-start">
               {/* <Text className="text-lg">{new Date(dob).toDateString()}</Text> */}
-              <Text className="text-md font-semibold">Selected Date:</Text>
+              <Text className="text-md font-semibold dark:text-white">Selected Date:</Text>
             </View>
             <View className="w-2/5 justify-center items-end">
               <DatePicker
@@ -377,7 +376,7 @@ export default function TabTwoScreen() {
         )}
       </View>
       <View>
-        <Text className="font-semibold text-md">Mobile Number<Text className="font-semibold text-xl h-2 align-text-bottom text-red-500">*</Text></Text>
+        <Text className="font-semibold text-md dark:text-white">Mobile Number<Text className="font-semibold text-xl h-2 align-text-bottom text-red-500">*</Text></Text>
         <TextInput
           className="text-lg h-12 bg-blue-100 text-black rounded-b-xl rounded-tr-xl p-2"
           placeholder=""
@@ -388,7 +387,7 @@ export default function TabTwoScreen() {
         />
       </View>
       <View>
-        <Text className="font-semibold text-md">Email Address</Text>
+        <Text className="font-semibold text-md dark:text-white">Email Address</Text>
         <TextInput
           className="text-lg h-12 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl"
           placeholder=""
@@ -399,7 +398,7 @@ export default function TabTwoScreen() {
         />
       </View>
       <View className="">
-        <Text className="font-semibold text-md">Policy Number</Text>
+        <Text className="font-semibold text-md dark:text-white">Policy Number</Text>
         <TextInput
           className="text-lg h-12 bg-blue-100 text-black rounded-b-xl rounded-tr-xl p-2"
           placeholder=""
@@ -410,7 +409,7 @@ export default function TabTwoScreen() {
         />
       </View>
       <View>
-        <Text className="font-semibold text-md">Adjuster</Text>
+        <Text className="font-semibold text-md dark:text-white">Adjuster</Text>
         <TextInput
           className="text-lg h-12 bg-blue-100 text-black rounded-b-xl rounded-tr-xl p-2"
           placeholder=""
@@ -421,7 +420,7 @@ export default function TabTwoScreen() {
         />
       </View>
       <View>
-        <Text className="font-semibold text-md">Type of Risk</Text>
+        <Text className="font-semibold text-md dark:text-white">Type of Risk</Text>
         <View className={`${height} overflow-hidden `}>
           {riskType ? (
             <TouchableOpacity
@@ -487,7 +486,7 @@ export default function TabTwoScreen() {
         </View>
       </View>
       <View>
-        <Text className="font-semibold text-md">Island</Text>
+        <Text className="font-semibold text-md dark:text-white">Island</Text>
         <View className={`${islandHeight} overflow-hidden`}>
           {island ? (
             <TouchableOpacity
@@ -545,7 +544,7 @@ export default function TabTwoScreen() {
         </View>
       </View>
       <View>
-        <Text className="font-semibold text-md">Location of Risk</Text>
+        <Text className="font-semibold text-md dark:text-white">Location of Risk</Text>
         <TextInput
           className="text-lg h-24 bg-blue-100 text-black p-2 rounded-b-xl rounded-tr-xl"
           placeholder=""
