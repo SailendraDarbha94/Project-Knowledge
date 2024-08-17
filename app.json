@@ -41,7 +41,9 @@
           "cameraPermission": "To take photos of the damages pertaining to your claim, we need your permission to access your camera",
           "microphonePermission": "To hear you describe the extent of damages pertaining to your claim, we need access to your microphone",
           "recordAudioAndroid": true
-        },
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "To attach existing photos in your library to your claim, we need your permission to access your photo library"
