@@ -21,16 +21,17 @@ import { getStorage } from "firebase/storage";
 // };
 
 // Initialize Firebase for CARS projects
+
 const firebaseConfig = {
-  apiKey: "AIzaSyDiaqRM6QzNUDudOm4C07V5tu4z1wRzcY8",
-  authDomain: "cars-3eab2.firebaseapp.com",
-  projectId: "cars-3eab2",
-  storageBucket: "cars-3eab2.appspot.com",
-  databaseURL: "https://cars-3eab2-default-rtdb.firebaseio.com",
-  messagingSenderId: "671260169378",
-  appId: "1:671260169378:web:f7b88da1b088e5411cf3fb",
-  measurementId: "G-L3MQME4W5T"
-};
+  apiKey: "AIzaSyAgyevUCwT3fYPMQ_Gti0X4ZtCmpZoJE",
+  authDomain: "cars-cf7a9.firebaseapp.com",
+  projectId: "cars-cf7a9",
+  storageBucket: "cars-cf7a9.appspot.com",
+  databaseURL: "https://cars-cf7a9-default-rtdb.asia-southeast1.firebasedatabase.app",
+  messagingSenderId: "314374370379",
+  appId: "1:314374370379:web:7fb499f0a39dd6c05dc9ce",
+  measurementId: "G-L9WL9PPNH"
+}
 
 // if (!firebase.apps.length) {
 //   firebase.initializeApp(firebaseConfig);
