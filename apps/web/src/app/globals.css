@@ -597,7 +597,7 @@ button {
   color: var(--color-mute);
 }
 
-.request-info {
+.add-info {
   margin-left: auto;
   padding: 7px 16px;
   border: 1px solid color-mix(in oklab, var(--branch) 60%, transparent);
@@ -608,7 +608,7 @@ button {
   color: color-mix(in oklab, var(--branch) 75%, white);
 }
 
-.request-info:disabled {
+.add-info:disabled {
   cursor: not-allowed;
   opacity: 0.6;
 }
@@ -1194,7 +1194,7 @@ button {
     overflow: visible;
   }
 
-  .request-info {
+  .add-info {
     margin-left: 0;
   }
 

@@ -14,7 +14,7 @@ recommendations and designs that are **not built yet**.
 | Tag view with horizontal strip and three sort orders | Built |
 | Read API, versioned, validated, cache headers, keyset paging | Built, 8 tests |
 | Demo data | Illustrative only, labelled as such in the UI |
-| Accounts, asking and answering, proposals, votes, watchers, bookmarks, trust, AI checks, "Request new info" | **Not built.** The button is a disabled stub |
+| Accounts, asking and answering, proposals, votes, watchers, bookmarks, trust, AI checks, the "Add new info" form | **Not built.** The button is a disabled stub |
 | Real Postgres path (`DATABASE_URL`, `db:seed`) | Written, never run against a real server |
 
 ### How a request flows
@@ -66,7 +66,7 @@ Rules the schema enforces or the service assumes:
 | Trust "rating of 1 with 100 points" | One integer balance per user plus an append-only ledger of every change with its reason | A ledger makes deductions explainable, reversible on appeal and auditable. Levels can be derived from the balance |
 | The whole tree on the landing page | A capped snapshot: 24 most active storylines, 8 newest nodes each, 12 tags | A tree with 5,000 branches is unreadable and unrenderable. Everything else is reachable through tags, search and paging |
 | NestJS on Fastify | Kept as you asked | Nest 12's docs now favour its own Node adapter and claim a few percent more throughput. The database and cache decide this system's speed, not the HTTP adapter, so it is not worth deviating |
-| Current date on the head node | Built as asked, with a live dot | Worth reconsidering: today's date on a node last edited a week ago implies freshness it may not have. "As of 26 Nov" is more honest. See question 5 |
+| Current date on the head node | "As of" the date the node was last updated (decided, built) | Today's date on a node last edited a week ago implies freshness it does not have |
 
 ## 4. Community features: proposed design
 
@@ -85,7 +85,6 @@ Rules the schema enforces or the service assumes:
 | `flags` | Raised by AI or users: subject, claim, verdict, confidence, sources, status |
 | `trust_ledger` | Append-only: user, delta, reason, linked flag or proposal, who decided |
 | `branch_moderators` | Who can merge and resolve flags on a storyline |
-| `info_requests` | "Request new info" clicks, deduplicated per node and day |
 | `node_redirects` | Old node id → new node id after a split or merge, so links never break |
 | `outbox` | Events written in the same transaction as the change they describe |
 
@@ -105,13 +104,30 @@ Splitting a node needs later nodes renumbered because `(branch_id, seq)` is uniq
 Do it in the merge transaction, or replace `seq` with a sparse sort key before this
 feature ships. Decide before writing the proposals code.
 
+### "Add new info"
+
+The button on a node opens a form: the latest information, as dated points, each with
+a source. Submitting it creates a proposal against that storyline (a new node, or an
+edit to the head node) and it goes through the same review as any other proposal.
+There is no separate "request" queue. Sources are required, not optional.
+
+### Day-one content
+
+Until there is a community, storylines are drafted by AI. The same rules should apply
+to it as to a person: every point carries a source, the draft is stored as a proposal
+with its author recorded as AI, and published nodes that no person has reviewed say
+so. Without that provenance there is no way later to tell reviewed content from
+unreviewed, or to find and recheck what one bad run produced.
+
 ### Trust
 
 - Capabilities unlock at thresholds: ask, answer, propose, review, moderate.
 - Points come from accepted proposals and upheld flags, and go on confirmed
   falsehoods and rejected spam. Every change is a ledger row.
 - New accounts are rate limited regardless of points.
-- What "verified" means decides how hard this is to game. See question 1.
+- "Verified" means a confirmed email address. That is cheap to create in bulk, so
+  the rate limits above, blocking disposable email domains, and requiring earned
+  points (not just verification) before a vote or review counts carry the weight.
 
 ### Watching
 
@@ -228,20 +244,25 @@ user's reads to the primary for a few seconds after their own write.
 - The 3D tree is the expensive part to port. Moving layout to the API (section 5)
   means each app only has to draw curves and points it is handed.
 
-## 9. Questions for you
+## 9. Decisions and open questions
 
-1. **What does "verified user" mean?** Email, phone, or identity document? It decides
-   how easily trust and votes can be farmed with throwaway accounts.
-2. **Where does the content come from on day one?** Written by you, drafted by AI and
-   approved by people, or community only? An empty tree will not attract the
-   community that is supposed to fill it.
-3. **What does "Request new info" do?** Queue an AI research job, notify the
-   storyline's contributors, or raise the storyline's priority?
-4. **May the AI ever remove content by itself?** I recommend only for spam and abuse.
-5. **Head node date:** today's date as you described, or "as of" the last update?
-6. **Scope:** current affairs only, or any knowledge with a timeline? It changes date
+Decided on 3 December 2026:
+
+| Question | Decision |
+| --- | --- |
+| What does "verified user" mean? | A confirmed email address |
+| Where does content come from on day one? | Drafted by AI, for now |
+| What does "Request new info" do? | It becomes "Add new info": a form for the latest information with sources, submitted for community review |
+| Head node date | "As of" its last update, not today's date |
+
+Still open:
+
+1. **May the AI ever remove content by itself?** I recommend only for spam and abuse.
+2. **Who reviews AI-drafted content before a community exists?** Until someone does,
+   it is unreviewed and should be labelled that way.
+3. **Scope:** current affairs only, or any knowledge with a timeline? It changes date
    precision and what "live" means.
-7. **Neutrality and sourcing rules for wars and politics**, and who the first
+4. **Neutrality and sourcing rules for wars and politics**, and who the first
    moderators are. This is a policy and legal question more than a technical one.
-8. **Languages.** A global audience suggests translation, which multiplies content
+5. **Languages.** A global audience suggests translation, which multiplies content
    and moderation.

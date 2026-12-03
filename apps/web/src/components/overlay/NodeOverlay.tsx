@@ -14,21 +14,12 @@ import {
   useId,
   useLayoutEffect,
   useState,
-  useSyncExternalStore,
   type CSSProperties,
 } from 'react';
 import { formatCount, formatDay, formatPeriod } from '@/lib/format';
 
 /** Length of the closing animation in globals.css. */
 const LEAVE_MS = 190;
-
-const noSubscription = () => () => {};
-const todayInBrowser = () => new Date().toISOString().slice(0, 10);
-
-/** Today's date, known only in the browser; `null` while rendering on the server. */
-function useToday(): string | null {
-  return useSyncExternalStore(noSubscription, todayInBrowser, () => null);
-}
 
 function hostOf(url: string): string {
   return new URL(url).hostname.replace(/^www\./, '');
@@ -182,7 +173,6 @@ function IncomingPanel({
 
 export function NodeOverlay({ node }: { node: NodeDetail }) {
   const router = useRouter();
-  const today = useToday();
   const [leaving, setLeaving] = useState(false);
   const headlineId = useId();
 
@@ -270,13 +260,16 @@ export function NodeOverlay({ node }: { node: NodeDetail }) {
           </div>
           <h1 id={headlineId}>{node.headline}</h1>
           <div className="overlay__meta">
-            {/* The head of a branch is its live edge, so it carries today's date. */}
-            <time className="overlay__date" dateTime={node.occurredOn}>
-              {node.isHead && <span className="live-dot" aria-hidden />}
-              {node.isHead
-                ? formatDay(today ?? node.occurredOn)
-                : formatPeriod(node.occurredOn, node.occurredUntil)}
-            </time>
+            {/* The newest entry says how fresh it is; past entries say when they happened. */}
+            {node.isHead ? (
+              <time className="overlay__date" dateTime={node.updatedAt}>
+                As of {formatDay(node.updatedAt.slice(0, 10))}
+              </time>
+            ) : (
+              <time className="overlay__date" dateTime={node.occurredOn}>
+                {formatPeriod(node.occurredOn, node.occurredUntil)}
+              </time>
+            )}
             <ul className="chips">
               {node.tags.map((tag) => (
                 <li key={tag.slug}>
@@ -289,11 +282,11 @@ export function NodeOverlay({ node }: { node: NodeDetail }) {
             <span className="overlay__votes">▲ {formatCount(node.upvotes)}</span>
             <button
               type="button"
-              className="request-info"
+              className="add-info"
               disabled
-              title="Needs an account — sign-in is not built yet"
+              title="Add the latest information with sources, for community review. Needs sign-in, which is not built yet."
             >
-              Request new info
+              Add new info
             </button>
           </div>
           <button
