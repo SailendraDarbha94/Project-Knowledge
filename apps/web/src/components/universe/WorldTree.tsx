@@ -73,8 +73,9 @@ function Thread({
     [color, seed, direction, tipFade],
   );
   // Threads are a few pixels wide; a fat invisible tube makes them easy to hit.
+  // Names appear only when a thread is pointed at, so it must not be fiddly.
   const hitGeometry = useMemo(
-    () => (hitCurve ? new TubeGeometry(hitCurve, 40, 0.085, 5, false) : null),
+    () => (hitCurve ? new TubeGeometry(hitCurve, 40, 0.11, 5, false) : null),
     [hitCurve],
   );
 

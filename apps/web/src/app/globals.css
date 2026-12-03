@@ -209,6 +209,37 @@ button {
   opacity: 0.35;
 }
 
+/*
+ * A name waits until its thread or root is pointed at, so the tree is not
+ * buried under labels. It stays in the page for the keyboard: tabbing to it
+ * shows it. On a touch screen a tap opens the storyline, which names it.
+ */
+.branch-label[data-hidden],
+.tag-label[data-hidden] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.branch-label[data-hidden]:focus-visible,
+.tag-label[data-hidden]:focus-visible {
+  opacity: 1;
+}
+
+/* The hint says what the device can do: point with a mouse, tap on a touch screen. */
+.hint__touch {
+  display: none;
+}
+
+@media (hover: none) {
+  .hint__hover {
+    display: none;
+  }
+
+  .hint__touch {
+    display: inline;
+  }
+}
+
 /* ───────────── Chrome ───────────── */
 
 .hud {

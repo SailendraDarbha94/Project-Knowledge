@@ -62,6 +62,9 @@ const SIGN_IN_MESSAGES: Record<string, string> = {
   'auth/too-many-requests': 'Too many attempts. Wait a few minutes and try again.',
   'auth/network-request-failed':
     'Could not reach the sign-in service. Check your connection and try again.',
+  // The Firebase project exists but email sign-in has not been enabled in its console.
+  'auth/configuration-not-found': 'Email sign-in is not switched on for this site yet.',
+  'auth/operation-not-allowed': 'Email sign-in is not switched on for this site yet.',
 };
 
 /** Turns whatever went wrong into a sentence a person can act on. */

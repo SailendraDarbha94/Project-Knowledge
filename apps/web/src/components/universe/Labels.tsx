@@ -4,7 +4,6 @@ import { useFrame } from '@react-three/fiber';
 import Link from 'next/link';
 import {
   useCallback,
-  useRef,
   type CSSProperties,
   type ReactNode,
   type RefObject,
@@ -30,26 +29,7 @@ export type LabelRegistry = Map<string, { element: HTMLElement; position: Vector
 
 const projected = new Vector3();
 
-/** How often the size of a storyline's name is measured again, in frames. */
-const MEASURE_EVERY = 90;
-/** Room kept between two names, in pixels. */
-const NAME_GAP = 2;
-
-interface NameBox {
-  x: number;
-  y: number;
-  halfWidth: number;
-  halfHeight: number;
-}
-
-/**
- * Runs inside the canvas: pins every registered label to its point on screen.
- *
- * The names of storylines are also kept off each other. Where two would
- * overlap, the one placed later steps above or below the earlier one. This is
- * done here, on screen, because only here are the real sizes and positions
- * known, at any zoom and any window width.
- */
+/** Runs inside the canvas: pins every registered label to its point on screen. */
 export function LabelProjector({
   registry,
   tree,
@@ -57,51 +37,15 @@ export function LabelProjector({
   registry: LabelRegistry;
   tree: RefObject<Group | null>;
 }) {
-  const sizes = useRef(new WeakMap<HTMLElement, { halfWidth: number; halfHeight: number }>());
-  const frame = useRef(0);
-  const names = useRef<NameBox[]>([]);
-
   useFrame(({ camera, size }) => {
-    // Measure first, before any writes, so the browser lays the page out once.
-    const remeasure = frame.current++ % MEASURE_EVERY === 0;
-    for (const [id, { element }] of registry) {
-      if (!id.startsWith('branch:')) continue;
-      if (!remeasure && sizes.current.has(element)) continue;
-      const name = element.firstElementChild as HTMLElement | null;
-      if (name && name.offsetWidth > 0) {
-        sizes.current.set(element, {
-          halfWidth: name.offsetWidth / 2,
-          halfHeight: name.offsetHeight / 2,
-        });
-      }
-    }
-
-    names.current.length = 0;
-    for (const [id, { element, position }] of registry) {
+    for (const { element, position } of registry.values()) {
       projected.copy(position);
       // The tree sways as a group, and its labels sway with it.
       if (tree.current) projected.applyMatrix4(tree.current.matrixWorld);
       projected.project(camera);
       const behindCamera = projected.z > 1;
       const x = (projected.x * 0.5 + 0.5) * size.width;
-      let y = (-projected.y * 0.5 + 0.5) * size.height;
-
-      const box = id.startsWith('branch:') ? sizes.current.get(element) : undefined;
-      if (box && !behindCamera) {
-        // A step can land on another name, so look again a few times.
-        for (let pass = 0; pass < 4; pass++) {
-          const hit = names.current.find(
-            (other) =>
-              Math.abs(other.x - x) < other.halfWidth + box.halfWidth &&
-              Math.abs(other.y - y) < other.halfHeight + box.halfHeight,
-          );
-          if (!hit) break;
-          const clear = hit.halfHeight + box.halfHeight + NAME_GAP;
-          y = y <= hit.y ? hit.y - clear : hit.y + clear;
-        }
-        names.current.push({ x, y, ...box });
-      }
-
+      const y = (-projected.y * 0.5 + 0.5) * size.height;
       element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
       element.style.visibility = behindCamera ? 'hidden' : 'visible';
     }
@@ -163,6 +107,8 @@ interface LabelsProps {
 export function Labels({ layout, focus, light, hover, registry }: LabelsProps) {
   const hoveredNode =
     hover?.kind === 'node' ? layout.nodeById.get(hover.key) : undefined;
+  // Pointing at a storyline's thread or at one of its nodes names the storyline.
+  const hoveredSlug = hover?.kind === 'branch' ? hover.key : hoveredNode?.branch.slug;
   const captioned = layout.branches.filter((placed) =>
     showsNodeLabels(placed, focus, light),
   );
@@ -173,10 +119,10 @@ export function Labels({ layout, focus, light, hover, registry }: LabelsProps) {
   return (
     <div className="label-layer">
       {layout.branches
-        .filter((placed) => showsBranchLabel(placed, focus, light, hover))
+        .filter((placed) => showsBranchLabel(placed, focus, light, hoveredSlug))
         .map((placed) => {
           const { slug, title, color, nodeCount } = placed.branch;
-          const hovered = hover?.kind === 'branch' && hover.key === slug;
+          const hovered = hoveredSlug === slug;
           return (
             <Anchor
               key={`branch:${slug}`}
@@ -187,6 +133,9 @@ export function Labels({ layout, focus, light, hover, registry }: LabelsProps) {
               <Link
                 href={`/b/${slug}`}
                 className="branch-label"
+                // A name waits until its thread is pointed at. It stays in the page
+                // so the keyboard can reach it; focus reveals it.
+                data-hidden={!hovered || undefined}
                 data-faint={(focus.kind === 'branch' && !hovered) || undefined}
                 style={{ '--branch': color } as CSSProperties}
               >
@@ -221,6 +170,9 @@ export function Labels({ layout, focus, light, hover, registry }: LabelsProps) {
         layout.roots.map((placed) => {
           const slug = placed.tag.slug;
           const level = light.root.get(slug) ?? ROOT_REST_LEVEL;
+          const hovered = hover?.kind === 'root' && hover.key === slug;
+          // The tag being viewed keeps its name; the others wait to be pointed at.
+          const lit = level > 1;
           // Roots that run straight down carry their label underneath; the rest, beside the tip.
           const side =
             Math.abs(placed.tip.x) < 0.6 ? 'below' : placed.side < 0 ? 'left' : 'right';
@@ -234,8 +186,9 @@ export function Labels({ layout, focus, light, hover, registry }: LabelsProps) {
               <Link
                 href={`/t/${slug}`}
                 className={`tag-label tag-label--${side}`}
+                data-hidden={(!hovered && !lit) || undefined}
                 data-state={
-                  level > 1 || (hover?.kind === 'root' && hover.key === slug)
+                  lit || hovered
                     ? 'active'
                     : level < 0.5
                       ? 'faint'

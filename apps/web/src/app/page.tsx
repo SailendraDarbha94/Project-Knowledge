@@ -10,6 +10,8 @@ export default async function HomePage() {
     <>
       <p className="hint">
         Every thread is a story unfolding · every light a moment · every root a tag
+        <span className="hint__hover"> · point at one to see its name</span>
+        <span className="hint__touch"> · tap one to open it</span>
       </p>
       {/* The same tree as plain links, for screen readers, keyboards and crawlers. */}
       <nav className="sr-only" aria-label="Storylines and tags">

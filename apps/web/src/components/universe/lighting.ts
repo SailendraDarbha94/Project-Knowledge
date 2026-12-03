@@ -72,15 +72,20 @@ export function showsNodeLabels(
   return focus.kind === 'branch' && placed.branch.slug === light.focusSlug;
 }
 
+/**
+ * Whether a storyline's name has a place in this view. Even then it stays
+ * out of sight until its thread is pointed at; see `Labels`.
+ */
 export function showsBranchLabel(
   placed: PlacedBranch,
   focus: Focus,
   light: Lighting,
-  hover: Hover,
+  /** Slug of the storyline under the pointer, whether on its thread or one of its nodes. */
+  hoveredSlug: string | undefined,
 ): boolean {
   const slug = placed.branch.slug;
   if (focus.kind === 'node') return false;
-  if (hover?.kind === 'branch' && hover.key === slug) return true;
+  if (hoveredSlug === slug) return true;
   // Twigs are named only on hover, to keep the crown uncluttered.
   if (placed.parentSlug) return false;
   if (focus.kind === 'tree') return true;

@@ -14,11 +14,11 @@ recommendations and designs that are **not built yet**.
 | Tag view with horizontal strip and three sort orders | Built |
 | Read API, versioned, validated, cache headers, keyset paging | Built, 8 tests |
 | Accounts: sign up, sign in, email confirmation, password reset, choosing a handle | Built, 8 tests. Tried in the browser against the Firebase Auth emulator only, never against a real Firebase project |
-| Content: 14 storylines drafted by AI research agents (111 nodes, 514 points, each with a source) | Built. **Not reviewed by a person.** Labelled "AI-drafted, not yet reviewed" on the site. Where an agent could not open a page it relied on search-result text, and the search allowance ran out partway, so coverage is uneven |
+| Content: 13 storylines drafted by AI research agents (104 nodes, 486 points, each with a source) | Built. **Not reviewed by a person.** Labelled "AI-drafted, not yet reviewed" on the site. Where an agent could not open a page it relied on search-result text, and the search allowance ran out partway, so coverage is uneven |
 | Concluded storylines (wars that ended), shown without a "where things stand" | Built |
 | Sources shown as a link on every point | Built |
 | Checks for drafted content: format and sourcing rules, and that cited addresses exist | Built. They do not check that a source says what the point claims |
-| AI fact-check of the drafts (3 December 2026) | Done once, in two passes, by Sonnet agents that opened each cited page. Claims about 2026: 131 points checked, 83 held, 46 corrected or given a better source, 2 unconfirmed. Earlier years: 397 points checked, 279 held, 113 corrected or given a better source, 5 unconfirmed. Nothing was found to be invented; the usual faults were a wrong date or figure, a claim the source does not make, or a contested claim stated as fact. Some confirmations rest on search-result text where a page would not open. This is still not review by a person |
+| AI fact-check of the drafts (3 December 2026) | Done once, in two passes, by Sonnet agents that opened each cited page. Claims about 2026: 131 points checked, 83 held, 46 corrected or given a better source, 2 unconfirmed. Earlier years: 397 points checked, 279 held, 113 corrected or given a better source, 5 unconfirmed. These counts include a fourteenth storyline, Return to the Moon, which was removed afterwards. Nothing was found to be invented; the usual faults were a wrong date or figure, a claim the source does not make, or a contested claim stated as fact. Some confirmations rest on search-result text where a page would not open. This is still not review by a person |
 | Demo fixture | Kept for the tests only (`CONTENT_SET=demo`) |
 | Asking and answering, proposals, votes, watchers, bookmarks, trust changes, AI checks, the "Add new info" form | **Not built.** The button is a disabled stub. An account can exist but cannot do anything yet |
 | Rate limits | **Not built**, including on sign-in routes |
@@ -205,7 +205,7 @@ head. Personal data is never rendered into shared HTML.
 | Tag sprawl (`war`, `wars`, `conflict`) | Curated tags with aliases and merges. No free-text tags |
 | Many incoming influences on one node | Show the strongest three, link to the rest. The UI currently shows all |
 | Storylines longer than 8 nodes | Only the newest 8 are drawn. The API pages back; the scene does not draw older ones yet. Drafted storylines are capped at 8 nodes for now |
-| Many storylines on the tree | Names are kept off each other on screen, at any zoom. With 14 the crown is full; past about 20 the tree needs paging or grouping |
+| Many storylines on the tree | Names show only for the thread being pointed at, so they cannot collide. With 13 the crown is full; past about 20 the tree needs paging or grouping |
 | A cited page disappears, or never existed | `check-links.mjs` finds addresses that answer 404. Two were found in the first drafts and the claims resting on them were removed. Sites that block automated visitors cannot be checked this way |
 | No WebGL, weak GPU | The text is server-rendered and readable, but there is no 2D fallback tree and no automatic quality reduction yet |
 | Colour-blind readers | Storylines are also labelled, but the split overlay leans on colour. Needs a second cue |
@@ -282,7 +282,8 @@ Decided on 3 December 2026:
 | Where does content come from on day one? | Drafted by AI, for now |
 | What does "Request new info" do? | It becomes "Add new info": a form for the latest information with sources, submitted for community review |
 | Head node date | "As of" its last update, not today's date |
-| First storylines | Russia–Ukraine war, the Iran conflict, the AI race, energy transition, return to the Moon, World War I, World War II, India–Pakistan wars, Vietnam War, Microsoft, Apple, Google, Yahoo, Meta |
+| First storylines | Russia–Ukraine war, the Iran conflict, the AI race, energy transition, World War I, World War II, India–Pakistan wars, Vietnam War, Microsoft, Apple, Google, Yahoo, Meta. Return to the Moon was drafted too and then dropped |
+| Names on the tree | Storyline and tag names appear only when their thread or root is pointed at, or reached with the keyboard, so the tree is not crowded. On a touch screen a tap opens the storyline or tag, which names it |
 | Build order | Accounts first, then AI-drafted content |
 | Who drafts the AI content | Sonnet sub-agents |
 | Sign-in | Firebase Authentication, email and password with email verification |
@@ -294,7 +295,7 @@ Still open:
 
 1. **May the AI ever remove content by itself?** I recommend only for spam and abuse.
 2. **Who reviews AI-drafted content before a community exists?** Until someone does,
-   it is unreviewed and is labelled that way. This now applies to all 14 storylines.
+   it is unreviewed and is labelled that way. This now applies to all 13 storylines.
 3. **Scope:** current affairs only, or any knowledge with a timeline? It changes date
    precision and what "live" means.
 4. **Neutrality and sourcing rules for wars and politics**, and who the first
