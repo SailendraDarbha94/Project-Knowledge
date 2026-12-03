@@ -30,7 +30,7 @@ describe('graph API', () => {
     app = moduleRef.createNestApplication<NestFastifyApplication>(
       new FastifyAdapter(),
     );
-    configureApp(app, { WEB_ORIGINS: [] });
+    configureApp(app, { WEB_ORIGINS: [], NODE_ENV: 'test' });
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
   });

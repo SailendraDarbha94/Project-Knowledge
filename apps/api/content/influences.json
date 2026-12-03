@@ -1,0 +1,98 @@
+[
+  {
+    "from": "world-war-i#8",
+    "to": "world-war-ii#1",
+    "weight": 0.4,
+    "summary": "The 1919 peace settlement, with its territorial changes and reparations, is widely discussed as part of the background to Hitler's rise and the war that followed."
+  },
+  {
+    "from": "world-war-ii#8",
+    "to": "vietnam-war#1",
+    "weight": 0.25,
+    "summary": "The war weakened French control of Indochina. The fight between France and the Viet Minh that followed ended at Dien Bien Phu and the Geneva settlement."
+  },
+  {
+    "from": "russia-ukraine-war#2",
+    "to": "energy-transition#3",
+    "weight": 0.5,
+    "summary": "Russia's invasion cut gas flows to Europe and led to emergency oil releases and plans to end reliance on Russian fuel."
+  },
+  {
+    "from": "iran-war#5",
+    "to": "energy-transition#7",
+    "weight": 0.5,
+    "summary": "The war closed the Strait of Hormuz to most shipping, which the IEA calls the largest oil supply disruption on record."
+  },
+  {
+    "from": "ai-race#7",
+    "to": "energy-transition#8",
+    "weight": 0.25,
+    "summary": "Spending on AI data centres is raising demand for electricity. The IEA's 2026 outlook projects data-centre power use doubling by 2030 in one scenario."
+  },
+  {
+    "from": "google#4",
+    "to": "ai-race#3",
+    "weight": 0.25,
+    "summary": "The Transformer design that Google researchers published in 2017 is the basis of the language models behind ChatGPT."
+  },
+  {
+    "from": "microsoft#7",
+    "to": "ai-race#3",
+    "weight": 0.25,
+    "summary": "Microsoft's money and cloud computing, from 2019, helped OpenAI train and deliver its models."
+  },
+  {
+    "from": "ai-race#3",
+    "to": "google#7",
+    "weight": 0.5,
+    "summary": "The release of ChatGPT pushed Google to launch its own chatbot, Bard, which it later renamed Gemini."
+  },
+  {
+    "from": "ai-race#3",
+    "to": "meta#7",
+    "weight": 0.25,
+    "summary": "Competition in language models after ChatGPT pushed Meta to release its Llama models and turn toward AI."
+  },
+  {
+    "from": "ai-race#3",
+    "to": "apple#7",
+    "weight": 0.25,
+    "summary": "Apple announced Apple Intelligence as other companies raced to build generative AI after ChatGPT."
+  },
+  {
+    "from": "google#7",
+    "to": "apple#7",
+    "weight": 0.25,
+    "summary": "Apple chose Google's Gemini models as the base for rebuilding Siri."
+  },
+  {
+    "from": "apple#1",
+    "to": "microsoft#2",
+    "weight": 0.25,
+    "summary": "The Macintosh brought the graphical interface to a wide market in 1984. Windows 1.0 followed in 1985, partly based on concepts licensed from Apple."
+  },
+  {
+    "from": "yahoo#2",
+    "to": "google#2",
+    "weight": 0.25,
+    "summary": "Yahoo's choice of Google as its search provider in 2000 put Google's results in front of a very large audience as its advertising business began."
+  },
+  {
+    "from": "google#2",
+    "to": "yahoo#4",
+    "weight": 0.25,
+    "summary": "Google's strength in search advertising hung over the bid: Microsoft cited a possible advertising arrangement between Yahoo and Google when it withdrew in May 2008."
+  },
+  {
+    "from": "ai-race#7",
+    "to": "meta#8",
+    "weight": 0.25,
+    "summary": "The industry-wide rise in AI spending is the setting for Meta's record capital spending forecast for 2026."
+  },
+  {
+    "from": "ai-race#3",
+    "to": "yahoo#8",
+    "weight": 0.25,
+    "summary": "The spread of AI chat assistants after ChatGPT is what Yahoo's Scout answer engine responds to."
+  }
+]

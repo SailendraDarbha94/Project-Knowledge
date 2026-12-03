@@ -390,6 +390,25 @@ button {
   line-height: 1.5;
 }
 
+/* Where a point comes from: quiet until looked for. */
+.source {
+  white-space: nowrap;
+  font-size: 0.82em;
+  color: var(--color-mute);
+  text-decoration: underline;
+  text-decoration-color: rgba(151, 162, 187, 0.4);
+  text-underline-offset: 2px;
+}
+
+.source::after {
+  content: ' ↗';
+}
+
+.source:hover {
+  color: var(--color-ink);
+  text-decoration-color: currentColor;
+}
+
 .timeline--compact > li {
   grid-template-columns: 1fr;
   gap: 1px;
@@ -1142,11 +1161,295 @@ button {
   color: #fff3d6;
 }
 
+/* ───────────── Account ───────────── */
+
+.hud__side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.account-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 14px;
+  border: 1px solid rgba(255, 207, 122, 0.45);
+  border-radius: 999px;
+  background: rgba(4, 6, 16, 0.55);
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  color: #fff3d6;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+
+.account-button:hover {
+  border-color: rgba(255, 207, 122, 0.85);
+  background: rgba(255, 207, 122, 0.1);
+}
+
+/* Holds the button's place until the browser knows who is signed in. */
+.account-button[data-pending] {
+  visibility: hidden;
+}
+
+/* An unconfirmed email address. */
+.account-button i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-gold);
+  box-shadow: 0 0 8px rgba(255, 207, 122, 0.8);
+}
+
+.account {
+  position: fixed;
+  inset: 0;
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(13, 17, 34, 0.96), rgba(5, 7, 16, 0.98));
+  color: var(--color-ink);
+  animation: overlay-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.account::backdrop {
+  background: rgba(2, 3, 10, 0.62);
+  backdrop-filter: blur(5px);
+}
+
+.account__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: calc(100vh - 24px);
+  padding: 28px 28px 24px;
+  overflow-y: auto;
+}
+
+.account h2 {
+  padding-right: 34px;
+  font-family: var(--font-serif);
+  font-size: 25px;
+  line-height: 1.2;
+}
+
+.account h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.account__lead,
+.account__confirm p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-mute);
+}
+
+.account__confirm strong {
+  font-weight: 500;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.account small {
+  font-size: 12px;
+  color: var(--color-mute);
+}
+
+.account__form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.account__form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: var(--color-mute);
+}
+
+.account input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 15px;
+  letter-spacing: 0;
+  color: var(--color-ink);
+}
+
+.account input:focus-visible {
+  border-color: rgba(255, 207, 122, 0.7);
+  outline: none;
+}
+
+.account__primary {
+  padding: 10px 18px;
+  border: 1px solid rgba(255, 207, 122, 0.6);
+  border-radius: 999px;
+  background: rgba(255, 207, 122, 0.14);
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff3d6;
+  transition: background-color 0.2s;
+}
+
+.account__primary:hover {
+  background: rgba(255, 207, 122, 0.24);
+}
+
+.account button:disabled {
+  cursor: progress;
+  opacity: 0.55;
+}
+
+/* Secondary actions read as links. */
+.account__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 18px;
+}
+
+.account__links button,
+.account__row button,
+.account__note button {
+  font-size: 13px;
+  color: #ffdf9e;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 207, 122, 0.4);
+  text-underline-offset: 3px;
+}
+
+.account__links button:hover,
+.account__row button:hover,
+.account__note button:hover {
+  text-decoration-color: currentColor;
+}
+
+.account__note {
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-ink);
+}
+
+.account__note[data-kind='error'] {
+  border-color: rgba(255, 138, 128, 0.45);
+  background: rgba(255, 138, 128, 0.08);
+  color: #ffd2cc;
+}
+
+.account__details {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.account__row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 11px 14px;
+  font-size: 14px;
+}
+
+.account__row + .account__row {
+  border-top: 1px solid var(--line);
+}
+
+.account__row dt {
+  flex: none;
+  width: 58px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-mute);
+}
+
+.account__row dd {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.account__row--editing dd {
+  flex-direction: column;
+}
+
+.account__handle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.account__handle label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-mute);
+}
+
+.account__tag {
+  padding: 2px 9px;
+  border: 1px solid rgba(255, 207, 122, 0.45);
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: #ffdf9e;
+}
+
+.account__tag[data-ok] {
+  border-color: rgba(126, 231, 135, 0.45);
+  color: #a6f0ac;
+}
+
+.account__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid rgba(255, 207, 122, 0.3);
+  border-radius: 12px;
+  background: rgba(255, 207, 122, 0.05);
+}
+
 /* ───────────── Small screens ───────────── */
 
 @media (max-width: 899px) {
   .hud {
     padding: 14px 16px;
+  }
+
+  /* The wordmark, the badge and the button do not fit on one line. */
+  .hud__side {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 7px;
+  }
+
+  .account__panel {
+    padding: 22px 18px 18px;
   }
 
   .wordmark {

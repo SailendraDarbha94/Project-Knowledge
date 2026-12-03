@@ -13,6 +13,12 @@
       "runtimeArgs": ["--filter", "@yggdrasil/web", "dev"],
       "port": 3000,
       "autoPort": true
+    },
+    {
+      "name": "auth-emulator",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["emulators"],
+      "port": 9099
     }
   ]
 }

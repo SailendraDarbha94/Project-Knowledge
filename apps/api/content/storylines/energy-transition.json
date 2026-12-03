@@ -1,0 +1,371 @@
+{
+  "slug": "energy-transition",
+  "title": "Energy transition",
+  "color": "#6dffa8",
+  "status": "active",
+  "draftedOn": "2026-12-03",
+  "nodes": [
+    {
+      "headline": "Countries adopt the Paris Agreement, a global climate treaty",
+      "occurredOn": "2015-12-12",
+      "occurredUntil": null,
+      "tags": [
+        "climate",
+        "geopolitics"
+      ],
+      "points": [
+        {
+          "date": "2015-12-12",
+          "text": "Countries under the UN climate convention adopted the Paris Agreement on 12 December 2015.",
+          "sourceUrl": "https://unfccc.int/process-and-meetings/the-paris-agreement"
+        },
+        {
+          "date": "2016-11-04",
+          "text": "The agreement entered into force on 4 November 2016, after at least 55 countries covering at least 55 percent of global emissions had ratified it.",
+          "sourceUrl": "https://treaties.un.org/doc/Publication/MTDSG/Volume%20II/Chapter%20XXVII/XXVII-7-d.en.xml"
+        },
+        {
+          "date": "2020-11-04",
+          "text": "The United States left the agreement for the first time on 4 November 2020. It later rejoined.",
+          "sourceUrl": "https://www.yahoo.com/news/articles/long-paris-us-officially-leaves-150428875.html"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://unfccc.int/news/bringing-the-paris-agreement-into-force",
+          "title": "UNFCCC: Bringing the Paris Agreement into force"
+        }
+      ]
+    },
+    {
+      "headline": "Electric cars, batteries, solar and wind scale up and get cheaper",
+      "occurredOn": "2016-01-01",
+      "occurredUntil": "2023-12-31",
+      "tags": [
+        "energy",
+        "technology",
+        "global-economy"
+      ],
+      "points": [
+        {
+          "date": null,
+          "text": "As a baseline, about 120,000 electric cars were sold worldwide in 2012, according to the International Energy Agency (IEA).",
+          "sourceUrl": "https://www.iea.org/reports/global-ev-outlook-2022/executive-summary"
+        },
+        {
+          "date": null,
+          "text": "In 2021 electric car sales doubled to 6.6 million, nearly 10 percent of global car sales, the IEA reported. China sold 3.3 million, Europe 2.3 million and the United States 630,000.",
+          "sourceUrl": "https://www.iea.org/reports/global-ev-outlook-2022/executive-summary"
+        },
+        {
+          "date": null,
+          "text": "The IEA said the average battery pack price fell 6 percent in 2021 to 132 US dollars per kilowatt-hour. China made about three-quarters of the world's lithium-ion batteries.",
+          "sourceUrl": "https://www.iea.org/reports/global-ev-outlook-2022/executive-summary"
+        },
+        {
+          "date": null,
+          "text": "The International Renewable Energy Agency (IRENA) reported that the average cost of power from new utility-scale solar fell to 0.044 US dollars per kilowatt-hour in 2023, down 12 percent in a year and about 90 percent since 2010.",
+          "sourceUrl": "https://www.pv-tech.org/irena-solar-lcoe-falls-12-year-on-year-90-since-2010"
+        },
+        {
+          "date": null,
+          "text": "IRENA said the world added a record 473 gigawatts of renewable capacity in 2023, up 54 percent on 2022. It estimated that this avoided about 409 billion US dollars of fuel spending in the power sector.",
+          "sourceUrl": "https://www.pv-tech.org/irena-solar-lcoe-falls-12-year-on-year-90-since-2010"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Russia's invasion of Ukraine sets off a 2022 energy crisis and record oil stock releases",
+      "occurredOn": "2022-03-01",
+      "occurredUntil": null,
+      "tags": [
+        "energy",
+        "geopolitics",
+        "global-economy"
+      ],
+      "points": [
+        {
+          "date": null,
+          "text": "Before the war, Russia supplied 32 percent of the gas used in the EU and UK in 2021, up from 25 percent in 2009, the IEA reported.",
+          "sourceUrl": "https://www.iea.org/articles/2022-energy-crisis-frequently-asked-questions"
+        },
+        {
+          "date": "2022-03-01",
+          "text": "IEA member countries agreed on 1 March 2022 to release emergency oil stocks, committing 62.7 million barrels.",
+          "sourceUrl": "https://www.iea.org/articles/2022-energy-crisis-frequently-asked-questions"
+        },
+        {
+          "date": "2022-03-03",
+          "text": "The IEA published a 10-point plan on 3 March 2022 to cut EU imports of Russian gas by a third within a year. It included faster solar and wind deployment and no new gas contracts with Russia.",
+          "sourceUrl": "https://www.iea.org/articles/2022-energy-crisis-frequently-asked-questions"
+        },
+        {
+          "date": "2022-04-01",
+          "text": "On 1 April 2022 members agreed a further release of 120 million barrels, bringing the two releases to 182.7 million barrels. Most had reached the market by the end of October 2022.",
+          "sourceUrl": "https://www.iea.org/articles/2022-energy-crisis-frequently-asked-questions"
+        },
+        {
+          "date": null,
+          "text": "By October 2022 Russian pipeline gas deliveries were 80 percent below a year earlier, according to the IEA. Flows through Nord Stream had stopped by early September.",
+          "sourceUrl": "https://www.iea.org/articles/2022-energy-crisis-frequently-asked-questions"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.iea.org/articles/2022-energy-crisis-frequently-asked-questions",
+          "title": "IEA: 2022 energy crisis, frequently asked questions"
+        }
+      ]
+    },
+    {
+      "headline": "US climate policy swings: Inflation Reduction Act in 2022, then rollbacks and a Paris exit in 2025 to 2026",
+      "occurredOn": "2022-08-16",
+      "occurredUntil": "2026-01-27",
+      "tags": [
+        "climate",
+        "energy",
+        "geopolitics"
+      ],
+      "points": [
+        {
+          "date": "2022-08-16",
+          "text": "President Biden signed the Inflation Reduction Act. It set aside 369 billion US dollars for climate over a decade, including 128 billion in tax credits for businesses moving to cleaner power. Scientists estimated a 30 to 40 percent cut below 2005 levels by 2030.",
+          "sourceUrl": "https://www.scientificamerican.com/article/biden-signs-historic-climate-bill-as-scientists-applaud"
+        },
+        {
+          "date": "2025-01-20",
+          "text": "On his first day back in office, President Trump signed Executive Order 14162. It told the US ambassador to the UN to notify the UN that the United States was withdrawing from the Paris Agreement.",
+          "sourceUrl": "https://www.presidency.ucsb.edu/node/375947"
+        },
+        {
+          "date": "2025-07-04",
+          "text": "President Trump signed the One Big Beautiful Bill Act. It ended the consumer tax credits for new and used electric cars and the commercial electric vehicle credit, and began phasing out wind and solar credits.",
+          "sourceUrl": "https://www.energypolicy.columbia.edu/assessing-the-energy-impacts-of-the-one-big-beautiful-bill-act/"
+        },
+        {
+          "date": "2025-07-04",
+          "text": "Under the law, as the Tax Foundation describes it, wind and solar projects keep the two main clean electricity credits only if they begin construction within 12 months of the law passing or enter service by the end of 2027.",
+          "sourceUrl": "https://taxfoundation.org/blog/big-beautiful-bill-green-energy-tax-credit-changes/"
+        },
+        {
+          "date": "2025-09-30",
+          "text": "The consumer electric vehicle credits ended for vehicles acquired after 30 September 2025. The IEA later reported that US electric car sales fell 2 percent in 2025, mainly because the credits ended and fines for missing fuel economy standards were removed.",
+          "sourceUrl": "https://www.iea.org/reports/global-energy-review-2026/technology-electric-vehicles"
+        },
+        {
+          "date": "2026-01-27",
+          "text": "The US withdrawal from the Paris Agreement took effect on 27 January 2026, the second time the country has left it.",
+          "sourceUrl": "https://www.yahoo.com/news/articles/long-paris-us-officially-leaves-150428875.html"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Climate summits: COP28 agrees to transition away from fossil fuels; COP30 leaves a roadmap out of its text",
+      "occurredOn": "2023-11-30",
+      "occurredUntil": "2025-11-22",
+      "tags": [
+        "climate",
+        "geopolitics",
+        "energy"
+      ],
+      "points": [
+        {
+          "date": "2023-11-30",
+          "text": "The COP28 climate conference opened in Dubai on 30 November 2023 and ran past its scheduled close.",
+          "sourceUrl": "https://news.un.org/en/story/2023/12/1144742"
+        },
+        {
+          "date": "2023-12-13",
+          "text": "Delegates approved the COP28 outcome on 13 December 2023. For the first time at a UN climate conference it called for transitioning away from fossil fuels, but it did not say phase out.",
+          "sourceUrl": "https://news.un.org/en/story/2023/12/1144742"
+        },
+        {
+          "date": "2023-12-13",
+          "text": "Countries also committed to tripling renewable energy capacity and doubling the rate of energy efficiency improvement by 2030.",
+          "sourceUrl": "https://news.un.org/en/story/2023/12/1144742"
+        },
+        {
+          "date": "2025-11-22",
+          "text": "COP30 in Belem, Brazil closed on 22 November 2025, about 27 hours late. Its main text, called the global mutirao, was adopted without objection. It did not mention fossil fuels or a roadmap, despite demands from many countries.",
+          "sourceUrl": "https://www.carbonbrief.org/cop30-key-outcomes-agreed-at-the-un-climate-talks-in-belem?stream=top"
+        },
+        {
+          "date": "2025-11-22",
+          "text": "The COP30 presidency said it would bring separate roadmaps on fossil fuels and deforestation to the next COP. The fossil fuel roadmap was to be guided by an April 2026 conference hosted by Colombia and the Netherlands.",
+          "sourceUrl": "https://www.carbonbrief.org/cop30-key-outcomes-agreed-at-the-un-climate-talks-in-belem?stream=top"
+        },
+        {
+          "date": "2025-11-22",
+          "text": "The COP30 text called for efforts to triple finance for adapting to climate change by 2035. Least-developed countries, backed by other groups, had sought a tripling to 120 billion US dollars by 2030. The EU and another group opposed it.",
+          "sourceUrl": "https://www.carbonbrief.org/cop30-key-outcomes-agreed-at-the-un-climate-talks-in-belem?stream=top"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "IEA reports 2025 as a record year for solar, batteries and electric cars, with emissions still rising",
+      "occurredOn": "2025-01-01",
+      "occurredUntil": "2025-12-31",
+      "tags": [
+        "energy",
+        "climate",
+        "technology"
+      ],
+      "points": [
+        {
+          "date": null,
+          "text": "In its Global Energy Review 2026, the IEA reported that solar generation rose by about 600 terawatt-hours in 2025. It met around 70 percent of the growth in electricity generation.",
+          "sourceUrl": "https://www.iea.org/reports/global-energy-review-2026/key-findings"
+        },
+        {
+          "date": null,
+          "text": "The IEA said battery storage was the fastest-growing power technology in 2025, adding about 110 gigawatts of capacity.",
+          "sourceUrl": "https://www.iea.org/reports/global-energy-review-2026/key-findings"
+        },
+        {
+          "date": null,
+          "text": "Electric car sales rose by more than 20 percent to 21 million in 2025, about one in four new cars, the IEA reported. In China electric cars passed half of all car sales for the first time.",
+          "sourceUrl": "https://www.iea.org/reports/global-energy-review-2026/technology-electric-vehicles"
+        },
+        {
+          "date": null,
+          "text": "In the EU, solar and wind together reached a 30 percent share of electricity in 2025 and passed fossil fuels for the first time, according to the IEA.",
+          "sourceUrl": "https://www.iea.org/reports/global-energy-review-2026/key-findings"
+        },
+        {
+          "date": null,
+          "text": "Fossil fuel use still grew in 2025, the IEA said. Coal demand rose about 0.4 percent and oil demand rose 0.7 percent, while electricity demand grew nearly 3 percent.",
+          "sourceUrl": "https://www.iea.org/reports/global-energy-review-2026/key-findings"
+        },
+        {
+          "date": null,
+          "text": "Global energy-related carbon dioxide emissions rose about 0.4 percent in 2025, the IEA reported. China's emissions fell and India's were flat.",
+          "sourceUrl": "https://www.iea.org/reports/global-energy-review-2026/key-findings"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.iea.org/reports/global-energy-review-2026/key-findings",
+          "title": "IEA: Global Energy Review 2026, key findings"
+        }
+      ]
+    },
+    {
+      "headline": "A 2026 Middle East war disrupts the Strait of Hormuz and triggers the largest IEA oil stock release",
+      "occurredOn": "2026-02-28",
+      "occurredUntil": null,
+      "tags": [
+        "energy",
+        "war",
+        "geopolitics",
+        "global-economy"
+      ],
+      "points": [
+        {
+          "date": "2026-02-28",
+          "text": "A Middle East conflict began on 28 February 2026. The IEA said it disrupted oil flows through the Strait of Hormuz, where exports fell below 10 percent of pre-conflict levels. The strait carried about 20 million barrels a day in 2025, according to the IEA.",
+          "sourceUrl": "https://www.iea.org/news/iea-member-countries-to-carry-out-largest-ever-oil-stock-release-amid-market-disruptions-from-middle-east-conflict"
+        },
+        {
+          "date": "2026-03-11",
+          "text": "IEA members agreed on 11 March 2026 to make 400 million barrels of emergency oil stocks available. The IEA called it the largest such release in its history.",
+          "sourceUrl": "https://www.iea.org/news/iea-member-countries-to-carry-out-largest-ever-oil-stock-release-amid-market-disruptions-from-middle-east-conflict"
+        },
+        {
+          "date": "2026-07-23",
+          "text": "The IEA said a US-Iran ceasefire agreed in mid-June 2026 broke down and hostilities resumed in July. Benchmark crude prices spiked as high as 105 US dollars a barrel on 23 July, the IEA reported; it did not name the benchmark.",
+          "sourceUrl": "https://www.iea.org/reports/oil-market-report-august-2026"
+        },
+        {
+          "date": "2026-08-12",
+          "text": "In its 12 August 2026 report the IEA said the strait was effectively closed again in early July. It forecast that global oil demand would fall by 1.6 million barrels a day in 2026.",
+          "sourceUrl": "https://www.iea.org/reports/oil-market-report-august-2026"
+        },
+        {
+          "date": null,
+          "text": "The IEA's Global EV Outlook 2026 said first-quarter 2026 electric car sales were about 3.9 million, down 8 percent on a year earlier, mainly because of lower sales in China and the US after policy changes. It forecast 23 million sales for 2026.",
+          "sourceUrl": "https://www.iea.org/reports/global-ev-outlook-2026/executive-summary"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "As of 3 December 2026: oil near 95 dollars, COP31 ends without a pact, IEA expects faster electrification",
+      "occurredOn": "2026-11-19",
+      "occurredUntil": null,
+      "tags": [
+        "energy",
+        "climate",
+        "geopolitics",
+        "global-economy"
+      ],
+      "points": [
+        {
+          "date": "2026-11-19",
+          "text": "The IEA's World Energy Outlook 2026 said the Hormuz disruption had cost 2.8 billion barrels of Middle East oil supply by the end of October 2026. It said the crisis could speed up electrification, especially in countries that import oil and gas.",
+          "sourceUrl": "https://www.iea.org/reports/world-energy-outlook-2026/overview-and-key-findings"
+        },
+        {
+          "date": "2026-11-19",
+          "text": "The same report said energy-related emissions stay around today's levels under current policies and begin to fall under other scenarios, but remain well short of climate goals. It said data centre electricity use doubles to 1,000 terawatt-hours by 2030 in one scenario.",
+          "sourceUrl": "https://www.iea.org/reports/world-energy-outlook-2026/overview-and-key-findings"
+        },
+        {
+          "date": "2026-11-19",
+          "text": "IEA head Fatih Birol said he saw no credible path back to the pre-crisis energy world. The IEA expects solar and nuclear to gain most, while domestic fossil fuels such as coal in Asia also gain in some countries.",
+          "sourceUrl": "https://www.worldoil.com/news/2026/11/19/iea-no-credible-pathway-back-to-pre-hormuz-energy-world-latest-outlook-finds/"
+        },
+        {
+          "date": "2026-11-22",
+          "text": "COP31 in Antalya, Turkey closed on 22 November 2026. Its proposed cover decision, the Antalya pact, was not adopted after at least 32 countries rejected it. The text did not directly mention fossil fuels.",
+          "sourceUrl": "https://www.carbonbrief.org/cop31-key-outcomes-agreed-at-the-un-climate-talks-in-antalya"
+        },
+        {
+          "date": "2026-11-22",
+          "text": "Outside the formal talks, about 80 countries backed a target of 35 percent of final energy coming from electricity by 2035, according to Carbon Brief. Several other decisions, including on adaptation and carbon markets, were adopted.",
+          "sourceUrl": "https://www.carbonbrief.org/cop31-key-outcomes-agreed-at-the-un-climate-talks-in-antalya"
+        },
+        {
+          "date": "2026-12-02",
+          "text": "On 2 December 2026 Brent crude closed at 95.33 US dollars a barrel after two tankers hit mines in the Strait of Hormuz. Tanker tracking showed Gulf oil exports above 80 percent of pre-war levels in November.",
+          "sourceUrl": "https://www.cnbc.com/2026/12/02/oil-price-shipping-hormuz-wti-brent.html"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.iea.org/reports/world-energy-outlook-2026/overview-and-key-findings",
+          "title": "IEA: World Energy Outlook 2026, overview and key findings"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "direction": "from",
+      "otherSlug": "russia-ukraine-war",
+      "thisNode": 3,
+      "otherEvent": "Russia's full-scale invasion of Ukraine, February 2022",
+      "note": "The invasion cut Russian gas flows to Europe and led to the IEA's emergency oil releases and its plan to reduce reliance on Russian gas."
+    },
+    {
+      "direction": "from",
+      "otherSlug": "iran-war",
+      "thisNode": 7,
+      "otherEvent": "Start of the conflict involving Iran, Israel and the US, 28 February 2026",
+      "note": "The conflict disrupted oil flows through the Strait of Hormuz and prompted the largest IEA emergency oil stock release."
+    },
+    {
+      "direction": "from",
+      "otherSlug": "ai-race",
+      "thisNode": 8,
+      "otherEvent": "Rapid build-out of AI data centres, 2024 to 2026",
+      "note": "The IEA's World Energy Outlook 2026 projects that data centre electricity use doubles by 2030 in one scenario, adding to power demand."
+    }
+  ]
+}

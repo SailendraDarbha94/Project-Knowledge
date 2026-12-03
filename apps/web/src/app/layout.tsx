@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Cinzel, Geist, Newsreader } from 'next/font/google';
 import Link from 'next/link';
+import { AccountButton } from '@/components/account/AccountButton';
+import { AccountProvider } from '@/components/account/AccountProvider';
 import { Universe } from '@/components/universe/Universe';
 import { getTree } from '@/lib/api';
 import './globals.css';
@@ -33,6 +35,12 @@ export const viewport: Viewport = {
  */
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
   const tree = await getTree();
+  // Readers are told what they are looking at for as long as any of it is unchecked.
+  const notice = tree.provenance.includes('demo')
+    ? { label: 'Demo data', detail: 'illustrative, not verified' }
+    : tree.provenance.includes('ai_draft')
+      ? { label: 'AI-drafted', detail: 'not yet reviewed by people' }
+      : null;
 
   return (
     <html
@@ -41,16 +49,25 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
     >
       <body>
         <Universe tree={tree} />
-        <header className="hud">
-          <Link href="/" className="wordmark">
-            Yggdrasil
-            <span>the tree of what’s happening</span>
-          </Link>
-          <span className="demo-badge">
-            Demo data<span> · illustrative, not verified</span>
-          </span>
-        </header>
-        <main>{children}</main>
+        {/* Who is signed in is found out in the browser, so this HTML stays the same for everyone and cacheable. */}
+        <AccountProvider>
+          <header className="hud">
+            <Link href="/" className="wordmark">
+              Yggdrasil
+              <span>the tree of what’s happening</span>
+            </Link>
+            <div className="hud__side">
+              {notice && (
+                <span className="demo-badge">
+                  {notice.label}
+                  <span> · {notice.detail}</span>
+                </span>
+              )}
+              <AccountButton />
+            </div>
+          </header>
+          <main>{children}</main>
+        </AccountProvider>
       </body>
     </html>
   );

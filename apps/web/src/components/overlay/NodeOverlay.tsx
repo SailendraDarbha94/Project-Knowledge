@@ -5,6 +5,7 @@ import {
   type IncomingInfluence,
   type Media,
   type NodeDetail,
+  type Point,
 } from '@yggdrasil/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -25,6 +26,34 @@ function hostOf(url: string): string {
   return new URL(url).hostname.replace(/^www\./, '');
 }
 
+/** One dated point, with a link to where it comes from when it says. */
+function PointItem({ point }: { point: Point }) {
+  return (
+    <li>
+      <time dateTime={point.date ?? undefined}>
+        {point.date ? formatDay(point.date) : ''}
+      </time>
+      <p>
+        {point.text}
+        {point.sourceUrl && (
+          <>
+            {' '}
+            <a
+              className="source"
+              href={point.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {hostOf(point.sourceUrl)}
+              <span className="sr-only"> (source, opens in a new tab)</span>
+            </a>
+          </>
+        )}
+      </p>
+    </li>
+  );
+}
+
 function Chronology({
   node,
   onOpen,
@@ -37,12 +66,7 @@ function Chronology({
       <h2>What happened</h2>
       <ol className="timeline">
         {node.points.map((point, index) => (
-          <li key={index}>
-            <time dateTime={point.date ?? undefined}>
-              {point.date ? formatDay(point.date) : ''}
-            </time>
-            <p>{point.text}</p>
-          </li>
+          <PointItem key={index} point={point} />
         ))}
       </ol>
       {node.outgoing.length > 0 && (
@@ -152,12 +176,7 @@ function IncomingPanel({
       <p className="summary">{influence.summary}</p>
       <ol className="timeline timeline--compact">
         {influence.fromNode.points.map((point, index) => (
-          <li key={index}>
-            <time dateTime={point.date ?? undefined}>
-              {point.date ? formatDay(point.date) : ''}
-            </time>
-            <p>{point.text}</p>
-          </li>
+          <PointItem key={index} point={point} />
         ))}
       </ol>
       <button
@@ -256,6 +275,7 @@ export function NodeOverlay({ node }: { node: NodeDetail }) {
             <span>
               Entry {node.seq}
               {node.isHead ? ' · where things stand' : ''}
+              {node.provenance === 'ai_draft' ? ' · AI-drafted, not yet reviewed' : ''}
             </span>
           </div>
           <h1 id={headlineId}>{node.headline}</h1>
@@ -284,7 +304,7 @@ export function NodeOverlay({ node }: { node: NodeDetail }) {
               type="button"
               className="add-info"
               disabled
-              title="Add the latest information with sources, for community review. Needs sign-in, which is not built yet."
+              title="Add the latest information with sources, for community review. The form is not built yet."
             >
               Add new info
             </button>

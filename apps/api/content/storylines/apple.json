@@ -1,0 +1,359 @@
+{
+  "slug": "apple",
+  "title": "Apple",
+  "color": "#e8e8ee",
+  "status": "active",
+  "draftedOn": "2026-12-03",
+  "nodes": [
+    {
+      "headline": "Apple is founded and the Apple II and the Macintosh turn it into a major personal computer maker",
+      "occurredOn": "1976-04-01",
+      "occurredUntil": "1984-01-24",
+      "tags": [
+        "technology",
+        "business",
+        "history"
+      ],
+      "points": [
+        {
+          "date": "1976-04-01",
+          "text": "Apple Computer Company is founded as a partnership. The Computer History Museum lists this as the founding date.",
+          "sourceUrl": "https://computerhistory.org/apple-timeline/"
+        },
+        {
+          "date": "1977-04-16",
+          "text": "Steve Wozniak and Steve Jobs show the Apple II at the first West Coast Computer Faire. It has colour graphics and eight expansion slots.",
+          "sourceUrl": "https://computerhistory.org/apple-timeline/"
+        },
+        {
+          "date": "1980-12-12",
+          "text": "Apple sells shares to the public at $22 each, raising more than $100 million. Jobs and Wozniak become millionaires.",
+          "sourceUrl": "https://computerhistory.org/apple-timeline/"
+        },
+        {
+          "date": "1984-01-24",
+          "text": "Jobs unveils the Macintosh, which uses a graphical interface of windows and icons. The museum says it cost about a quarter of the price of the earlier Lisa computer.",
+          "sourceUrl": "https://computerhistory.org/apple-timeline/"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://computerhistory.org/apple-timeline/",
+          "title": "Apple@50 Timeline, Computer History Museum"
+        }
+      ]
+    },
+    {
+      "headline": "Jobs leaves in 1985; Apple buys his company NeXT, Jobs returns in 1997 and Microsoft invests $150 million",
+      "occurredOn": "1985-09-17",
+      "occurredUntil": "1997-08-06",
+      "tags": [
+        "business",
+        "technology",
+        "history"
+      ],
+      "points": [
+        {
+          "date": "1985-09-17",
+          "text": "Steve Jobs leaves Apple to start NeXT Computer. CEO John Sculley had removed him from running the Macintosh division in April and had defeated his attempt to take control of the board in May.",
+          "sourceUrl": "https://computerhistory.org/apple-timeline/"
+        },
+        {
+          "date": "1996-12-20",
+          "text": "Apple announces it will buy NeXT for $429 million and 1.5 million Apple shares, according to Wikipedia. The deal brings Jobs back to the company he left.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/History_of_Apple"
+        },
+        {
+          "date": null,
+          "text": "In June 1997 Jobs replaces Gil Amelio as chief executive. He ends most of the product range, including the Newton handheld, and cuts Apple's computers to four models, says the Computer History Museum.",
+          "sourceUrl": "https://computerhistory.org/apple-timeline/"
+        },
+        {
+          "date": "1997-08-06",
+          "text": "At Macworld Boston, Jobs and Bill Gates announce that Microsoft will invest $150 million in non-voting Apple stock. Non-voting shares give Microsoft no control over the company.",
+          "sourceUrl": "https://news.microsoft.com/source/1997/08/06/microsoft-and-apple-affirm-commitment-to-build-next-generation-software-for-macintosh/"
+        },
+        {
+          "date": "1997-08-06",
+          "text": "The same deal commits Microsoft to keep making Office and Internet Explorer for the Mac. Apple agrees to bundle Internet Explorer with the Mac operating system, and the two firms sign a patent cross-licence.",
+          "sourceUrl": "https://news.microsoft.com/source/1997/08/06/microsoft-and-apple-affirm-commitment-to-build-next-generation-software-for-macintosh/"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://news.microsoft.com/source/1997/08/06/microsoft-and-apple-affirm-commitment-to-build-next-generation-software-for-macintosh/",
+          "title": "Microsoft and Apple announcement, 6 August 1997"
+        }
+      ]
+    },
+    {
+      "headline": "The iMac, the iPod and iTunes rebuild Apple's consumer business",
+      "occurredOn": "1998-05-06",
+      "occurredUntil": null,
+      "tags": [
+        "technology",
+        "business"
+      ],
+      "points": [
+        {
+          "date": "1998-05-06",
+          "text": "Apple unveils the iMac, an all-in-one computer in a translucent case with a 15-inch screen, built-in modem and Ethernet. It is priced at $1,299 and goes on sale in August.",
+          "sourceUrl": "https://www.mactech.com/1998/05/06/md1-apples-imac/"
+        },
+        {
+          "date": null,
+          "text": "In January 2001 Apple releases iTunes, software for playing MP3 music files and burning CDs.",
+          "sourceUrl": "https://computerhistory.org/apple-timeline/"
+        },
+        {
+          "date": "2001-10-23",
+          "text": "Apple announces the iPod, a music player with a 5GB hard drive that holds about 1,000 songs. It costs $399 in the US and goes on sale on 10 November.",
+          "sourceUrl": "https://www.apple.com/newsroom/2001/10/23Apple-Presents-iPod/"
+        },
+        {
+          "date": null,
+          "text": "In 2003 Apple opens the iTunes Music Store, which sells songs for 99 cents each, according to the Computer History Museum.",
+          "sourceUrl": "https://computerhistory.org/apple-timeline/"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.apple.com/newsroom/2001/10/23Apple-Presents-iPod/",
+          "title": "Apple Presents iPod, Apple press release, 23 October 2001"
+        }
+      ]
+    },
+    {
+      "headline": "Apple launches the iPhone, the App Store and the iPad",
+      "occurredOn": "2007-01-09",
+      "occurredUntil": "2010-01-27",
+      "tags": [
+        "technology",
+        "business"
+      ],
+      "points": [
+        {
+          "date": "2007-01-09",
+          "text": "At Macworld in San Francisco, Apple introduces the iPhone, which combines a phone, a widescreen iPod and an internet device. Prices are announced at $499 for 4GB and $599 for 8GB.",
+          "sourceUrl": "https://apple.com/newsroom/2007/01/09Apple-Reinvents-the-Phone-with-iPhone/"
+        },
+        {
+          "date": "2007-06-29",
+          "text": "The iPhone goes on sale in the United States.",
+          "sourceUrl": "https://computerhistory.org/apple-timeline/"
+        },
+        {
+          "date": "2008-07-10",
+          "text": "The App Store opens with about 500 apps from outside developers, according to Wikipedia. Apple keeps 30 percent of app sales and developers receive 70 percent.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/App_Store_(Apple)"
+        },
+        {
+          "date": "2010-01-27",
+          "text": "Apple announces the iPad, with a 9.7-inch screen and its own A4 chip. Wi-Fi models are priced from $499 to $699, with sales due to start in late March 2010. It can run nearly all of the more than 140,000 apps in the App Store.",
+          "sourceUrl": "https://apple.com/newsroom/2010/01/27Apple-Launches-iPad/"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://apple.com/newsroom/2007/01/09Apple-Reinvents-the-Phone-with-iPhone/",
+          "title": "Apple Reinvents the Phone with iPhone, Apple press release, 9 January 2007"
+        },
+        {
+          "kind": "link",
+          "url": "https://apple.com/newsroom/2010/01/27Apple-Launches-iPad/",
+          "title": "Apple Launches iPad, Apple press release, 27 January 2010"
+        }
+      ]
+    },
+    {
+      "headline": "Tim Cook succeeds Jobs, Apple passes $1 trillion in value and starts making its own Mac chips",
+      "occurredOn": "2011-08-24",
+      "occurredUntil": "2020-11-10",
+      "tags": [
+        "business",
+        "technology"
+      ],
+      "points": [
+        {
+          "date": "2011-08-24",
+          "text": "Steve Jobs resigns as chief executive and recommends Tim Cook, then chief operating officer, as his successor. Cook is named CEO and joins the board.",
+          "sourceUrl": "https://fortune.com/2011/08/24/fallen-apple-steve-jobs-resigns"
+        },
+        {
+          "date": "2018-08-02",
+          "text": "Apple becomes the first US company valued at more than $1 trillion, according to Fortune, which reported it as the stock market closed on 2 August.",
+          "sourceUrl": "https://fortune.com/2018/08/02/apple-trillion-dollar-stock-price/"
+        },
+        {
+          "date": "2020-11-10",
+          "text": "Apple introduces M1, its first chip designed for the Mac. It has 16 billion transistors and goes into the MacBook Air, the 13-inch MacBook Pro and the Mac mini.",
+          "sourceUrl": "https://www.apple.com/newsroom/2020/11/apple-unleashes-m1/"
+        },
+        {
+          "date": "2020-11-10",
+          "text": "Apple says moving the whole Mac line to its own chips will take about two years.",
+          "sourceUrl": "https://www.apple.com/newsroom/2020/11/apple-unleashes-m1/"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.apple.com/newsroom/2020/11/apple-unleashes-m1/",
+          "title": "Apple unleashes M1, Apple press release, 10 November 2020"
+        }
+      ]
+    },
+    {
+      "headline": "Antitrust cases and App Store disputes in the US and Europe challenge how Apple runs its platform",
+      "occurredOn": "2024-03-21",
+      "occurredUntil": null,
+      "tags": [
+        "business",
+        "technology",
+        "geopolitics"
+      ],
+      "points": [
+        {
+          "date": "2024-03-21",
+          "text": "The US Justice Department and several state attorneys general sue Apple in New Jersey, alleging it monopolises smartphone markets. Apple says it has strong defences and will contest the case. Its 2026 annual report records no ruling.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0000320193/000032019326000026/aapl-20260926.htm"
+        },
+        {
+          "date": "2025-04-23",
+          "text": "The European Commission fines Apple 500 million euros under the Digital Markets Act. It says Apple limits how developers steer users to other ways of buying. Apple has appealed and says it complies with the law.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0000320193/000032019326000026/aapl-20260926.htm"
+        },
+        {
+          "date": "2025-04-30",
+          "text": "In the Epic Games case, a US court finds Apple broke a 2021 order that let developers link to outside payment methods. It bars Apple from charging commission on purchases made outside an app.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0000320193/000032019326000026/aapl-20260926.htm"
+        },
+        {
+          "date": "2025-12-11",
+          "text": "The Ninth Circuit court of appeals largely upholds the order but says Apple may charge some commission on such purchases. It sends the case back to the lower court to decide the amount.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0000320193/000032019326000026/aapl-20260926.htm"
+        },
+        {
+          "date": "2026-05-06",
+          "text": "The US Supreme Court declines Apple's request to pause the Ninth Circuit ruling while it prepares an appeal. Apple denies breaking the order and Epic says delay lets Apple keep profiting unfairly.",
+          "sourceUrl": "https://www.cnbc.com/2026/05/06/supreme-court-declines-to-pause-order-holding-apple-in-contempt-in-epic-games-lawsuit.html"
+        },
+        {
+          "date": "2026-06-30",
+          "text": "The Supreme Court agrees to review the legal standard for civil contempt in the Epic case, after Apple's petition of 21 May 2026.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0000320193/000032019326000026/aapl-20260926.htm"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Apple announces Apple Intelligence, then turns to Google's Gemini models to rebuild Siri",
+      "occurredOn": "2024-06-10",
+      "occurredUntil": null,
+      "tags": [
+        "ai",
+        "technology",
+        "business"
+      ],
+      "points": [
+        {
+          "date": "2024-06-10",
+          "text": "At its developer conference, Apple announces Apple Intelligence, a set of AI features built into iOS 18, iPadOS 18 and macOS Sequoia. A more personal Siri is promised for a later update.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Apple_Intelligence"
+        },
+        {
+          "date": "2024-12-11",
+          "text": "Apple adds an optional ChatGPT link, powered by OpenAI, to its software. Users are asked before any data or photos are sent to ChatGPT.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Apple_Intelligence"
+        },
+        {
+          "date": "2026-01-12",
+          "text": "Apple and Google announce a multi-year deal under which Google's Gemini models and cloud technology will underpin Apple's future AI models. Apple did not disclose terms. Bloomberg reported about $1 billion a year; CNBC could not confirm it.",
+          "sourceUrl": "https://www.cnbc.com/2026/01/12/apple-google-ai-siri-gemini.html"
+        },
+        {
+          "date": null,
+          "text": "In May 2026 Apple agreed to a proposed $250 million class settlement over a lawsuit about delayed Apple Intelligence features. The settlement needs court approval and Apple admitted no wrongdoing, according to Wikipedia.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Apple_Intelligence"
+        },
+        {
+          "date": null,
+          "text": "At its June 2026 developer conference Apple announced a rebuilt Siri called Siri AI. Craig Federighi said it does not run on Gemini itself; Apple's models were refined using Gemini outputs.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Apple_Intelligence"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "John Ternus replaces Tim Cook as CEO, Apple launches a foldable iPhone and reports record sales",
+      "occurredOn": "2026-04-20",
+      "occurredUntil": null,
+      "tags": [
+        "business",
+        "technology",
+        "ai"
+      ],
+      "points": [
+        {
+          "date": "2026-04-20",
+          "text": "Apple says John Ternus, its hardware engineering chief, will become CEO on 1 September and Tim Cook will become executive chairman. Apple's market value was then reported at more than $4 trillion.",
+          "sourceUrl": "https://www.nbcnews.com/business/business-news/apple-ceo-john-ternus-time-cook-rcna341096"
+        },
+        {
+          "date": "2026-09-01",
+          "text": "Ternus takes over as CEO and Cook becomes executive chair. An Apple amendment to its April filing with the US securities regulator, dated that day, sets their pay for the new roles.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0000320193/000114036126035325/ef20081427_8ka.htm"
+        },
+        {
+          "date": "2026-09-09",
+          "text": "Apple shows the iPhone Duo, its first foldable phone, from $1,999 with pre-orders from 16 October and sale from 23 October. Siri AI starts in beta with iOS 27 on 14 September, in English first.",
+          "sourceUrl": "https://www.apple.com/newsroom/2026/09/apple-unveils-iphone-duo/"
+        },
+        {
+          "date": "2026-09-26",
+          "text": "Apple's fiscal 2026 ends with net sales of $478.8 billion, of which iPhone was $254.1 billion and Services $123.3 billion, according to its annual report.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0000320193/000032019326000026/aapl-20260926.htm"
+        },
+        {
+          "date": "2026-11-02",
+          "text": "Apple reports revenue of $114.5 billion for the quarter ended 26 September 2026, up 12 percent from a year earlier. Ternus calls it Apple's best fiscal year ever.",
+          "sourceUrl": "https://www.apple.com/newsroom/2026/11/apple-reports-fourth-quarter-results/"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.apple.com/newsroom/2026/11/apple-reports-fourth-quarter-results/",
+          "title": "Apple reports fourth quarter results, 2 November 2026"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "direction": "from",
+      "otherSlug": "microsoft",
+      "thisNode": 2,
+      "otherEvent": "Microsoft invests $150 million in Apple and commits to Mac software, 6 August 1997",
+      "note": "Microsoft's investment and its promise to keep making Office for the Mac came as Apple was shrinking its product line under Jobs."
+    },
+    {
+      "direction": "from",
+      "otherSlug": "google",
+      "thisNode": 7,
+      "otherEvent": "Google's Gemini models are chosen to underpin Apple's AI models, 12 January 2026",
+      "note": "Apple chose Google's Gemini models and cloud technology as the base for its next Apple Foundation Models and Siri."
+    },
+    {
+      "direction": "from",
+      "otherSlug": "ai-race",
+      "thisNode": 7,
+      "otherEvent": "The wider race among companies to build generative AI, 2022 onward",
+      "note": "Apple's 2024 launch of Apple Intelligence and its 2024 and 2026 deals with OpenAI and Google came as other companies raced to build AI models."
+    }
+  ]
+}

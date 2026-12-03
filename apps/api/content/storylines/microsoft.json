@@ -1,0 +1,308 @@
+{
+  "slug": "microsoft",
+  "title": "Microsoft",
+  "color": "#3df5e7",
+  "status": "active",
+  "draftedOn": "2026-12-03",
+  "nodes": [
+    {
+      "headline": "Bill Gates and Paul Allen found Microsoft and license MS-DOS to IBM",
+      "occurredOn": "1975-04-04",
+      "occurredUntil": "1982-12-31",
+      "tags": ["business", "technology", "history"],
+      "points": [
+        {
+          "date": "1975-04-04",
+          "text": "Childhood friends Bill Gates and Paul Allen found the company in Albuquerque, New Mexico, as Micro-Soft. Its first aim was to write software for the Altair 8800, an early personal computer.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/april-4/microsoft-founded"
+        },
+        {
+          "date": null,
+          "text": "The company moved to Bellevue, near Seattle, around the end of 1978 and the start of 1979. Sources differ on the exact timing. Its sales passed $1 million by the end of 1978.",
+          "sourceUrl": "https://historylink.org/File/2294"
+        },
+        {
+          "date": null,
+          "text": "Around 1980 Gates arranged an operating system for IBM's new personal computer. Microsoft had no system of its own and obtained one from a smaller company. Its contract let it sell the system, which became MS-DOS, to other computer makers too.",
+          "sourceUrl": "https://historylink.org/File/2294"
+        },
+        {
+          "date": null,
+          "text": "IBM's first personal computer, which ran MS-DOS, debuted in 1981. MS-DOS had no graphics: users typed commands to run programs.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/april-4/microsoft-founded"
+        },
+        {
+          "date": "1982-12-31",
+          "text": "By December 1982 Microsoft had licensed DOS to 50 other computer manufacturers, according to an essay on HistoryLink.",
+          "sourceUrl": "https://historylink.org/File/2294"
+        }
+      ],
+      "media": [
+        { "kind": "link", "url": "https://www.history.com/this-day-in-history/april-4/microsoft-founded", "title": "HISTORY: Microsoft is founded, April 4, 1975" }
+      ]
+    },
+    {
+      "headline": "Windows, a public listing and the Windows 95 launch build Microsoft's desktop position",
+      "occurredOn": "1985-11-20",
+      "occurredUntil": "1995-08-31",
+      "tags": ["business", "technology"],
+      "points": [
+        {
+          "date": "1985-11-20",
+          "text": "Windows 1.0 ships in the United States, priced at $99. It is Microsoft's first graphical interface, built on top of MS-DOS, and reviews are mixed to lukewarm.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Windows_1.0"
+        },
+        {
+          "date": "1986-03-13",
+          "text": "Microsoft sells shares to the public for the first time on 13 March 1986.",
+          "sourceUrl": "https://techcrunch.com/2014/12/21/heres-how-microsoft-described-its-newfangled-product-called-windows-when-it-went-public/amp/"
+        },
+        {
+          "date": null,
+          "text": "Office for the Mac ships in 1989, according to Good Morning America's list of Microsoft milestones. This is one of the first Office products.",
+          "sourceUrl": "https://www.goodmorningamerica.com/news/story/microsoft-40-fabulous-40-people-products-moments-30085456"
+        },
+        {
+          "date": "1995-08-24",
+          "text": "Windows 95 launches on 24 August 1995, nearly ten years after Windows 1.0. It introduces the Start menu and the taskbar, which Microsoft says people still use today.",
+          "sourceUrl": "https://blogs.windows.com/windowsexperience/2020/08/24/looking-back-the-25th-anniversary-of-windows-95/"
+        },
+        {
+          "date": null,
+          "text": "By the time of the antitrust settlement in 2002, an essay on HistoryLink states, Microsoft controlled 95 percent of the market for office software.",
+          "sourceUrl": "https://historylink.org/File/2294"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "A US court finds Microsoft a monopolist, orders a breakup, then drops it on appeal",
+      "occurredOn": "2000-06-07",
+      "occurredUntil": "2001-11-02",
+      "tags": ["business", "geopolitics", "history"],
+      "points": [
+        {
+          "date": "2000-06-07",
+          "text": "Judge Thomas Penfield Jackson orders Microsoft split in two, CNN reports. The case had been brought by the US Justice Department and a group of states.",
+          "sourceUrl": "https://money.cnn.com/2000/06/07/technology/microsoft_ruling/"
+        },
+        {
+          "date": "2001-06-28",
+          "text": "A unanimous federal appeals court sets aside the breakup order and sends the penalty back to a different judge. It finds that Jackson committed serious misconduct by disparaging Microsoft to the press, though not actual bias.",
+          "sourceUrl": "https://www.pbs.org/newshour/politics/law-jan-june01-microsoft_06-28"
+        },
+        {
+          "date": "2001-06-28",
+          "text": "The same court upholds the finding that Microsoft held a monopoly in personal computer operating systems. It reverses the finding that bundling Internet Explorer with Windows broke antitrust law.",
+          "sourceUrl": "https://www.pbs.org/newshour/politics/law-jan-june01-microsoft_06-28"
+        },
+        {
+          "date": "2001-09-06",
+          "text": "The government drops its request for a breakup and its claim over bundling, according to a Harvard archive of the case.",
+          "sourceUrl": "https://cyber.harvard.edu/msdoj/news.html"
+        },
+        {
+          "date": "2001-11-02",
+          "text": "The Justice Department and Microsoft present a settlement proposal to the judge, the same archive records.",
+          "sourceUrl": "https://cyber.harvard.edu/msdoj/news.html"
+        }
+      ],
+      "media": [
+        { "kind": "link", "url": "https://cyber.harvard.edu/msdoj/news.html", "title": "Harvard Microsoft Case Seminar: news archive" }
+      ]
+    },
+    {
+      "headline": "Microsoft launches Xbox, then falls behind in mobile and buys Nokia's phone business",
+      "occurredOn": "2001-11-15",
+      "occurredUntil": "2019-12-10",
+      "tags": ["business", "technology"],
+      "points": [
+        {
+          "date": "2001-11-15",
+          "text": "Microsoft releases the Xbox, its first video game console. Sony and Nintendo dominated the console market at the time.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/november-15/microsoft-releases-xbox-gaming-console"
+        },
+        {
+          "date": null,
+          "text": "Microsoft bought the studio Bungie and used its shooter Halo: Combat Evolved as the launch title. Each console cost more to build than it sold for.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/november-15/microsoft-releases-xbox-gaming-console"
+        },
+        {
+          "date": null,
+          "text": "CNBC's review of the Steve Ballmer years says Google got ahead of Microsoft in web search and in mobile, and that Microsoft was left behind in social media.",
+          "sourceUrl": "https://www.cnbc.com/amp/2024/02/04/microsoft-ceo-satya-nadella-hits-10-year-anniversary.html"
+        },
+        {
+          "date": "2014-04-25",
+          "text": "Microsoft says it has completed its purchase of Nokia's Devices and Services business, bringing about 25,000 employees across.",
+          "sourceUrl": "https://news.microsoft.com/source/2014/04/25/microsoft-officially-welcomes-the-nokia-devices-and-services-business-2/"
+        },
+        {
+          "date": "2019-12-10",
+          "text": "Official support for Windows 10 Mobile, Microsoft's last phone platform, ends on 10 December 2019, Microsoft says. After that date users no longer get free security updates or free assisted support.",
+          "sourceUrl": "https://learn.microsoft.com/en-us/lifecycle/announcements/windows-10-mobile-end-of-support"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Satya Nadella becomes chief executive and steers Microsoft toward the cloud",
+      "occurredOn": "2014-02-04",
+      "occurredUntil": null,
+      "tags": ["business", "technology"],
+      "points": [
+        {
+          "date": "2014-02-04",
+          "text": "Microsoft's board names Satya Nadella chief executive. He had run the Cloud and Enterprise group. Bill Gates moves from chairman to founder and technology advisor.",
+          "sourceUrl": "https://news.microsoft.com/2014/02/04/microsoft-board-names-satya-nadella-as-ceo"
+        },
+        {
+          "date": null,
+          "text": "CNBC reports that Azure, Microsoft's cloud platform, was started during the Ballmer years. Nadella turned it from a research project into a product.",
+          "sourceUrl": "https://www.cnbc.com/amp/2024/02/04/microsoft-ceo-satya-nadella-hits-10-year-anniversary.html"
+        },
+        {
+          "date": "2024-02-04",
+          "text": "CNBC puts Microsoft's market value at just over $300 billion when Nadella started and about $3.06 trillion in early 2024, the largest of any public company then. It also reports Azure revenue growth of 30% in the latest quarter.",
+          "sourceUrl": "https://www.cnbc.com/amp/2024/02/04/microsoft-ceo-satya-nadella-hits-10-year-anniversary.html"
+        }
+      ],
+      "media": [
+        { "kind": "link", "url": "https://news.microsoft.com/2014/02/04/microsoft-board-names-satya-nadella-as-ceo", "title": "Microsoft Board names Satya Nadella as CEO (Microsoft, 2014)" }
+      ]
+    },
+    {
+      "headline": "Microsoft buys LinkedIn, GitHub and Activision Blizzard",
+      "occurredOn": "2016-06-13",
+      "occurredUntil": "2023-10-13",
+      "tags": ["business", "technology"],
+      "points": [
+        {
+          "date": "2016-06-13",
+          "text": "Microsoft announces it will buy LinkedIn for $196 a share in cash, a deal valued at $26.2 billion. LinkedIn's chief executive, Jeff Weiner, stays on and reports to Nadella.",
+          "sourceUrl": "https://news.microsoft.com/2016/06/13/microsoft-to-acquire-linkedin/"
+        },
+        {
+          "date": "2016-12-08",
+          "text": "Microsoft completes the LinkedIn purchase at a total price of $27.0 billion, according to its 2018 annual report to the SEC.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0000789019/000156459018019062/Financial_Report.xlsx"
+        },
+        {
+          "date": "2018-06-04",
+          "text": "Microsoft announces an agreement to buy the code-hosting site GitHub for $7.5 billion in Microsoft stock. The deal is expected to close by the end of 2018.",
+          "sourceUrl": "https://news.microsoft.com/2018/06/04/microsoft-to-acquire-github-for-7-5-billion/"
+        },
+        {
+          "date": null,
+          "text": "Microsoft announces in January 2022 that it will buy the games publisher Activision Blizzard, which makes Call of Duty, Diablo and Overwatch. It values the deal at $68.7 billion, including the company's net cash.",
+          "sourceUrl": "https://www.bostonglobe.com/2023/10/13/business/microsoft-closes-69-billion-activision-deal-overcoming-regulators-objections/"
+        },
+        {
+          "date": "2023-10-13",
+          "text": "The deal closes seven hours after the UK competition regulator gives final approval. Microsoft had agreed to sell cloud streaming rights for Activision games to Ubisoft, and the US Federal Trade Commission was still appealing.",
+          "sourceUrl": "https://www.bostonglobe.com/2023/10/13/business/microsoft-closes-69-billion-activision-deal-overcoming-regulators-objections/"
+        }
+      ],
+      "media": [
+        { "kind": "link", "url": "https://news.microsoft.com/2016/06/13/microsoft-to-acquire-linkedin/", "title": "Microsoft to acquire LinkedIn (Microsoft, 2016)" }
+      ]
+    },
+    {
+      "headline": "Microsoft invests in OpenAI and ties its AI plans to the lab, then renegotiates",
+      "occurredOn": "2019-07-22",
+      "occurredUntil": "2026-04-27",
+      "tags": ["ai", "business", "technology"],
+      "points": [
+        {
+          "date": "2019-07-22",
+          "text": "Microsoft and OpenAI announce a multiyear partnership. Microsoft invests $1 billion, and the two plan to build AI supercomputing technology on Azure.",
+          "sourceUrl": "https://news.microsoft.com/2019/07/22/OpenAI-forms-exclusive-computing-partnership-with-microsoft-to-build-new-azure-ai-supercomputing-technologies/"
+        },
+        {
+          "date": "2023-01-23",
+          "text": "Microsoft announces a third phase of the partnership with a multiyear, multibillion dollar investment. The amount is not disclosed. Azure stays OpenAI's exclusive cloud provider.",
+          "sourceUrl": "https://blogs.microsoft.com/blog/2023/01/23/microsoftandopenaiextendpartnership/"
+        },
+        {
+          "date": "2025-10-28",
+          "text": "A new agreement values Microsoft's OpenAI stake at about $135 billion, roughly 27% on an as-converted diluted basis. An expert panel must verify any claim by OpenAI that it has reached AGI, meaning AI as capable as people. OpenAI commits to buy another $250 billion of Azure services.",
+          "sourceUrl": "https://blogs.microsoft.com/blog/2025/10/28/the-next-chapter-of-the-microsoft-openai-partnership/"
+        },
+        {
+          "date": "2026-04-27",
+          "text": "The deal is amended again. Microsoft's licence to OpenAI technology runs to 2032 but is no longer exclusive, and OpenAI can sell its products through other cloud providers. Microsoft stops paying OpenAI a revenue share, while OpenAI's payments to Microsoft continue to 2030 under a total cap, CNBC reports.",
+          "sourceUrl": "https://www.cnbc.com/2026/04/27/openai-microsoft-partnership-revenue-cap.html"
+        }
+      ],
+      "media": [
+        { "kind": "link", "url": "https://blogs.microsoft.com/blog/2025/10/28/the-next-chapter-of-the-microsoft-openai-partnership/", "title": "The next chapter of the Microsoft-OpenAI partnership (Microsoft, 2025)" }
+      ]
+    },
+    {
+      "headline": "Where Microsoft stands now: Azure above $100 billion a year and Copilot at the centre",
+      "occurredOn": "2026-07-29",
+      "occurredUntil": null,
+      "tags": ["ai", "business", "technology"],
+      "points": [
+        {
+          "date": "2026-07-29",
+          "text": "For the quarter ended 30 June 2026, Microsoft reports revenue of $90.0 billion, up 18%, and Microsoft Cloud revenue of $59.3 billion. Azure grew 43%. Nadella says that over the fiscal year, Azure revenue passed $100 billion for the first time.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0000789019/000119312526323632/msft-ex99_1.htm"
+        },
+        {
+          "date": "2026-07-29",
+          "text": "For the fiscal year ended 30 June 2026, Microsoft reports revenue of $331.8 billion, net income of $133.7 billion and Microsoft Cloud revenue of $214.4 billion. Gains on its OpenAI investments added $5.0 billion to net income.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0000789019/000119312526436149/msft-ex99_1.htm"
+        },
+        {
+          "date": "2026-10-28",
+          "text": "For the quarter ended 30 September 2026, Microsoft reports revenue of $92.3 billion, up 19%, with Azure up 48% to $33.2 billion. Microsoft Cloud was $63.9 billion, up 30%. Microsoft now reports two segments: Agents and Infra ($76.8 billion), and Devices and Consumer ($15.5 billion).",
+          "sourceUrl": "https://www.microsoft.com/en-us/investor/earnings/fy-2027-q1/press-release-webcast"
+        },
+        {
+          "date": "2026-11-17",
+          "text": "At its Ignite conference in San Francisco, Nadella calls Copilot the new operating system for work. Microsoft says Word, Excel and PowerPoint are now inside Copilot, and that an autonomous background agent called Autopilot is rolling out to customers in its Frontier programme.",
+          "sourceUrl": "https://www.thenextweb.com/news/microsoft-office-in-copilot-nadella-ignite-agi-pilled"
+        },
+        {
+          "date": "2026-11-17",
+          "text": "Nadella opens the keynote by addressing the previous week's Microsoft 365 outage, which affected Outlook and Teams.",
+          "sourceUrl": "https://www.thenextweb.com/news/microsoft-office-in-copilot-nadella-ignite-agi-pilled"
+        }
+      ],
+      "media": [
+        { "kind": "link", "url": "https://rcpmag.com/articles/2026/11/17/microsoft-ignite-2026-nadella-makes-the-case.aspx", "title": "Microsoft Ignite 2026: Nadella makes the case (RCP Magazine)" }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "direction": "from",
+      "otherSlug": "apple",
+      "thisNode": 2,
+      "otherEvent": "Launch of the Macintosh with a graphical interface, January 1984",
+      "note": "Windows 1.0 was partly based on concepts licensed from Apple's Macintosh software."
+    },
+    {
+      "direction": "from",
+      "otherSlug": "google",
+      "thisNode": 4,
+      "otherEvent": "Google's rise in web search and Android, 2000s to 2010s",
+      "note": "Google outpaced Microsoft in search and mobile, which contributed to Microsoft's later push into Nokia handsets and then the cloud."
+    },
+    {
+      "direction": "from",
+      "otherSlug": "apple",
+      "thisNode": 4,
+      "otherEvent": "Launch of the iPhone, 2007",
+      "note": "The smartphone market that Apple helped create is the one Microsoft entered late with Windows Phone."
+    },
+    {
+      "direction": "to",
+      "otherSlug": "ai-race",
+      "thisNode": 7,
+      "otherEvent": "Microsoft's $1 billion investment in OpenAI, July 2019",
+      "note": "Microsoft's funding and Azure computing supported OpenAI's work and pushed other large companies to compete on AI."
+    }
+  ]
+}

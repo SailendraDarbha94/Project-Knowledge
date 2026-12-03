@@ -1,0 +1,365 @@
+{
+  "slug": "google",
+  "title": "Google",
+  "color": "#f4f46b",
+  "status": "active",
+  "draftedOn": "2026-12-03",
+  "nodes": [
+    {
+      "headline": "Two Stanford students turn a link-ranking project into a company, Google, in 1998",
+      "occurredOn": "1998-09-04",
+      "occurredUntil": "2000-06-30",
+      "tags": [
+        "technology",
+        "business",
+        "history"
+      ],
+      "points": [
+        {
+          "date": null,
+          "text": "Larry Page and Sergey Brin began a research project called BackRub in 1996 while studying for PhDs at Stanford. They built PageRank, a way to judge how important a web page is from the links pointing to it.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/History_of_Google"
+        },
+        {
+          "date": "1998-09-04",
+          "text": "Google was incorporated in Menlo Park, California. Google says it was incorporated on 4 September 1998, though it has long celebrated its birthday on 27 September. One reference source, EBSCO, gives 7 September.",
+          "sourceUrl": "https://blog.google/inside-google/company-announcements/marking-20ish-years-google/"
+        },
+        {
+          "date": "2000-06-26",
+          "text": "Yahoo and Google announced that Google would become Yahoo's default web search provider, replacing Inktomi. The deal gave the young company a very large audience and more credibility with business partners.",
+          "sourceUrl": "https://www.seroundtable.com/archives/002171.html"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "AdWords starts the advertising business, and Google lists its shares in 2004",
+      "occurredOn": "2000-10-23",
+      "occurredUntil": "2004-08-19",
+      "tags": [
+        "business",
+        "technology"
+      ],
+      "points": [
+        {
+          "date": "2000-10-23",
+          "text": "Google announced AdWords, a service that lets any advertiser buy keyword-linked ads shown next to search results. It had been tested with about 350 advertisers in a beta of roughly a month before launch.",
+          "sourceUrl": "https://searchengineland.com/google-adwords-turns-15-a-look-back-at-the-origins-of-a-60-billion-business-234579"
+        },
+        {
+          "date": null,
+          "text": "Yahoo ended its partnership with Google in February 2004, after Google had issued shares to Yahoo in exchange for a perpetual licence to technology in a settlement.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/History_of_Google"
+        },
+        {
+          "date": "2004-08-18",
+          "text": "Google priced its initial public offering at $85 a share, the bottom of a lowered range of $85 to $95. It sold 19.6 million shares, down from 24.6 million planned. CNN Money put proceeds at about $1.67 billion; Renaissance Capital said about $1.8 billion and a value just under $25 billion.",
+          "sourceUrl": "https://www.renaissancecapital.com/IPO-Center/News/2810/It%E2%80%99s-official-Google-prices-at-%2485-a-share"
+        },
+        {
+          "date": "2004-08-19",
+          "text": "Shares began trading on 19 August 2004 and rose about 18 percent on the first day, closing at $100.34.",
+          "sourceUrl": "https://www.foxnews.com/story/google-rises-on-first-day-of-trading"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Gmail, Maps, Android, YouTube and Chrome take Google well beyond search",
+      "occurredOn": "2004-04-01",
+      "occurredUntil": "2008-10-31",
+      "tags": [
+        "technology",
+        "business"
+      ],
+      "points": [
+        {
+          "date": "2004-04-01",
+          "text": "Google announced Gmail on 1 April 2004. Many people thought it was an April Fools joke. It offered 1 gigabyte of storage, large for the time, and was invitation-only for years.",
+          "sourceUrl": "https://www.pbs.org/newshour/nation/20-years-ago-people-thought-googles-gmail-launch-was-an-april-fools-day-joke"
+        },
+        {
+          "date": "2005-02-08",
+          "text": "Google launched Google Maps, announced on the Google Blog. It combined local search results with maps and driving directions.",
+          "sourceUrl": "https://www.eweek.com/news/google-launches-maps-with-local-ties/"
+        },
+        {
+          "date": "2005-08-18",
+          "text": "Google confirmed it had bought Android Inc., a small mobile software start-up founded by Andy Rubin, after a press report of the deal. It did not disclose the price and said it wanted the engineers and technology.",
+          "sourceUrl": "https://www.rcrwireless.com/20050818/archived-articles/google-buys-wireless-software-developer"
+        },
+        {
+          "date": "2006-10-09",
+          "text": "Google agreed to buy YouTube for $1.65 billion in Google shares. YouTube was to keep its brand and stay in San Bruno, California, with its employees.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1288776/000119312506206884/dex991.htm"
+        },
+        {
+          "date": "2008-09-02",
+          "text": "Google released the Chrome web browser on 2 September 2008, at first only for Windows.",
+          "sourceUrl": "https://www.computerworld.com/article/2532806/google-launches-chrome--windows-download-now-available.html"
+        },
+        {
+          "date": null,
+          "text": "The first commercially sold Android phone, the HTC Dream (sold by T-Mobile as the G1), went on sale in October 2008.",
+          "sourceUrl": "https://www.androidcentral.com/apps-software/android-os/the-evolution-of-android-decades-of-transformation"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.sec.gov/Archives/edgar/data/1288776/000119312506206884/dex991.htm",
+          "title": "Google press release: Google to acquire YouTube for $1.65 billion in stock (9 October 2006)"
+        }
+      ]
+    },
+    {
+      "headline": "Google buys DeepMind in 2014, and its researchers publish the Transformer in 2017",
+      "occurredOn": "2014-01-26",
+      "occurredUntil": "2017-08-31",
+      "tags": [
+        "ai",
+        "technology",
+        "science"
+      ],
+      "points": [
+        {
+          "date": "2014-01-26",
+          "text": "Google agreed to buy DeepMind, a London artificial intelligence company of about 75 staff that aimed to build general-purpose learning algorithms. Google confirmed the deal but did not disclose the price.",
+          "sourceUrl": "https://techcrunch.com/2014/01/26/google-deepmind/"
+        },
+        {
+          "date": null,
+          "text": "Press reports gave different prices: Re/code said about $400 million and The Information said more than $500 million. Neither figure was officially confirmed.",
+          "sourceUrl": "https://techcrunch.com/2014/01/26/google-deepmind/"
+        },
+        {
+          "date": "2017-06-12",
+          "text": "The paper \"Attention Is All You Need\" was first posted on arXiv on 12 June 2017. Its eight authors, including Ashish Vaswani and Noam Shazeer, described the Transformer, a neural network design built on a technique called self-attention.",
+          "sourceUrl": "https://arxiv.org/abs/1706.03762"
+        },
+        {
+          "date": "2017-08-31",
+          "text": "Google's research blog presented the Transformer on 31 August 2017. It said the design beat earlier models on English-to-German and English-to-French translation tests and trained faster.",
+          "sourceUrl": "https://research.google/blog/transformer-a-novel-neural-network-architecture-for-language-understanding/"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://arxiv.org/abs/1706.03762",
+          "title": "Attention Is All You Need (arXiv, June 2017)"
+        },
+        {
+          "kind": "link",
+          "url": "https://research.google/blog/transformer-a-novel-neural-network-architecture-for-language-understanding/",
+          "title": "Google Research blog: Transformer, a novel neural network architecture (August 2017)"
+        }
+      ]
+    },
+    {
+      "headline": "Google reorganises under a new parent company, Alphabet, in 2015",
+      "occurredOn": "2015-08-10",
+      "occurredUntil": "2019-12-03",
+      "tags": [
+        "business"
+      ],
+      "points": [
+        {
+          "date": "2015-08-10",
+          "text": "Larry Page announced Alphabet, a holding company that would own Google and other businesses. Google became a wholly owned subsidiary. Page became Alphabet's chief executive and Sergey Brin its president.",
+          "sourceUrl": "https://blog.google/inside-google/alphabet/google-alphabet/"
+        },
+        {
+          "date": "2015-08-10",
+          "text": "Sundar Pichai was named chief executive of Google. Google's shares were set to convert one for one into Alphabet shares, which trade on Nasdaq as GOOGL and GOOG.",
+          "sourceUrl": "https://blog.google/inside-google/alphabet/google-alphabet/"
+        },
+        {
+          "date": "2015-10-02",
+          "text": "Alphabet became the parent holding company of Google on 2 October 2015, when the reorganisation took legal effect, according to Alphabet's announcement of 7 October.",
+          "sourceUrl": "https://abc.xyz/investor/news/2015/1007"
+        },
+        {
+          "date": "2019-12-03",
+          "text": "Page and Brin stepped down from their executive roles at Alphabet. Pichai became chief executive of Alphabet while remaining chief executive of Google.",
+          "sourceUrl": "https://abc.xyz/investor/news/news-details/2019/Alphabet-management-change-12-03-2019/default.aspx"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://blog.google/inside-google/alphabet/google-alphabet/",
+          "title": "G is for Google (Larry Page, 10 August 2015)"
+        }
+      ]
+    },
+    {
+      "headline": "EU regulators and the US Justice Department take on Google's search business",
+      "occurredOn": "2017-06-27",
+      "occurredUntil": "2025-12-05",
+      "tags": [
+        "business",
+        "geopolitics",
+        "trade"
+      ],
+      "points": [
+        {
+          "date": "2017-06-27",
+          "text": "The European Commission fined Google 2.42 billion euros for favouring its own comparison shopping service in search results and pushing rivals lower.",
+          "sourceUrl": "https://techcrunch.com/2017/06/27/google-fined-e2-42bn-for-eu-antitrust-violations-over-shopping-searches/"
+        },
+        {
+          "date": null,
+          "text": "In 2018 the Commission fined Google 4.34 billion euros, its largest EU fine, for requiring Android phone makers to pre-install Google Search and Chrome to get the Play Store.",
+          "sourceUrl": "https://gulfnews.com/business/markets/why-eu-keeps-slapping-google-with-multi-billion-fines-from-search-to-ads-1.500260240"
+        },
+        {
+          "date": "2020-10-20",
+          "text": "The US Department of Justice and state attorneys general sued Google, saying it illegally kept monopolies in search and search advertising. Much of the 2023 trial focused on Google's default-search deal with Apple.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/United_States_v._Google_LLC_(2020)"
+        },
+        {
+          "date": "2024-08-05",
+          "text": "Judge Amit Mehta ruled that Google had illegally maintained a monopoly in general search services and general text advertising. Google said it would appeal.",
+          "sourceUrl": "https://www.npr.org/2024/08/06/nx-s1-5064669/google-loses-antitrust-monopoly-justice-department-lawsuit"
+        },
+        {
+          "date": "2025-09-02",
+          "text": "In the remedies ruling Mehta did not order Google to sell Chrome or Android. He barred exclusive contracts for distributing Google Search, Chrome, Assistant and Gemini, and ordered some search data shared with qualified rivals, for six years.",
+          "sourceUrl": "https://www.npr.org/2025/09/02/nx-s1-5478625/google-chrome-doj-antitrust-ruling"
+        },
+        {
+          "date": "2025-12-05",
+          "text": "Mehta entered the final judgment. Default-search deals may last no more than one year, a technical committee oversees compliance, and Google must share web index data and some raw search interaction data. It need not share its algorithms.",
+          "sourceUrl": "https://www.cnbc.com/2025/12/05/judge-finalize-remedies-in-google-antitrust-case.html"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.npr.org/2025/09/02/nx-s1-5478625/google-chrome-doj-antitrust-ruling",
+          "title": "NPR: A judge lets Google keep Chrome but levies other penalties (2 September 2025)"
+        }
+      ]
+    },
+    {
+      "headline": "Google answers ChatGPT with Bard in 2023, then renames it Gemini in 2024",
+      "occurredOn": "2023-02-06",
+      "occurredUntil": "2024-02-08",
+      "tags": [
+        "ai",
+        "technology",
+        "business"
+      ],
+      "points": [
+        {
+          "date": null,
+          "text": "OpenAI released ChatGPT in November 2022. Reports said Google executives declared a \"code red\"; Sundar Pichai later denied that he issued one.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Google_Bard"
+        },
+        {
+          "date": "2023-02-06",
+          "text": "Google announced Bard, a chatbot powered by its LaMDA language model.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Google_Bard"
+        },
+        {
+          "date": "2023-02-08",
+          "text": "In a livestream demo Bard gave a wrong answer about the James Webb Space Telescope. Alphabet's share price fell about 8 percent that day, and news outlets put the loss at roughly $100 billion in market value.",
+          "sourceUrl": "https://www.aljazeera.com/economy/2023/2/8/google-shares-tank-8-as-ai-chatbot-bard-flubs-answer-in-ad"
+        },
+        {
+          "date": "2023-12-06",
+          "text": "Google introduced Gemini 1.0, a family of large AI models in three sizes called Ultra, Pro and Nano.",
+          "sourceUrl": "https://blog.google/technology/ai/google-gemini-ai"
+        },
+        {
+          "date": "2024-02-08",
+          "text": "Google renamed Bard as Gemini, launched a Gemini app and began selling a paid Gemini Advanced subscription.",
+          "sourceUrl": "https://blog.google/products-and-platforms/products/gemini/bard-gemini-advanced-app/"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Where things stand: appeals, Google's first EU digital-markets fine and AI Mode in search",
+      "occurredOn": "2026-01-16",
+      "occurredUntil": null,
+      "tags": [
+        "business",
+        "ai",
+        "geopolitics",
+        "technology"
+      ],
+      "points": [
+        {
+          "date": "2026-01-16",
+          "text": "Google filed a notice of appeal in the DC Circuit against the search judgment. It challenges the data-sharing rules, the technical committee's role and the six-year term. The source gives no hearing date.",
+          "sourceUrl": "https://ppc.land/google-files-appeal-challenging-six-year-search-remedies/"
+        },
+        {
+          "date": null,
+          "text": "The Justice Department and state attorneys general filed a cross-appeal in early February 2026, asking for stronger remedies. Google also disputes the monopoly finding itself, so both sides are challenging the ruling.",
+          "sourceUrl": "https://9to5mac.com/2026/02/03/apple-search-deal-with-google-could-face-renewed-scrutiny-as-doj-appeals-antitrust-ruling/"
+        },
+        {
+          "date": "2026-07-23",
+          "text": "The European Commission fined Google 890 million euros under the Digital Markets Act: 460 million for favouring its own services in search and 430 million over Google Play rules. Google has 60 days to comply and called the decision unfair.",
+          "sourceUrl": "https://thenextweb.com/news/google-eu-fine-landmark-rules"
+        },
+        {
+          "date": "2026-09-02",
+          "text": "In the separate US advertising-technology case, Judge Leonie Brinkema declined to order Google to sell its AdX ad exchange and ordered changes to how it operates instead. Google said it would appeal the underlying April 2025 liability ruling.",
+          "sourceUrl": "https://natlawreview.com/article/google-keeps-adx-court-orders-behavioral-remedies-ad-tech-antitrust-case"
+        },
+        {
+          "date": "2026-10-28",
+          "text": "Alphabet reported Google Search and other revenue of $63.35 billion for the quarter ended 30 September 2026, on total revenue of $127.6 billion, in its filing with the US SEC.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0001652044/000165204426000080/googexhibit991q32026.htm"
+        },
+        {
+          "date": "2026-11-12",
+          "text": "Search Engine Journal reported that Google made Gemini 4 Hydrogen the default model in AI Mode, its conversational search option, for all users worldwide. The report says Gemini 3.5 Flash had become the default in May. This rests on trade press; Google's blog did not state it.",
+          "sourceUrl": "https://www.searchenginejournal.com/google-gemini-4-hydrogen-default-ai-mode/597096/"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.sec.gov/Archives/edgar/data/0001652044/000165204426000080/googexhibit991q32026.htm",
+          "title": "Alphabet Q3 2026 results, exhibit 99.1 (28 October 2026)"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "direction": "to",
+      "otherSlug": "yahoo",
+      "thisNode": 1,
+      "otherEvent": "Yahoo signs a deal for Google to supply its search results, June 2000",
+      "note": "Yahoo's choice of Google as its search provider gave Google a large audience and credibility."
+    },
+    {
+      "direction": "to",
+      "otherSlug": "ai-race",
+      "thisNode": 4,
+      "otherEvent": "Language-model research built on the Transformer design, 2017 onward",
+      "note": "The Transformer design published by Google researchers in 2017 became the base of later large language models."
+    },
+    {
+      "direction": "from",
+      "otherSlug": "ai-race",
+      "thisNode": 7,
+      "otherEvent": "OpenAI releases ChatGPT, November 2022",
+      "note": "ChatGPT's release pushed Google to launch Bard and then Gemini."
+    },
+    {
+      "direction": "from",
+      "otherSlug": "apple",
+      "thisNode": 6,
+      "otherEvent": "Apple's default-search arrangement with Google, examined at the 2023 US trial",
+      "note": "The payments for default placement on Apple devices were central to the US case against Google."
+    }
+  ]
+}

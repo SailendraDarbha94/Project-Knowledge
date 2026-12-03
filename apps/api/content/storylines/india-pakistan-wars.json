@@ -1,0 +1,337 @@
+{
+  "slug": "india-pakistan-wars",
+  "title": "India–Pakistan wars",
+  "color": "#ff9a4d",
+  "status": "active",
+  "draftedOn": "2026-12-03",
+  "nodes": [
+    {
+      "headline": "Partition in 1947 and the first war between India and Pakistan over Kashmir",
+      "occurredOn": "1947-08-15",
+      "occurredUntil": "1949-01-01",
+      "tags": [
+        "war",
+        "history",
+        "geopolitics"
+      ],
+      "points": [
+        {
+          "date": null,
+          "text": "In 1947 Britain divided British India into two states, India and Pakistan. More than ten million people migrated, and conservative estimates put the number of deaths above one million.",
+          "sourceUrl": "https://www.ebsco.com/research-starters/history/partition-india"
+        },
+        {
+          "date": "1947-10-27",
+          "text": "In October 1947 Pathan tribal fighters from Pakistan joined a revolt in Kashmir. Its ruler asked India for help, India said it could send troops only after accession, and Indian forces entered on 27 October. Pakistan says the accession was signed under duress; India says Pakistan instigated the revolt.",
+          "sourceUrl": "https://ebsco.com/research-starters/history/india-and-pakistan-clash-over-kashmir"
+        },
+        {
+          "date": "1948-04-21",
+          "text": "The UN Security Council passed Resolution 47. It enlarged the UN Commission for India and Pakistan and recommended steps to stop the fighting and allow a free and impartial vote on whether Jammu and Kashmir would join India or Pakistan.",
+          "sourceUrl": "https://www.securitycouncilreport.org/un-documents/document/s-res-47.php"
+        },
+        {
+          "date": null,
+          "text": "A UN-called ceasefire took effect around the turn of 1949, and neither side withdrew its forces. The vote called for in 1948 never took place. The ceasefire line later became the Line of Control, and Kashmir's status remains disputed.",
+          "sourceUrl": "https://ebsco.com/research-starters/history/india-and-pakistan-clash-over-kashmir"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.cfr.org/global-conflict-tracker/conflict/conflict-between-india-and-pakistan",
+          "title": "Council on Foreign Relations: conflict between India and Pakistan, timeline from 1947"
+        }
+      ]
+    },
+    {
+      "headline": "India and Pakistan fight a second war in 1965 over Kashmir and the Punjab border",
+      "occurredOn": "1965-08-05",
+      "occurredUntil": "1965-09-22",
+      "tags": [
+        "war",
+        "history"
+      ],
+      "points": [
+        {
+          "date": null,
+          "text": "The Council on Foreign Relations describes the 1965 war as a border clash that escalated into full-scale war between the two countries.",
+          "sourceUrl": "https://www.cfr.org/global-conflict-tracker/conflict/conflict-between-india-and-pakistan"
+        },
+        {
+          "date": "1965-08-05",
+          "text": "Pakistan began Operation Gibraltar on 5 August 1965, sending troops into Indian-administered Kashmir in the hope of starting an uprising, which did not happen. After Pakistan's Grand Slam attack of 1 September, India crossed the international border on 6 September. Pakistan calls that an Indian attack.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Indo-Pakistani_war_of_1965"
+        },
+        {
+          "date": "1965-09-20",
+          "text": "The UN Security Council passed Resolution 211 on 20 September, calling for an end to the fighting. The US Office of the Historian says India accepted the ceasefire on 21 September and Pakistan on 22 September. Talks at Tashkent ended in January 1966 with both sides agreeing to withdraw.",
+          "sourceUrl": "https://history.state.gov/milestones/1961-1968/india-pakistan-war"
+        },
+        {
+          "date": null,
+          "text": "Estimates cited on Wikipedia, which does not name who made them, put deaths at about 3,000 Indian and 3,800 Pakistani soldiers. Each government claimed much higher enemy losses and both claim victory. The US Office of the Historian calls the result a stalemate.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Indo-Pakistani_war_of_1965"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "The 1971 crisis in East Pakistan becomes a war and ends with the creation of Bangladesh",
+      "occurredOn": "1971-03-25",
+      "occurredUntil": "1971-12-17",
+      "tags": [
+        "war",
+        "geopolitics",
+        "history"
+      ],
+      "points": [
+        {
+          "date": null,
+          "text": "In the 1970 elections East Pakistan voted overwhelmingly for a party seeking autonomy, and the government and army blocked it from governing. The army then suppressed protests, and a large wave of refugees crossed into India.",
+          "sourceUrl": "https://history.state.gov/milestones/1969-1976/south-asia"
+        },
+        {
+          "date": "1971-12-03",
+          "text": "The US State Department historian writes that West Pakistan attacked India from the air and open war began on 3 December 1971. India had signed a mutual assistance treaty with the Soviet Union in August.",
+          "sourceUrl": "https://history.state.gov/milestones/1969-1976/south-asia"
+        },
+        {
+          "date": "1971-12-16",
+          "text": "Pakistani forces in East Pakistan surrendered in Dhaka on 16 December, and hostilities officially ended on 17 December. Some writers say 93,000 people surrendered. Pakistan's Hamoodur Rahman Commission counted about 90,368 prisoners, including civilian staff and families.",
+          "sourceUrl": "https://dawn.com/news/718001/a-leaf-from-history-the-fall-and-surrender"
+        },
+        {
+          "date": null,
+          "text": "Ohio State University's Origins says estimates of deaths in 1971 range from hundreds of thousands to about 3 million, and that as many as 15 million refugees reached India. It adds that the Pakistani government has insisted only a few thousand people were killed.",
+          "sourceUrl": "https://origins.osu.edu/milestones/bangladesh-liberation-war"
+        },
+        {
+          "date": null,
+          "text": "In 1972 the Simla Agreement established the Line of Control, which divides Kashmir into two administered regions.",
+          "sourceUrl": "https://www.cfr.org/global-conflict-tracker/conflict/conflict-between-india-and-pakistan"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://history.state.gov/milestones/1969-1976/south-asia",
+          "title": "US Office of the Historian: the 1971 South Asia crisis"
+        }
+      ]
+    },
+    {
+      "headline": "Both countries test nuclear weapons in 1998, and a year later fight at Kargil",
+      "occurredOn": "1998-05-11",
+      "occurredUntil": "1999-07-26",
+      "tags": [
+        "war",
+        "geopolitics"
+      ],
+      "points": [
+        {
+          "date": "1998-05-11",
+          "text": "India carried out nuclear tests at Pokhran on 11 and 13 May 1998. On 14 May the United States blocked about 20 billion dollars in planned aid and critical loans for India, and Japan followed with about one billion dollars.",
+          "sourceUrl": "https://www.ebsco.com/research-starters/history/india-conducts-nuclear-tests"
+        },
+        {
+          "date": "1998-05-28",
+          "text": "Pakistan carried out five nuclear tests in the Chagai Hills on 28 May 1998 and a sixth on 30 May. Prime Minister Nawaz Sharif viewed India's tests as a nuclear weapons buildup.",
+          "sourceUrl": "https://www.ebsco.com/research-starters/history/india-conducts-nuclear-tests"
+        },
+        {
+          "date": "1998-06-06",
+          "text": "The UN Security Council adopted Resolution 1172, which condemned the tests by both countries and urged them to stop weapons development, resume dialogue including on Kashmir, and join the nuclear test ban and non-proliferation treaties.",
+          "sourceUrl": "https://hrlibrary.umn.edu/resolutions/SC98/1172SC98.html"
+        },
+        {
+          "date": "1999-05-03",
+          "text": "India says a shepherd reported Pakistani soldiers on heights above Kargil on 3 May 1999, and India launched Operation Vijay. Pakistan said the fighters were local militants; captured documents and statements by some Pakistani commanders pointed to its paramilitary Northern Light Infantry.",
+          "sourceUrl": "https://www.tribuneindia.com/news/india/on-26th-anniversary-recalling-a-war-that-dawned-upon-india-in-may-1999"
+        },
+        {
+          "date": "1999-07-04",
+          "text": "Prime Minister Sharif met US President Clinton on 4 July. Their joint statement said concrete steps would be taken to restore the Line of Control, after which hostilities would cease.",
+          "sourceUrl": "https://clintonwhitehouse6.archives.gov/1999/07/1999-07-04-joint-statement-by-president-and-pakistan-prime-minister.html"
+        },
+        {
+          "date": null,
+          "text": "India took the last outposts by 26 July, which it marks as the war's end. India's stated toll is 527 dead. Pakistani losses are estimated at 400 to 4,000, according to EBSCO, which does not say who estimated them.",
+          "sourceUrl": "https://www.ebsco.com/research-starters/military-history-and-science/kargil-war"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://hrlibrary.umn.edu/resolutions/SC98/1172SC98.html",
+          "title": "UN Security Council Resolution 1172 (1998), text"
+        }
+      ]
+    },
+    {
+      "headline": "2019: a suicide bombing at Pulwama is followed by air strikes and an air fight",
+      "occurredOn": "2019-02-14",
+      "occurredUntil": "2019-02-27",
+      "tags": [
+        "war",
+        "geopolitics"
+      ],
+      "points": [
+        {
+          "date": "2019-02-14",
+          "text": "A suicide bombing of a convoy at Pulwama, in Indian-administered Kashmir, killed at least 40 Indian soldiers. India blamed Pakistan and struck inside Pakistan, and aerial clashes followed.",
+          "sourceUrl": "https://www.cfr.org/global-conflict-tracker/conflict/conflict-between-india-and-pakistan"
+        },
+        {
+          "date": "2019-02-19",
+          "text": "Pakistan says it had no role in the attack. On 19 February Prime Minister Imran Khan offered to help a joint investigation if India supplied credible evidence, and warned of a decisive response to any unilateral action. This is Pakistan's account as reported by Geo News.",
+          "sourceUrl": "https://www.geo.tv/latest/594020-how-pak-india-war-was-prevented-after-pakistan-counter-strike-abhinandan-capture"
+        },
+        {
+          "date": "2019-02-26",
+          "text": "India struck near Balakot on 26 February, saying it hit a militant camp; Pakistan said the bombs fell on empty ground. On 27 February an Indian MiG-21 was shot down and its pilot captured. India said it downed a Pakistani F-16; US officials told Foreign Policy that a US count found none missing.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/2019_India%E2%80%93Pakistan_border_skirmishes"
+        },
+        {
+          "date": "2019-02-27",
+          "text": "Geo News, citing unnamed sources, says Pakistan planned to hit five targets on 27 February with weapons dropped about 500 yards away as a warning. It says army chief Bajwa then proposed freeing the captured Indian pilot, Abhinandan Varthaman, and Prime Minister Khan agreed.",
+          "sourceUrl": "https://www.geo.tv/latest/594020-how-pak-india-war-was-prevented-after-pakistan-counter-strike-abhinandan-capture"
+        },
+        {
+          "date": null,
+          "text": "In August 2019 India revoked Article 370, which had given Jammu and Kashmir special status. Pakistan called the move a grave injustice.",
+          "sourceUrl": "https://www.cfr.org/global-conflict-tracker/conflict/conflict-between-india-and-pakistan"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "April to May 2025: the Pahalgam attack, Operation Sindoor and four days of strikes",
+      "occurredOn": "2025-04-22",
+      "occurredUntil": "2025-05-10",
+      "tags": [
+        "war",
+        "geopolitics"
+      ],
+      "points": [
+        {
+          "date": "2025-04-22",
+          "text": "Gunmen killed 25 male tourists and a local pony rider at Pahalgam in Indian-administered Kashmir. India blamed Pakistan for backing the attackers. Pakistan denied this.",
+          "sourceUrl": "https://www.aljazeera.com/news/2025/5/14/did-pakistan-shoot-down-five-indian-fighter-jets-what-we-know"
+        },
+        {
+          "date": null,
+          "text": "In late April India suspended the Indus Waters Treaty, ended visa-free travel and closed the Attari crossing. Pakistan said changes to water flows would be an act of war, closed its airspace to Indian airlines and suspended trade.",
+          "sourceUrl": "https://www.cfr.org/global-conflict-tracker/conflict/conflict-between-india-and-pakistan"
+        },
+        {
+          "date": "2025-05-07",
+          "text": "India struck nine sites in Pakistan and Pakistan-administered Kashmir on 7 May, calling them terrorist infrastructure. Pakistan said the strikes hit civilian areas and killed civilians. The two sides then struck at each other's airbases and sent drones across the border.",
+          "sourceUrl": "https://www.aljazeera.com/news/2025/5/14/did-pakistan-shoot-down-five-indian-fighter-jets-what-we-know"
+        },
+        {
+          "date": "2025-05-07",
+          "text": "Pakistan said it shot down five Indian jets and named three Rafales, a MiG-29 and a Su-30. India's air operations chief did not confirm or deny jet losses, saying losses are part of combat. Reuters, citing officials, reported three crashes in Indian-administered Kashmir.",
+          "sourceUrl": "https://www.aljazeera.com/news/2025/5/14/did-pakistan-shoot-down-five-indian-fighter-jets-what-we-know"
+        },
+        {
+          "date": "2025-05-10",
+          "text": "A ceasefire took effect at 4:30 pm Pakistan time on 10 May after US mediation, according to Dawn. Dawn says India fired missiles at three airbases early that day, and Pakistan's military called its response Operation Bunyan-um-Marsoos.",
+          "sourceUrl": "https://www.dawn.com/news/1909001"
+        },
+        {
+          "date": "2025-05-14",
+          "text": "Death tolls were reported by each government. Pakistan reported at least 51 dead, including 11 soldiers. India reported at least five military personnel and 16 civilians dead. Each side said it had prevailed.",
+          "sourceUrl": "https://www.aljazeera.com/news/2025/5/14/did-pakistan-shoot-down-five-indian-fighter-jets-what-we-know"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.aljazeera.com/news/2025/5/14/did-pakistan-shoot-down-five-indian-fighter-jets-what-we-know",
+          "title": "Al Jazeera: Did Pakistan shoot down five Indian fighter jets? What we know"
+        }
+      ]
+    },
+    {
+      "headline": "After the ceasefire: disputed losses, then a Hague ruling on the Indus Waters Treaty",
+      "occurredOn": "2025-05-31",
+      "occurredUntil": "2026-09-01",
+      "tags": [
+        "geopolitics",
+        "war"
+      ],
+      "points": [
+        {
+          "date": "2025-05-31",
+          "text": "India's chief of defence staff, General Anil Chauhan, told Reuters that India lost aircraft early in the fighting but gave no numbers. Pakistan says it downed six Indian planes, at least three of them Rafales, and says it lost none. India says it struck Pakistani air bases on 7, 8 and 10 May.",
+          "sourceUrl": "https://www.arabnews.pk/pakistan/india-lost-fighter-jets-in-recent-conflict-with-pakistan-indian-defense-chief-confirms-2602855"
+        },
+        {
+          "date": "2026-04-26",
+          "text": "A Court of Arbitration hearing on the Indus Waters Treaty took place at The Hague from 26 to 28 April 2026. Only Pakistan attended. India rejected the court's jurisdiction and did not take part.",
+          "sourceUrl": "https://www.aljazeera.com/news/2026/9/1/pakistan-wins-indus-waters-battle-at-the-hague-but-india-threat-remains"
+        },
+        {
+          "date": "2026-08-12",
+          "text": "The Council on Foreign Relations reports that elections in several constituencies of Pakistan-administered Kashmir were postponed, as reported on 12 August 2026, because violence closed roads and caused an internet blackout.",
+          "sourceUrl": "https://www.cfr.org/global-conflict-tracker/conflict/conflict-between-india-and-pakistan"
+        },
+        {
+          "date": "2026-08-31",
+          "text": "A five-member Court of Arbitration at The Hague ruled unanimously that India cannot unilaterally suspend the Indus Waters Treaty and that the treaty remains in force. Pakistan's foreign minister welcomed the ruling. India did not take part in the proceedings.",
+          "sourceUrl": "https://www.aljazeera.com/news/2026/9/1/pakistan-wins-indus-waters-battle-at-the-hague-but-india-threat-remains"
+        },
+        {
+          "date": "2026-09-01",
+          "text": "India's foreign ministry rejected the ruling. It said India never recognised the court, would not be bound by it, and that the treaty remains in abeyance.",
+          "sourceUrl": "https://newsonair.gov.in/new-delhi-rejects-court-of-arbitration-award-on-indus-water-treaty/"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Late 2026: the ceasefire holds, with a ship collision, a border shooting and tit-for-tat bans",
+      "occurredOn": "2026-09-15",
+      "occurredUntil": null,
+      "tags": [
+        "geopolitics",
+        "war"
+      ],
+      "points": [
+        {
+          "date": null,
+          "text": "The Council on Foreign Relations, in a tracker last updated on 6 November 2026, says the ceasefire agreed in May 2025 has held. Its entries for 2026 list a naval collision and a border shooting.",
+          "sourceUrl": "https://www.cfr.org/global-conflict-tracker/conflict/conflict-between-india-and-pakistan"
+        },
+        {
+          "date": "2026-09-15",
+          "text": "An Indian warship and a Pakistani patrol vessel collided in the Arabian Sea. Pakistan says the Indian ship made a dangerous move inside its exclusive economic zone. India says its ship was in international waters and the other vessel approached at high speed. Both governments summoned each other's diplomats.",
+          "sourceUrl": "https://www.aljazeera.com/news/2026/9/17/india-pakistan-navy-ship-collision-sparks-alarm-over-unintended-escalation"
+        },
+        {
+          "date": "2026-10-02",
+          "text": "Two people were killed on the Punjab border. Pakistan says they were unarmed civilians shot by India's Border Security Force. India says three people crossed in and kept moving toward the fence despite warnings. Both summoned each other's diplomats.",
+          "sourceUrl": "https://www.aljazeera.com/news/2026/10/3/pakistan-summons-indian-diplomat-over-border-killing-of-two-pakistanis"
+        },
+        {
+          "date": "2026-10-17",
+          "text": "Pakistan extended its ban on Indian aircraft, civil and military, in its airspace until 24 November 2026. The ban dates from 23 April 2025. India closed its airspace to Pakistani airlines on 30 April 2025 in response.",
+          "sourceUrl": "https://gulfnews.com/business/aviation/pakistan-extends-airspace-ban-on-indian-aircraft-until-november-24-1.500714891"
+        },
+        {
+          "date": "2026-11-20",
+          "text": "Pakistan's climate change minister, Musadik Malik, arrived in New Delhi on 20 November for the first SCO Civilisational Dialogue Forum. He is the first Pakistani federal minister to visit India since the May 2025 fighting. Pakistan cited its role as an SCO member. India said its Pakistan policy had not changed.",
+          "sourceUrl": "https://www.aljazeera.com/news/2026/11/20/pakistan-minister-visits-india-for-first-time-since-2025-war"
+        },
+        {
+          "date": "2026-11-30",
+          "text": "Pakistan's telecom regulator asked Netflix to suspend Indian films and other Indian content in Pakistan and to explain its decision within 72 hours. Indian media reported that India's government had asked Netflix not to air a Pakistani series. Netflix had made no public statement.",
+          "sourceUrl": "https://www.aljazeera.com/news/2026/11/30/pakistan-and-india-tussle-over-netflix-programming"
+        }
+      ],
+      "media": []
+    }
+  ],
+  "links": []
+}

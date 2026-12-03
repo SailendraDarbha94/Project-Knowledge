@@ -3,7 +3,8 @@ import { getTree } from '@/lib/api';
 
 export default async function HomePage() {
   const tree = await getTree();
-  const storylines = tree.branches.filter((branch) => branch.status === 'active');
+  // Merged threads hang off a storyline; everything else rises from the trunk.
+  const storylines = tree.branches.filter((branch) => branch.attachToNodeId === null);
 
   return (
     <>

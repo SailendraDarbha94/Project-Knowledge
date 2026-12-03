@@ -45,7 +45,7 @@ async function TagSheet({ params, searchParams }: Props) {
           </Link>
           <h1>#{result.tag.slug}</h1>
           <p>
-            {count} {count === 1 ? 'storyline' : 'storylines'} unfolding under this tag
+            {count} {count === 1 ? 'storyline' : 'storylines'} under this tag
           </p>
         </div>
         <nav className="sorts" aria-label="Sort storylines">
@@ -72,7 +72,7 @@ async function TagSheet({ params, searchParams }: Props) {
               <p className="eyebrow">{branch.title}</p>
               <h2>{branch.headNode.headline}</h2>
               <time dateTime={branch.headNode.occurredOn}>
-                <span className="live-dot" aria-hidden />
+                {branch.status === 'active' && <span className="live-dot" aria-hidden />}
                 {formatDay(branch.headNode.occurredOn)}
               </time>
               <dl className="stats">

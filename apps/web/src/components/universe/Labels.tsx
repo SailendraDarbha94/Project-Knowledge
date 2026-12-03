@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import Link from 'next/link';
 import {
   useCallback,
+  useRef,
   type CSSProperties,
   type ReactNode,
   type RefObject,
@@ -29,7 +30,26 @@ export type LabelRegistry = Map<string, { element: HTMLElement; position: Vector
 
 const projected = new Vector3();
 
-/** Runs inside the canvas: pins every registered label to its point on screen. */
+/** How often the size of a storyline's name is measured again, in frames. */
+const MEASURE_EVERY = 90;
+/** Room kept between two names, in pixels. */
+const NAME_GAP = 2;
+
+interface NameBox {
+  x: number;
+  y: number;
+  halfWidth: number;
+  halfHeight: number;
+}
+
+/**
+ * Runs inside the canvas: pins every registered label to its point on screen.
+ *
+ * The names of storylines are also kept off each other. Where two would
+ * overlap, the one placed later steps above or below the earlier one. This is
+ * done here, on screen, because only here are the real sizes and positions
+ * known, at any zoom and any window width.
+ */
 export function LabelProjector({
   registry,
   tree,
@@ -37,15 +57,51 @@ export function LabelProjector({
   registry: LabelRegistry;
   tree: RefObject<Group | null>;
 }) {
+  const sizes = useRef(new WeakMap<HTMLElement, { halfWidth: number; halfHeight: number }>());
+  const frame = useRef(0);
+  const names = useRef<NameBox[]>([]);
+
   useFrame(({ camera, size }) => {
-    for (const { element, position } of registry.values()) {
+    // Measure first, before any writes, so the browser lays the page out once.
+    const remeasure = frame.current++ % MEASURE_EVERY === 0;
+    for (const [id, { element }] of registry) {
+      if (!id.startsWith('branch:')) continue;
+      if (!remeasure && sizes.current.has(element)) continue;
+      const name = element.firstElementChild as HTMLElement | null;
+      if (name && name.offsetWidth > 0) {
+        sizes.current.set(element, {
+          halfWidth: name.offsetWidth / 2,
+          halfHeight: name.offsetHeight / 2,
+        });
+      }
+    }
+
+    names.current.length = 0;
+    for (const [id, { element, position }] of registry) {
       projected.copy(position);
       // The tree sways as a group, and its labels sway with it.
       if (tree.current) projected.applyMatrix4(tree.current.matrixWorld);
       projected.project(camera);
       const behindCamera = projected.z > 1;
       const x = (projected.x * 0.5 + 0.5) * size.width;
-      const y = (-projected.y * 0.5 + 0.5) * size.height;
+      let y = (-projected.y * 0.5 + 0.5) * size.height;
+
+      const box = id.startsWith('branch:') ? sizes.current.get(element) : undefined;
+      if (box && !behindCamera) {
+        // A step can land on another name, so look again a few times.
+        for (let pass = 0; pass < 4; pass++) {
+          const hit = names.current.find(
+            (other) =>
+              Math.abs(other.x - x) < other.halfWidth + box.halfWidth &&
+              Math.abs(other.y - y) < other.halfHeight + box.halfHeight,
+          );
+          if (!hit) break;
+          const clear = hit.halfHeight + box.halfHeight + NAME_GAP;
+          y = y <= hit.y ? hit.y - clear : hit.y + clear;
+        }
+        names.current.push({ x, y, ...box });
+      }
+
       element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
       element.style.visibility = behindCamera ? 'hidden' : 'visible';
     }

@@ -1,6 +1,7 @@
 import type { Media, Point } from '@yggdrasil/shared';
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   date,
   index,
@@ -19,11 +20,30 @@ import {
 const createdAt = () =>
   timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 
-export const branchStatus = pgEnum('branch_status', ['active', 'merged']);
+/**
+ * `active`: still developing, with a live newest node. `concluded`: over.
+ * `merged`: ended by flowing into another storyline, and drawn as a twig on it.
+ */
+export const branchStatus = pgEnum('branch_status', ['active', 'merged', 'concluded']);
 
+/**
+ * Where a node's content came from. `demo`: invented to exercise the product.
+ * `ai_draft`: researched and written by an AI agent, not yet checked by a person.
+ * `reviewed`: checked by people.
+ */
+export const nodeProvenance = pgEnum('node_provenance', ['demo', 'ai_draft', 'reviewed']);
+
+/**
+ * An account. Firebase Authentication holds the email address and password;
+ * this row holds what the product itself knows about a person.
+ */
 export const users = pgTable('users', {
   id: uuid().primaryKey(),
+  /** Null for accounts nobody signs in to: the demo authors, and later the AI drafter. */
+  firebaseUid: text('firebase_uid').unique(),
   handle: text().notNull().unique(),
+  /** Copied from the sign-in token on each request, so jobs without a token can read it. */
+  emailVerified: boolean('email_verified').notNull().default(false),
   trustPoints: integer('trust_points').notNull().default(100),
   createdAt: createdAt(),
 });
@@ -32,7 +52,7 @@ export const tags = pgTable('tags', {
   id: uuid().primaryKey(),
   slug: text().notNull().unique(),
   name: text().notNull(),
-  /** Denormalised: active branches carrying this tag. */
+  /** Denormalised: storylines (active or concluded) carrying this tag. */
   branchCount: integer('branch_count').notNull().default(0),
 });
 
@@ -84,6 +104,8 @@ export const nodes = pgTable(
     occurredUntil: date('occurred_until'),
     points: jsonb().$type<Point[]>().notNull().default([]),
     media: jsonb().$type<Media[]>().notNull().default([]),
+    /** Defaults to the cautious label: content nobody vouched for is not shown as reviewed. */
+    provenance: nodeProvenance().notNull().default('ai_draft'),
     upvotes: integer().notNull().default(0),
     questionCount: integer('question_count').notNull().default(0),
     createdAt: createdAt(),

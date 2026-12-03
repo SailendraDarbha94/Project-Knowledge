@@ -112,10 +112,12 @@ export function poseFor(
   const center = layout.bounds.getCenter(new Vector3());
   const size = layout.bounds.getSize(new Vector3());
   center.z = 0;
-  center.y -= 0.1;
+  // Looking a little above the middle sets the tree lower, clear of the header.
+  center.y += 0.15;
+  // The padding leaves room for the names beyond the tips and the header above.
   return {
     target: center,
-    position: orbit(center, fit(size.x + 2.6, size.y + 1.7, aspect), 0, 0.05),
+    position: orbit(center, fit(size.x + 3.6, size.y + 2.3, aspect), 0, 0.05),
     shiftPx: 0,
   };
 }

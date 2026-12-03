@@ -7,7 +7,17 @@ import { AppModule } from './app.module.js';
 import { configureApp } from './app.setup.js';
 import { loadEnv } from './config.js';
 
+/** Reads `apps/api/.env` when there is one; real deployments set variables directly. */
+function loadEnvFile(): void {
+  try {
+    process.loadEnvFile();
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
+}
+
 async function bootstrap() {
+  loadEnvFile();
   const env = loadEnv();
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,

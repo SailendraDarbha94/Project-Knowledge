@@ -1,11 +1,12 @@
 /**
- * Demo graph for development.
+ * Demo graph: the fixture the tests run against (`CONTENT_SET=demo`).
  *
  * ILLUSTRATIVE ONLY. The 2026 entries are placeholder storylines written to
  * exercise the product (merges, splits, cross-links); they are not verified
  * reporting and must never be loaded into a production database.
  */
 import type { Media } from '@yggdrasil/shared';
+import type { Graph } from './seed.js';
 
 export interface SeedQuestion {
   by: string;
@@ -544,3 +545,18 @@ export const seedInfluences: SeedInfluence[] = [
       'Decades of mRNA and delivery research are why vaccines could be designed within days of the genome’s release.',
   },
 ];
+
+/** The fixture in the shape the loader takes. */
+export const demoGraph: Graph = {
+  provenance: 'demo',
+  users: seedUsers,
+  tags: seedTags,
+  branches: seedBranches.map((branch) => ({
+    ...branch,
+    nodes: branch.nodes.map((node) => ({
+      ...node,
+      points: node.points.map(([date, text]) => ({ date, text, sourceUrl: null })),
+    })),
+  })),
+  influences: seedInfluences,
+};

@@ -10,9 +10,11 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
-    "test": "turbo run test"
+    "test": "turbo run test",
+    "emulators": "firebase emulators:start --only auth --project demo-yggdrasil"
   },
   "devDependencies": {
+    "firebase-tools": "^15.38.0",
     "turbo": "^2.11.13",
     "typescript": "^6.0.3"
   }

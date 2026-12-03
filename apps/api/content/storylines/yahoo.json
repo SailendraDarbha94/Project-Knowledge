@@ -1,0 +1,303 @@
+{
+  "slug": "yahoo",
+  "title": "Yahoo",
+  "color": "#ff7eb6",
+  "status": "active",
+  "draftedOn": "2026-12-03",
+  "nodes": [
+    {
+      "headline": "Two students start a web directory, and Yahoo goes public in 1996 and reaches a $125 billion value by early 2000",
+      "occurredOn": "1994-01-01",
+      "occurredUntil": "2001-09-26",
+      "tags": [
+        "technology",
+        "business",
+        "history"
+      ],
+      "points": [
+        {
+          "date": null,
+          "text": "In January 1994, Jerry Yang and David Filo made a hand-edited directory of web sites. It was renamed Yahoo in March 1994, and the company was incorporated on 2 March 1995.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Yahoo"
+        },
+        {
+          "date": "1996-04-12",
+          "text": "Yahoo shares began trading on Nasdaq at an offer price of $13. They opened at $24.50 and closed the first day at $33, which valued the company at about $848 million.",
+          "sourceUrl": "https://finance.yahoo.com/news/day-market-history-yahoo-ipo-160806008.html"
+        },
+        {
+          "date": null,
+          "text": "During the dot-com boom, Yahoo reached a market value of about $125 billion in early 2000, according to the Associated Press. Other sources give figures between about $120 billion and $130 billion.",
+          "sourceUrl": "https://wtop.com/national/2026/03/yahoo-turns-to-ai-powered-answer-engine-scout-to-lead-it-back-it-its-roots-in-online-search/"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Yahoo declines to buy Google, then uses it for search from 2000, and later fails to buy it",
+      "occurredOn": "1998-01-01",
+      "occurredUntil": "2002-12-31",
+      "tags": [
+        "technology",
+        "business"
+      ],
+      "points": [
+        {
+          "date": null,
+          "text": "In 1998, Yahoo reportedly turned down a chance to buy Google for $1 million, as the Associated Press reports. Accounts of the terms of that offer differ between sources.",
+          "sourceUrl": "https://wtop.com/national/2026/03/yahoo-turns-to-ai-powered-answer-engine-scout-to-lead-it-back-it-its-roots-in-online-search/"
+        },
+        {
+          "date": "2000-06-26",
+          "text": "Google announced that Yahoo had chosen it as the default provider of search results on Yahoo's sites. Google replaced Inktomi as the supplier of Yahoo's secondary results.",
+          "sourceUrl": "https://www.seroundtable.com/archives/002171.html"
+        },
+        {
+          "date": null,
+          "text": "By 2002, Yahoo had offered $3 billion for Google. The Associated Press reports that Google's founders wanted $5 billion, and the deal fell through.",
+          "sourceUrl": "https://wtop.com/national/2026/03/yahoo-turns-to-ai-powered-answer-engine-scout-to-lead-it-back-it-its-roots-in-online-search/"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Yahoo buys a 40% stake in Alibaba in 2005, sells half back in 2012 and part more in the 2014 listing",
+      "occurredOn": "2005-01-01",
+      "occurredUntil": "2014-09-30",
+      "tags": [
+        "business",
+        "global-economy"
+      ],
+      "points": [
+        {
+          "date": "2005-08-10",
+          "text": "Yahoo announced it would invest $1 billion in cash in the Chinese company Alibaba. This gave Yahoo about a 40% economic interest and 35% of the voting rights. Yahoo also contributed its Yahoo China business to Alibaba.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0001011006/000110465905039946/a05-14946_1ex99d1.htm"
+        },
+        {
+          "date": null,
+          "text": "In 2012, Yahoo agreed to sell half of its Alibaba stake back to Alibaba, in a deal Fortune values at $7.1 billion. Alibaba also agreed to pay $550 million in royalties up front.",
+          "sourceUrl": "https://fortune.com/2014/05/01/ipo-time-for-alibaba/"
+        },
+        {
+          "date": null,
+          "text": "When Alibaba listed in New York in September 2014, a Yahoo subsidiary sold 140 million Alibaba shares at $68 each. Yahoo kept about 15% of Alibaba, says Yahoo's filing to the US Securities and Exchange Commission.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0001011006/000119312514403314/d777599d10q.htm"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Microsoft bids $44.6 billion for Yahoo in 2008, withdraws, and signs a search deal in 2009",
+      "occurredOn": "2008-02-01",
+      "occurredUntil": "2009-07-29",
+      "tags": [
+        "business",
+        "technology"
+      ],
+      "points": [
+        {
+          "date": "2008-02-01",
+          "text": "Microsoft proposed to buy all of Yahoo for $31 a share, worth about $44.6 billion in cash and stock. This was a 62% premium to Yahoo's closing price of $19.18 on 31 January 2008.",
+          "sourceUrl": "https://news.microsoft.com/2008/02/01/microsoft-proposes-acquisition-of-yahoo-for-31-per-share/"
+        },
+        {
+          "date": "2008-05-03",
+          "text": "Microsoft withdrew its offer. Its final price was $33 a share. Chief executive Steve Ballmer said Yahoo wanted at least $4 more a share, and objected to a reported plan to outsource some Yahoo search advertising to Google.",
+          "sourceUrl": "https://news.microsoft.com/2008/05/03/microsoft-withdraws-proposal-to-acquire-yahoo/"
+        },
+        {
+          "date": "2009-07-29",
+          "text": "Microsoft and Yahoo announced a 10-year search deal. Microsoft's Bing became the search engine for Yahoo sites, and Yahoo became the sales force for premium search advertisers of both companies.",
+          "sourceUrl": "https://news.microsoft.com/2009/07/29/microsoft-yahoo-change-search-landscape/"
+        },
+        {
+          "date": "2009-07-29",
+          "text": "Under the deal, Microsoft would pay Yahoo 88% of the search revenue from Yahoo's own sites for the first five years. Yahoo estimated a benefit of about $500 million a year in operating income at full implementation.",
+          "sourceUrl": "https://news.microsoft.com/2009/07/29/microsoft-yahoo-change-search-landscape/"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "title": "Microsoft's 2008 proposal to acquire Yahoo, from Microsoft's news site",
+          "url": "https://news.microsoft.com/2008/02/01/microsoft-proposes-acquisition-of-yahoo-for-31-per-share/"
+        }
+      ]
+    },
+    {
+      "headline": "Marissa Mayer becomes chief executive in 2012 and Yahoo buys Tumblr for $1.1 billion in 2013",
+      "occurredOn": "2012-07-16",
+      "occurredUntil": "2017-06-13",
+      "tags": [
+        "business",
+        "technology"
+      ],
+      "points": [
+        {
+          "date": "2012-07-16",
+          "text": "Yahoo announced that it had appointed Marissa Mayer, a Google executive, as its president and chief executive, effective 17 July 2012.",
+          "sourceUrl": "https://businesswire.com/news/home/20120716006348/en/Yahoo!-Appoints-Marissa-Mayer-Chief-Executive-Officer"
+        },
+        {
+          "date": "2013-05-20",
+          "text": "Yahoo announced it would buy the blogging platform Tumblr for about $1.1 billion, mostly in cash.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0001011006/000119312513227769/d541686dex991.htm"
+        },
+        {
+          "date": null,
+          "text": "In the autumn of 2013, Yahoo renegotiated its Alibaba arrangement under Mayer, which let it keep more of its stake. Under the new terms, Yahoo had to sell 208 million shares, about 40% of its holding, when Alibaba listed.",
+          "sourceUrl": "https://fortune.com/2014/05/01/ipo-time-for-alibaba/"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Data breaches come to light in 2016 and Verizon buys Yahoo's operating business in 2017",
+      "occurredOn": "2016-07-25",
+      "occurredUntil": "2017-10-03",
+      "tags": [
+        "technology",
+        "business"
+      ],
+      "points": [
+        {
+          "date": "2016-07-25",
+          "text": "Verizon agreed to buy Yahoo's core business for $4.83 billion. The deal left out Yahoo's stakes in Alibaba and Yahoo Japan.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Yahoo"
+        },
+        {
+          "date": "2016-09-22",
+          "text": "Yahoo said that data from at least 500 million accounts had been stolen in late 2014. It said the theft was by a state-sponsored actor.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Yahoo_data_breaches"
+        },
+        {
+          "date": "2016-12-14",
+          "text": "Yahoo disclosed a separate breach from August 2013 that affected more than 1 billion accounts.",
+          "sourceUrl": "https://fortune.com/2016/12/14/yahoo-discloses-breach-of-another-1-billion-accounts/"
+        },
+        {
+          "date": "2017-02-21",
+          "text": "Verizon and Yahoo cut the price by $350 million and agreed to share some of the costs of the security failures. Yahoo kept sole responsibility for shareholder lawsuits and the US Securities and Exchange Commission investigation.",
+          "sourceUrl": "https://www.cbsnews.com/news/verizon-yahoo-merger-price-data-breaches"
+        },
+        {
+          "date": "2017-06-13",
+          "text": "Verizon completed the purchase of Yahoo's core business for about $4.48 billion. It combined Yahoo with AOL in a new unit called Oath.",
+          "sourceUrl": "https://fortune.com/2017/06/13/verizon-closes-yahoo-acquisition/"
+        },
+        {
+          "date": "2017-10-03",
+          "text": "Yahoo said every one of its accounts, about 3 billion, had been affected by the August 2013 theft. The company said the data did not include clear-text passwords, payment card data or bank account information.",
+          "sourceUrl": "https://www.cnbc.com/2017/10/03/yahoo-every-single-account-3-billion-people-affected-in-2013-attack.html"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Apollo Global Management buys Yahoo from Verizon for $5 billion in 2021",
+      "occurredOn": "2021-05-03",
+      "occurredUntil": "2024-04-30",
+      "tags": [
+        "business"
+      ],
+      "points": [
+        {
+          "date": "2021-05-03",
+          "text": "Verizon announced it would sell its media group, which included Yahoo and AOL, to the private equity firm Apollo Global Management for $5 billion.",
+          "sourceUrl": "https://www.cnbc.com/2021/05/03/verizon-sells-yahoo-and-aol-businesses-to-apollo-for-5-billion.html"
+        },
+        {
+          "date": "2021-09-01",
+          "text": "Apollo completed the purchase. The price was $4.25 billion in cash plus $750 million in preferred interests, and the business was renamed Yahoo. Verizon kept a 10% stake.",
+          "sourceUrl": "https://techcrunch.com/2021/09/01/apollo-completes-its-5b-acquisition-of-verizon-media-now-known-as-yahoo"
+        },
+        {
+          "date": "2021-09-01",
+          "text": "Verizon's annual report for 2021 confirms it completed the sale of Verizon Media on this date to an affiliate of Apollo.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/732712/000073271222000008/vz-20211231.htm"
+        },
+        {
+          "date": null,
+          "text": "Nieman Lab reports that Yahoo bought the news discovery app Artifact in 2024 and put its own logo on it. It adds that Yahoo has since sold Engadget and TechCrunch and describes itself as a curator of news rather than a producer.",
+          "sourceUrl": "https://www.niemanlab.org/2026/03/four-things-about-yahoo-news-that-may-surprise-you/"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Yahoo sells TechCrunch in 2025, then rebuilds its search around an AI answer engine called Scout in 2026",
+      "occurredOn": "2025-03-21",
+      "occurredUntil": null,
+      "tags": [
+        "technology",
+        "business",
+        "ai"
+      ],
+      "points": [
+        {
+          "date": "2025-03-21",
+          "text": "Yahoo announced that it had agreed to sell the technology news site TechCrunch to Regent, a media investment firm. Yahoo kept a small interest in the site, and the financial terms were not disclosed.",
+          "sourceUrl": "https://techcrunch.com/2025/03/21/techcrunch-has-personal-news/"
+        },
+        {
+          "date": "2026-01-27",
+          "text": "Yahoo launched Yahoo Scout in beta in the US. It is an AI answer engine that uses Anthropic's Claude as its main model and Microsoft Bing for web-sourced answers.",
+          "sourceUrl": "https://www.yahooinc.com/press/introducing-yahoo-scout-a-new-ai-answer-engine"
+        },
+        {
+          "date": "2026-03-27",
+          "text": "The Associated Press reported that Yahoo had an audience of about 700 million worldwide and was still owned by Apollo. Chief executive Jim Lanzone said that if Scout succeeds, it could lead to Yahoo returning to the stock market.",
+          "sourceUrl": "https://wtop.com/national/2026/03/yahoo-turns-to-ai-powered-answer-engine-scout-to-lead-it-back-it-its-roots-in-online-search/"
+        },
+        {
+          "date": "2026-11-10",
+          "text": "Yahoo said Scout had delivered more than 3 billion answers since launch and was out of beta. It now underpins a rebuilt Yahoo Search, which Yahoo describes as the third-largest search engine in the US.",
+          "sourceUrl": "https://www.yahooinc.com/press/after-delivering-more-than-3-billion-answers-yahoo-scout-exits-beta-to-underpin-all-of-yahoo-search"
+        },
+        {
+          "date": "2026-12-01",
+          "text": "The latest announcements on Yahoo's newsroom at the time of drafting were new Yahoo Fantasy Playoff Leagues (1 December) and Yahoo Sports Network becoming the US home of the EuroLeague basketball competition (30 November).",
+          "sourceUrl": "https://www.yahooinc.com/press"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "title": "Yahoo newsroom: press releases",
+          "url": "https://www.yahooinc.com/press"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "direction": "to",
+      "otherSlug": "google",
+      "thisNode": 2,
+      "otherEvent": "Google becomes Yahoo's default search provider, 26 June 2000",
+      "note": "Yahoo's choice of Google as its search provider in 2000 brought Google's results to a very large audience."
+    },
+    {
+      "direction": "from",
+      "otherSlug": "microsoft",
+      "thisNode": 4,
+      "otherEvent": "Microsoft proposes to acquire Yahoo, 1 February 2008",
+      "note": "Microsoft's unsolicited bid and its later search deal changed how Yahoo ran its search business."
+    },
+    {
+      "direction": "from",
+      "otherSlug": "google",
+      "thisNode": 4,
+      "otherEvent": "Google's search advertising growth by 2008",
+      "note": "Microsoft cited a possible Yahoo search advertising arrangement with Google when it withdrew its bid in May 2008."
+    },
+    {
+      "direction": "from",
+      "otherSlug": "ai-race",
+      "thisNode": 8,
+      "otherEvent": "Rise of AI chatbots and answer engines, 2022 to 2025",
+      "note": "Yahoo built Scout on AI models from another company to compete in search."
+    }
+  ]
+}

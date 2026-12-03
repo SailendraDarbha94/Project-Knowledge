@@ -1,3 +1,4 @@
+import type { BranchStatus } from '@yggdrasil/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -6,6 +7,12 @@ import { getBranch } from '@/lib/api';
 import { formatCount, formatDay } from '@/lib/format';
 
 type Props = PageProps<'/b/[slug]'>;
+
+const STATUS_LABELS: Record<BranchStatus, string> = {
+  active: 'Storyline',
+  concluded: 'Concluded storyline',
+  merged: 'Merged thread',
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -36,7 +43,7 @@ async function BranchPanel({ params }: Pick<Props, 'params'>) {
       </Link>
       <div>
         <p className="eyebrow">
-          {branch.status === 'merged' ? 'Merged thread' : 'Storyline'}
+          {STATUS_LABELS[branch.status]}
         </p>
         <h1>{branch.title}</h1>
       </div>
@@ -67,7 +74,7 @@ async function BranchPanel({ params }: Pick<Props, 'params'>) {
         {branch.nodes.map((node) => (
           <li key={node.id}>
             <time dateTime={node.occurredOn}>
-              {node.id === branch.headNodeId ? 'Now · ' : ''}
+              {branch.status === 'active' && node.id === branch.headNodeId ? 'Now · ' : ''}
               {formatDay(node.occurredOn)}
             </time>
             <Link href={`/n/${node.id}`}>{node.headline}</Link>

@@ -1,0 +1,348 @@
+{
+  "slug": "russia-ukraine-war",
+  "title": "Russia–Ukraine war",
+  "color": "#4cc9ff",
+  "status": "active",
+  "draftedOn": "2026-12-03",
+  "nodes": [
+    {
+      "headline": "Russia annexes Crimea, and the Minsk II ceasefire deal is signed after fighting in the Donbas",
+      "occurredOn": "2014-03-16",
+      "occurredUntil": "2015-02-15",
+      "tags": [
+        "geopolitics",
+        "war",
+        "history"
+      ],
+      "points": [
+        {
+          "date": "2014-03-16",
+          "text": "Crimea held a referendum on joining Russia. Crimean authorities said close to 97 percent voted yes. Ukraine and many other states said the vote was not authorised and was invalid.",
+          "sourceUrl": "https://news.un.org/en/story/2014/03/464812"
+        },
+        {
+          "date": "2014-03-27",
+          "text": "The UN General Assembly adopted a non-binding resolution saying the referendum had no validity. The vote was 100 in favour, 11 against and 58 abstentions. Russia had earlier voted against a similar draft in the Security Council.",
+          "sourceUrl": "https://news.un.org/en/story/2014/03/464812"
+        },
+        {
+          "date": "2015-02-12",
+          "text": "The Minsk II package was signed after fighting in parts of Donetsk and Luhansk between Ukrainian forces and Russia-backed separatists. Signers were representatives of Ukraine, Russia, the OSCE and the separatist-held areas.",
+          "sourceUrl": "https://www.peaceagreements.org/view/1364/"
+        },
+        {
+          "date": "2015-02-15",
+          "text": "The Minsk II ceasefire took effect at midnight. The package also set out weapons withdrawals, OSCE monitoring, prisoner exchanges and later local elections. Ukraine was to regain control of its border after those elections, ending once a political settlement was reached.",
+          "sourceUrl": "https://www.peaceagreements.org/view/1364/"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.peaceagreements.org/view/1364/",
+          "title": "Package of Measures for the Implementation of the Minsk Agreements (Minsk II)"
+        }
+      ]
+    },
+    {
+      "headline": "Russia launches a full-scale invasion of Ukraine",
+      "occurredOn": "2022-02-24",
+      "occurredUntil": "2022-04-03",
+      "tags": [
+        "war",
+        "geopolitics"
+      ],
+      "points": [
+        {
+          "date": "2022-02-24",
+          "text": "Russian President Vladimir Putin announced what he called a \"special military operation\" in Ukraine in an early-morning televised address. Al Jazeera described the attack that followed as the biggest by one state against another in Europe since World War II.",
+          "sourceUrl": "https://www.aljazeera.com/news/2022/2/24/putins-speech-declaring-war-on-ukraine-translated-excerpts"
+        },
+        {
+          "date": "2022-03-02",
+          "text": "The UN General Assembly voted 141 to 5, with 35 abstentions, to demand that Russia withdraw its forces from Ukraine. Belarus, North Korea, Eritrea, Russia and Syria voted against.",
+          "sourceUrl": "https://news.un.org/en/story/2022/03/1113152"
+        },
+        {
+          "date": "2022-04-21",
+          "text": "After Russian troops left areas north of Kyiv, Ukrainian officials reported dead civilians in Bucha, which Russian forces had held from 4 to 31 March. Human Rights Watch documented apparent summary executions there. Russia's defence ministry denied killing civilians and called the evidence staged.",
+          "sourceUrl": "https://www.hrw.org/news/2022/04/21/ukraine-russian-forces-trail-death-bucha"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://news.un.org/en/story/2022/03/1113152",
+          "title": "UN News: General Assembly vote on the invasion of Ukraine, 2 March 2022"
+        }
+      ]
+    },
+    {
+      "headline": "The West freezes Russian reserves and builds a sanctions and financing system around the war",
+      "occurredOn": "2022-02-28",
+      "occurredUntil": null,
+      "tags": [
+        "geopolitics",
+        "global-economy",
+        "trade"
+      ],
+      "points": [
+        {
+          "date": "2022-02-28",
+          "text": "The United States and its allies blocked Russia's central bank from using its reserves held abroad, with the measures in force on 28 February 2022, four days after the invasion began. Reserves were about $630 billion before the war. Estimates of how much was frozen vary.",
+          "sourceUrl": "https://www.goodmorningamerica.com/news/story/us-allies-bar-russian-central-bank-accessing-reserves-83155896"
+        },
+        {
+          "date": "2024-10-23",
+          "text": "In October 2024 the G7 finalised a $50 billion loan to Ukraine, to be repaid from the interest that the frozen Russian assets earn each year. On 23 October US President Joe Biden said the United States would provide $20 billion.",
+          "sourceUrl": "https://www.aljazeera.com/news/2024/10/23/biden-announces-50bn-g7-loan-to-ukraine-backed-by-frozen-russian-assets"
+        },
+        {
+          "date": "2025-12-19",
+          "text": "EU leaders agreed a 90 billion euro loan to Ukraine for 2026 and 2027, backed by the EU budget. A plan to use about 200 billion euros of frozen Russian assets was dropped after Belgium asked for guarantees. Hungary, Slovakia and Czechia were exempted from the commitment.",
+          "sourceUrl": "https://www.france24.com/en/europe/20251219-eu-agrees-to-%E2%82%AC90-billion-loan-for-ukraine-without-frozen-russian-assets"
+        },
+        {
+          "date": "2026-07-23",
+          "text": "The EU adopted its 21st sanctions package. It adds 218 listings, widens bans on Russian banks and crypto services, and adds 41 shadow-fleet vessels. It also pauses automatic changes to the oil price cap until July 2027.",
+          "sourceUrl": "https://finance.ec.europa.eu/news/eu-adopts-21st-package-sanctions-against-russia-2026-07-23_en"
+        },
+        {
+          "date": "2026-11-18",
+          "text": "The European Commission proposed another 45 billion euros for Ukraine in 2027: 25 billion for defence and 20 billion for budget support. It needs approval from member states and Parliament. On 9 November Valdis Dombrovskis said frozen Russian assets stay immobilised until reparations are paid.",
+          "sourceUrl": "https://en.h.ua/2026/12/02/russia-rejects-reparations-eu-frozen-assets-ukraine"
+        },
+        {
+          "date": "2026-11-23",
+          "text": "The Commission proposed a 22nd sanctions package. It would remove 60 Russian banks from the SWIFT messaging system and list more than 70 tankers. It needs approval by the Council of the EU. Russia's foreign ministry said on 2 December that Moscow will pay no reparations.",
+          "sourceUrl": "https://www.upi.com/Top_News/World-News/2026/11/24/belgium-EU-Russia-sanctions/6711795493121/"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://finance.ec.europa.eu/news/eu-adopts-21st-package-sanctions-against-russia-2026-07-23_en",
+          "title": "European Commission: EU adopts 21st package of sanctions against Russia"
+        }
+      ]
+    },
+    {
+      "headline": "The war disrupts Ukrainian grain exports and Russian gas supplies to Europe",
+      "occurredOn": "2022-07-01",
+      "occurredUntil": null,
+      "tags": [
+        "energy",
+        "global-economy",
+        "trade",
+        "war"
+      ],
+      "points": [
+        {
+          "date": null,
+          "text": "In July 2022 Russia and Ukraine signed separate but matching Black Sea Grain Initiative agreements in Istanbul, with Turkey and the UN. It set up a shipping corridor from Odesa, Yuzhny and Chornomorsk. Al Jazeera reported that the invasion had cut Ukraine's exports to one-sixth of their prewar level.",
+          "sourceUrl": "https://www.aljazeera.com/news/2023/7/17/russia-ukraine-black-sea-grain-deal-all-you-need-to-know"
+        },
+        {
+          "date": "2022-09-26",
+          "text": "Underwater blasts ruptured three of the four Nord Stream 1 and 2 gas pipelines in the Baltic Sea. Russia, Ukraine and the US have denied involvement. German prosecutors accuse a former Ukrainian officer of leading the sabotage; he denies it, and his trial opened in Hamburg on 14 October 2026.",
+          "sourceUrl": "https://www.aljazeera.com/news/2026/10/14/ukrainian-ex-officer-goes-on-trial-in-germany-over-nord-stream-blasts"
+        },
+        {
+          "date": "2023-07-17",
+          "text": "Russia announced it was ending the grain deal. It said conditions for extending it had not been met, citing sanctions on its agricultural bank and limits on farm machinery and parts. Under the deal about 32.9 million tonnes of food had left Ukraine.",
+          "sourceUrl": "https://www.aljazeera.com/news/2023/7/17/russia-ukraine-black-sea-grain-deal-all-you-need-to-know"
+        },
+        {
+          "date": "2023-07-17",
+          "text": "China received the most Ukrainian grain under the deal, about 7.96 million tonnes, according to Al Jazeera. The UN said nearly 44 percent went to high-income countries. Russia argued that the grain was not reaching the poorest countries.",
+          "sourceUrl": "https://www.aljazeera.com/news/2023/7/17/as-russia-exits-grain-deal-which-countries-will-be-affected"
+        },
+        {
+          "date": "2025-01-01",
+          "text": "Russian gas transit across Ukraine stopped when the five-year Gazprom-Naftohaz contract expired. Ukraine refused to renew it; Gazprom blamed that refusal. Zelensky said ending transit would cost Moscow one of its most profitable markets.",
+          "sourceUrl": "https://www.aljazeera.com/news/2025/1/1/russian-gas-supply-to-europe-via-ukraine-halted-after-transit-deal-expires"
+        },
+        {
+          "date": "2026-02-03",
+          "text": "An EU regulation making the phase-out of Russian gas legally binding took effect. Russian gas fell from 45 percent of EU gas imports in 2021 to 12 percent in 2025. Russian LNG is to end by the end of 2026 and pipeline gas by 30 November 2027.",
+          "sourceUrl": "https://energy.ec.europa.eu/strategy/repowereu-phase-out-russian-energy-imports/repowereu-4-years_en"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://energy.ec.europa.eu/strategy/repowereu-phase-out-russian-energy-imports/repowereu-4-years_en",
+          "title": "European Commission: REPowerEU, four years on"
+        }
+      ]
+    },
+    {
+      "headline": "Ukraine retakes territory in Kharkiv and Kherson as Russia proclaims annexation of four regions",
+      "occurredOn": "2022-09-06",
+      "occurredUntil": "2022-11-11",
+      "tags": [
+        "war",
+        "geopolitics"
+      ],
+      "points": [
+        {
+          "date": "2022-09-11",
+          "text": "Ukrainian forces retook Izium, Kupiansk and Balakliia in the Kharkiv region. Ukraine's commander-in-chief said over 3,000 square kilometres had been retaken in September. The Kremlin said its operation would continue until its goals were met.",
+          "sourceUrl": "https://www.nbclosangeles.com/news/business/money-report/ukraine-has-recaptured-dozens-of-towns-and-villages-in-northeast-russians-withdrawing-after-counterattacks/2982662"
+        },
+        {
+          "date": null,
+          "text": "In September 2022 Russia proclaimed the annexation of Donetsk, Luhansk, Kherson and Zaporizhzhia after votes held in those areas. Kyiv and Western governments called the votes fake. Russia's UN ambassador said the referendums were valid.",
+          "sourceUrl": "https://www.pbs.org/newshour/world/united-nations-demands-russia-reverse-illegal-annexations-of-ukraine-regions"
+        },
+        {
+          "date": "2022-10-12",
+          "text": "The UN General Assembly voted 143 to 5, with 35 abstentions, to condemn the annexation as illegal and demand that Russia reverse it. China, India, Pakistan and South Africa were among the abstainers.",
+          "sourceUrl": "https://www.pbs.org/newshour/world/united-nations-demands-russia-reverse-illegal-annexations-of-ukraine-regions"
+        },
+        {
+          "date": "2022-11-11",
+          "text": "Ukrainian forces entered Kherson city after Russia said it had pulled its troops across the Dnipro river. The Kremlin said the move did not change the region's annexed status in its view. Zelensky called the moment historic.",
+          "sourceUrl": "https://www.aljazeera.com/news/2022/11/12/russia-ukraine-war-list-of-key-events-day-262"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "A war of attrition: Bakhmut, a stalled counteroffensive, Avdiivka, Kursk and Huliaipole",
+      "occurredOn": "2023-05-20",
+      "occurredUntil": null,
+      "tags": [
+        "war"
+      ],
+      "points": [
+        {
+          "date": "2023-05-20",
+          "text": "Wagner chief Yevgeny Prigozhin and Russia's defence ministry said Russia had taken Bakhmut. Zelensky said he did not think so. Putin congratulated the forces on completing the operation.",
+          "sourceUrl": "https://www.nbcnews.com/news/world/russia-captures-bakhmut-putin-ukraine-counteroffensive-rcna72615"
+        },
+        {
+          "date": "2023-06-04",
+          "text": "Ukraine's counteroffensive began. Sources give start dates between 4 and 8 June. It retook about 370 square kilometres and did not reach Tokmak or the Sea of Azov. By early December several outlets described it as stalled.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/2023_Ukrainian_counteroffensive"
+        },
+        {
+          "date": "2024-02-17",
+          "text": "Ukraine's commander-in-chief, Oleksandr Syrskyi, said troops were leaving Avdiivka to avoid encirclement and preserve lives. Russia had been trying to take the town since October 2023.",
+          "sourceUrl": "https://www.pbs.org/newshour/world/ukraine-to-withdraw-from-avdiivka-where-outnumbered-defenders-held-out-for-4-months"
+        },
+        {
+          "date": "2024-08-06",
+          "text": "Ukrainian forces crossed into Russia's Kursk region. Syrskyi claimed about 1,000 square kilometres by 12 August. North Korean troops joined Russian forces there from November 2024. Russian troops entered Sudzha on 12 March 2025, and Russia said on 13 March it had retaken the town.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/2024_Kursk_offensive"
+        },
+        {
+          "date": "2025-12-27",
+          "text": "Russia said it had fully captured Huliaipole, after an offensive that began on 11 September 2025. Ukraine's General Staff called the claim false at the time. By mid-January 2026 the monitoring group DeepState said most of the city was under Russian control.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Huliaipole_offensive"
+        },
+        {
+          "date": "2026-01-12",
+          "text": "The UN human rights office said at least 2,514 civilians were killed in Ukraine in 2025, the most in any year since 2022 and 31 percent more than in 2024. It said the true toll is likely higher. An AFP analysis of ISW data found Russia's 2025 gains were its largest since 2022.",
+          "sourceUrl": "https://www.rnz.co.nz/news/world/583871/ukraine-civilian-deaths-in-2025-highest-since-2022-un-says"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "US-led peace diplomacy moves from Kremlin visits to three-way talks",
+      "occurredOn": "2025-12-02",
+      "occurredUntil": "2026-09-06",
+      "tags": [
+        "geopolitics",
+        "war"
+      ],
+      "points": [
+        {
+          "date": "2025-12-02",
+          "text": "US envoys Steve Witkoff and Jared Kushner met Putin in Moscow for about five hours on a US-drafted Ukraine plan. Reports at the time said there was no deal after the meeting.",
+          "sourceUrl": "https://www.foxnews.com/world/no-ukraine-peace-deal-after-lengthy-five-hour-putin-witkoff-kushner-meeting"
+        },
+        {
+          "date": "2026-01-23",
+          "text": "The US, Ukraine and Russia held their first three-way talks of the war in Abu Dhabi, on 23 and 24 January. US officials called them productive and the Kremlin and Zelensky called them constructive. No agreement was reached and territory stayed unresolved.",
+          "sourceUrl": "https://www.aljazeera.com/news/2026/1/24/us-brokered-talks-on-ukraine-close-with-no-breakthrough"
+        },
+        {
+          "date": "2026-02-04",
+          "text": "A second three-way round was held in Abu Dhabi on 4 and 5 February. It ended with a prisoner swap of 157 prisoners of war from each side, announced by US envoy Witkoff, but no breakthrough on territory.",
+          "sourceUrl": "https://www.irishtimes.com/world/europe/2026/02/05/ukraine-russia-talks-in-abu-dhabi-conclude-with-prisoner-exchange"
+        },
+        {
+          "date": "2026-02-17",
+          "text": "A third round was held in Geneva on 17 and 18 February and ended without an agreement. It was the last three-way round for nearly nine months. JAMnews says the conflict involving the US, Israel and Iran partly drew Washington's attention away from Ukraine.",
+          "sourceUrl": "https://jam-news.net/ukraine-russia-talks-resume-in-abu-dhabi-after-nine-month-pause-with-us-mediation/"
+        },
+        {
+          "date": "2026-09-05",
+          "text": "Witkoff and Kushner met Putin at the Kremlin for over three hours. Al Jazeera reported that Moscow still demands Ukraine stay out of NATO and give up four regions. The envoys then visited Kyiv for the first time.",
+          "sourceUrl": "https://www.aljazeera.com/news/2026/9/6/putin-meets-us-envoys-whats-behind-latest-diplomacy-on-russia-ukraine-war"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Where things stand: talks resume while fighting and civilian casualties continue",
+      "occurredOn": "2026-08-13",
+      "occurredUntil": null,
+      "tags": [
+        "war",
+        "geopolitics"
+      ],
+      "points": [
+        {
+          "date": "2026-08-13",
+          "text": "The UN monitoring mission reported at least 437 civilians killed and 2,610 injured in Ukraine in July 2026, the most casualties in a month since March 2022. It counts at least 16,874 civilians killed since February 2022. Russian authorities reported 79 killed in Russia, which the UN could not verify.",
+          "sourceUrl": "https://news.un.org/en/story/2026/08/1168134"
+        },
+        {
+          "date": "2026-10-11",
+          "text": "US President Donald Trump said on 11 October that Russia and Ukraine had agreed to stop striking each other's energy sites. Neither side clearly confirmed it. Zelensky said Kyiv awaited details and would comply if Russia did; the Kremlin said on 12 October it had nothing to say yet.",
+          "sourceUrl": "https://www.outlookindia.com/international/russia-ukraine-peace-talks-2026-abu-dhabi-donbas-nato-security-guarantees"
+        },
+        {
+          "date": "2026-11-10",
+          "text": "Three-way talks resumed in Abu Dhabi on 10 and 11 November. RFE/RL reported an agreement in principle on a large prisoner exchange, which Zelensky said could cover up to 1,500 people per side. Russia's negotiator Medinsky ruled out territorial exchanges, and Russia rejected Ukraine's energy ceasefire proposal.",
+          "sourceUrl": "https://www.rferl.org/amp/33895568.html"
+        },
+        {
+          "date": "2026-11-12",
+          "text": "On 12 November, after the envoys met Putin in the Kremlin, Witkoff said the three-way format had been revived and a new meeting scheduled. He said European representatives would take part and gave no date.",
+          "sourceUrl": "https://meduza.io/en/news/2026/11/12/after-meeting-with-putin-witkoff-says-new-round-of-peace-talks-agreed-with-european-representatives-set-to-participate"
+        },
+        {
+          "date": "2026-11-30",
+          "text": "No date has been set for the next round. Kyiv hopes for one before the end of 2026, and Moscow also expects a round by year end. Ukrainian negotiator David Arakhamia said European and Russian representatives would first hold an online call. The Kremlin has not confirmed the European format.",
+          "sourceUrl": "https://en.h.ua/2026/11/30/kremlin-expects-new-ukraine-us-russia-talks"
+        },
+        {
+          "date": "2026-12-01",
+          "text": "ISW said Russian forces consolidated or seized about 197 square kilometres in November, and Ukrainian forces liberated or cleared about 214. Kostiantynivka is the main focus of Russian pressure. ISW assessed that Russia made no major breakthrough.",
+          "sourceUrl": "https://www.lvivherald.com/post/ukraine-s-front-line-a-stubborn-war-of-infiltrations-and-counterattacks"
+        }
+      ],
+      "media": []
+    }
+  ],
+  "links": [
+    {
+      "direction": "from",
+      "otherSlug": "iran-war",
+      "thisNode": 7,
+      "otherEvent": "US-Israel war on Iran, 2026",
+      "note": "One analysis said the war on Iran took US attention away from Ukraine peace talks after February 2026."
+    },
+    {
+      "direction": "to",
+      "otherSlug": "energy-transition",
+      "thisNode": 4,
+      "otherEvent": "EU REPowerEU plan to end Russian fossil fuel imports, May 2022",
+      "note": "The loss of Russian gas supplies to Europe led the EU to cut Russian gas imports and set a legal phase-out."
+    }
+  ]
+}

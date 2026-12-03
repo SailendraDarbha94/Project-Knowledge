@@ -1,0 +1,360 @@
+'use client';
+
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { authEmulatorUrl } from '@/lib/account/config';
+import { useAccount, type AccountState } from './AccountProvider';
+
+type SignedIn = Extract<AccountState, { status: 'signedIn' }>;
+
+/** What the dialog last told the person: a problem, or a plain confirmation. */
+type Message = { kind: 'error' | 'info'; text: string } | null;
+
+/**
+ * Runs one action at a time for a form: disables it while busy and reports the
+ * outcome in words.
+ */
+function useTask() {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<Message>(null);
+
+  const run = async (work: () => Promise<void>, done?: string) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await work();
+      if (done) setMessage({ kind: 'info', text: done });
+    } catch (error) {
+      setMessage({
+        kind: 'error',
+        text: error instanceof Error ? error.message : 'Something went wrong. Try again.',
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return { busy, message, run, clear: () => setMessage(null) };
+}
+
+function Note({ message }: { message: Message }) {
+  if (!message) return null;
+  return (
+    <p
+      className="account__note"
+      data-kind={message.kind}
+      role={message.kind === 'error' ? 'alert' : 'status'}
+    >
+      {message.text}
+    </p>
+  );
+}
+
+function SignInForm() {
+  const { signIn, signUp, resetPassword } = useAccount();
+  const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const task = useTask();
+  const creating = mode === 'signUp';
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void task.run(() => (creating ? signUp(email, password) : signIn(email, password)));
+  };
+
+  const forgot = () => {
+    if (!email) {
+      void task.run(async () => {
+        throw new Error('Type your email address first, then choose "Forgot password?".');
+      });
+      return;
+    }
+    // The same words whether or not the address has an account, so this
+    // cannot be used to find out who is registered.
+    void task.run(
+      () => resetPassword(email),
+      'If that address has an account, a reset link is on its way.',
+    );
+  };
+
+  return (
+    <>
+      <h2>{creating ? 'Create your account' : 'Sign in'}</h2>
+      <p className="account__lead">
+        Reading needs no account. You will need one to contribute.
+      </p>
+      <form className="account__form" onSubmit={submit}>
+        <label>
+          Email
+          <input
+            type="email"
+            name="email"
+            autoComplete="email"
+            required
+            autoFocus
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </label>
+        <label>
+          Password
+          <input
+            type="password"
+            name="password"
+            autoComplete={creating ? 'new-password' : 'current-password'}
+            required
+            minLength={creating ? 8 : undefined}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+          {creating && <small>At least 8 characters.</small>}
+        </label>
+        <Note message={task.message} />
+        <button type="submit" className="account__primary" disabled={task.busy}>
+          {creating ? 'Create account' : 'Sign in'}
+        </button>
+      </form>
+      <div className="account__links">
+        <button
+          type="button"
+          onClick={() => {
+            setMode(creating ? 'signIn' : 'signUp');
+            task.clear();
+          }}
+        >
+          {creating ? 'Have an account? Sign in' : 'New here? Create an account'}
+        </button>
+        {!creating && (
+          <button type="button" onClick={forgot} disabled={task.busy}>
+            Forgot password?
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
+function HandleRow({ handle }: { handle: string }) {
+  const { rename } = useAccount();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(handle);
+  const task = useTask();
+
+  if (!editing) {
+    return (
+      <div className="account__row">
+        <dt>Handle</dt>
+        <dd>
+          @{handle}
+          <button
+            type="button"
+            onClick={() => {
+              setDraft(handle);
+              task.clear();
+              setEditing(true);
+            }}
+          >
+            Change
+          </button>
+        </dd>
+      </div>
+    );
+  }
+
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    void task.run(async () => {
+      await rename(draft);
+      setEditing(false);
+    });
+  };
+
+  return (
+    <div className="account__row account__row--editing">
+      <dt>Handle</dt>
+      <dd>
+        <form className="account__handle" onSubmit={save}>
+          <label>
+            <span className="sr-only">New handle</span>
+            <span aria-hidden>@</span>
+            <input
+              name="handle"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              autoFocus
+              maxLength={24}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value.toLowerCase())}
+            />
+          </label>
+          <button type="submit" disabled={task.busy}>
+            Save
+          </button>
+          <button type="button" onClick={() => setEditing(false)} disabled={task.busy}>
+            Cancel
+          </button>
+        </form>
+        <small>3 to 24 lower-case letters, digits or underscores.</small>
+        <Note message={task.message} />
+      </dd>
+    </div>
+  );
+}
+
+function ConfirmEmail({ email }: { email: string }) {
+  const { resendVerification, recheck } = useAccount();
+  const task = useTask();
+
+  // Once the address is confirmed this whole section disappears, so only the
+  // "not yet" case needs words.
+  const check = () =>
+    void task.run(async () => {
+      if (!(await recheck())) {
+        throw new Error('Not confirmed yet. Open the link in the email first.');
+      }
+    });
+
+  return (
+    <section className="account__confirm">
+      <h3>Confirm your email</h3>
+      <p>
+        We sent a link to <strong>{email}</strong>. Open it, then come back here.
+      </p>
+      {authEmulatorUrl && (
+        <p>
+          Local test mode: no email is sent. The link is printed in the emulator’s
+          terminal.
+        </p>
+      )}
+      <div className="account__links">
+        <button type="button" onClick={check} disabled={task.busy}>
+          I’ve confirmed it
+        </button>
+        <button
+          type="button"
+          disabled={task.busy}
+          onClick={() =>
+            void task.run(resendVerification, 'Sent. Check your inbox and spam folder.')
+          }
+        >
+          Send the link again
+        </button>
+      </div>
+      <Note message={task.message} />
+    </section>
+  );
+}
+
+function AccountView({ account }: { account: SignedIn }) {
+  const { signOut, recheck } = useAccount();
+  const task = useTask();
+
+  return (
+    <>
+      <h2>Your account</h2>
+      <dl className="account__details">
+        {account.me ? (
+          <HandleRow handle={account.me.handle} />
+        ) : (
+          <div className="account__row">
+            <dt>Handle</dt>
+            <dd>{account.meFailed ? 'Could not load' : 'Loading…'}</dd>
+          </div>
+        )}
+        <div className="account__row">
+          <dt>Email</dt>
+          <dd>
+            {account.email}
+            <span className="account__tag" data-ok={account.emailVerified || undefined}>
+              {account.emailVerified ? 'Confirmed' : 'Not confirmed'}
+            </span>
+          </dd>
+        </div>
+        {account.me && (
+          <div className="account__row">
+            <dt>Trust</dt>
+            <dd>{account.me.trustPoints} points</dd>
+          </div>
+        )}
+      </dl>
+      {account.meFailed && (
+        <p className="account__note" data-kind="error" role="alert">
+          You are signed in, but the server could not be reached for your account.{' '}
+          <button
+            type="button"
+            disabled={task.busy}
+            onClick={() =>
+              void task.run(async () => {
+                await recheck();
+              })
+            }
+          >
+            Try again
+          </button>
+        </p>
+      )}
+      {!account.emailVerified && <ConfirmEmail email={account.email} />}
+      <Note message={task.message} />
+      <div className="account__links">
+        <button type="button" onClick={() => void task.run(signOut)} disabled={task.busy}>
+          Sign out
+        </button>
+      </div>
+    </>
+  );
+}
+
+function NotSetUp() {
+  return (
+    <>
+      <h2>Sign-in is not set up</h2>
+      <p className="account__lead">
+        This copy of the site has no Firebase project connected, so it is read-only. The
+        README explains how to connect one, or how to try sign-in with the local emulator.
+      </p>
+    </>
+  );
+}
+
+export function AccountDialog({ onClose }: { onClose: () => void }) {
+  const { account } = useAccount();
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  // A modal <dialog> traps focus, closes on Escape and makes the page behind inert.
+  useEffect(() => {
+    const element = dialog.current;
+    if (element && !element.open) element.showModal();
+  }, []);
+
+  let body: ReactNode;
+  if (account.status === 'unconfigured') body = <NotSetUp />;
+  else if (account.status === 'signedIn') body = <AccountView account={account} />;
+  else body = <SignInForm />;
+
+  return (
+    <dialog
+      ref={dialog}
+      className="account"
+      aria-label="Account"
+      onClose={onClose}
+      // A click that lands on the dialog element itself is a click on the backdrop.
+      onClick={(event) => {
+        if (event.target === event.currentTarget) event.currentTarget.close();
+      }}
+      // The node overlay listens for Escape and the arrow keys on the window.
+      onKeyDown={(event) => event.stopPropagation()}
+    >
+      <div className="account__panel">{body}</div>
+      <button
+        type="button"
+        className="overlay__close"
+        aria-label="Close"
+        onClick={() => dialog.current?.close()}
+      >
+        ×
+      </button>
+    </dialog>
+  );
+}

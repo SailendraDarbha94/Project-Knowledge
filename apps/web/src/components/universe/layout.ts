@@ -82,6 +82,9 @@ const DEG = Math.PI / 180;
 const MAX_FAN = 74 * DEG;
 const TRUNK_RADIUS = 0.11;
 
+/** Lengths a thread may take, as multiples of its natural length. */
+const LENGTH_STEPS = [1.16, 0.84, 1];
+
 function hash(text: string): number {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) {
@@ -170,6 +173,8 @@ function growBranch(
   branch: BranchSummary,
   angle: number,
   slot: number,
+  /** Scales the thread's length; see `LENGTH_STEPS`. */
+  stagger: number,
   mergeTargets: Set<string>,
 ): PlacedBranch {
   const random = randomFor(branch.slug);
@@ -178,7 +183,8 @@ function growBranch(
   const splitHeight = lerp(1.9, 0.85, lean);
   const length =
     (2.3 + 0.32 * Math.min(branch.nodes.length, 8)) *
-    (0.82 + 0.34 * Math.abs(Math.sin(angle)));
+    (0.82 + 0.34 * Math.abs(Math.sin(angle))) *
+    stagger;
   const depth = (slot % 2 === 0 ? 1 : -1) * (0.12 + 0.2 * random());
   const direction = new Vector3(Math.sin(angle), Math.cos(angle), depth).normalize();
   const across = new Vector3(Math.cos(angle), -Math.sin(angle), 0);
@@ -275,21 +281,29 @@ function growTwig(
   };
 }
 
-function growRoot(tag: Tag, angle: number, slot: number): PlacedRoot {
-  const random = randomFor(`root:${tag.slug}`);
-  // Neighbouring roots alternate long and short so their labels never collide.
-  const length = (slot % 2 === 0 ? 2.5 : 1.65) + random() * 0.2;
-  const depth = (slot % 2 === 0 ? 1 : -1) * (0.25 + 0.3 * random());
-  const phase = random() * Math.PI * 2;
-  const across = new Vector3(Math.cos(angle), Math.sin(angle), 0);
+/** How far left and right the root tips spread. */
+const ROOT_SPREAD = 3.4;
+/** Root tips end on three levels in turn, so the labels of neighbours cannot collide. */
+const ROOT_DEPTHS = [0.62, 1.4, 1.0];
 
-  // Roots spread wide and shallow, keeping the base of the tree clear.
+function growRoot(tag: Tag, slot: number, count: number): PlacedRoot {
+  const random = randomFor(`root:${tag.slug}`);
+  const across = count > 1 ? slot / (count - 1) : 0.5;
+  const tipX = lerp(-ROOT_SPREAD, ROOT_SPREAD, across);
+  // The middle roots reach a little deeper, giving the whole system a bowl shape.
+  const tipY = -(ROOT_DEPTHS[slot % 3] + 0.3 * (1 - Math.abs(2 * across - 1)));
+  // Deeper tips also sit nearer the viewer, so perspective widens the gap
+  // between the three levels instead of closing it.
+  const depth = [-0.35, 0.35, 0][slot % 3] + (random() - 0.5) * 0.1;
+  const phase = random() * Math.PI * 2;
+
+  // A root plunges first, then runs out sideways, keeping the base of the tree clear.
   const reach = (s: number) =>
     new Vector3(
-      Math.sin(angle) * length * s,
-      -(0.22 + 0.5 * Math.cos(angle)) * 0.62 * length * s - 0.12 * s * s,
+      tipX * s,
+      tipY * s * (1.4 - 0.4 * s) + Math.sin(s * Math.PI * 2 + phase) * 0.06 * s * (1 - s),
       depth * s,
-    ).addScaledVector(across, Math.sin(s * Math.PI * 2 + phase) * 0.06 * length * s);
+    );
 
   const curve = new CatmullRomCurve3(
     [new Vector3(0, 0, 0), reach(0.3), reach(0.65), reach(1)],
@@ -301,7 +315,7 @@ function growRoot(tag: Tag, angle: number, slot: number): PlacedRoot {
     curve,
     tip: curve.getPointAt(1),
     labelAt: beyondTip(curve, 0.16),
-    side: angle < 0 ? -1 : 1,
+    side: tipX < 0 ? -1 : 1,
   };
 }
 
@@ -376,9 +390,12 @@ export function layoutTree(tree: TreeSnapshot): TreeLayout {
     for (const node of placed.nodes) nodeById.set(node.node.id, node);
   };
 
+  // Threads cycle through three lengths, so the crown is uneven like a real
+  // one and neighbouring names start at different heights.
   const slots = fan(mains.length, MAX_FAN);
   mains.forEach((branch, i) => {
-    register(growBranch(branch, slots[i].angle, slots[i].slot, mergeTargets));
+    const { angle, slot } = slots[i];
+    register(growBranch(branch, angle, slot, LENGTH_STEPS[slot % LENGTH_STEPS.length], mergeTargets));
   });
 
   const twigsPerNode = new Map<string, number>();
@@ -417,9 +434,10 @@ export function layoutTree(tree: TreeSnapshot): TreeLayout {
     });
   }
 
+  // The most used tags take the middle; `fan` hands out the slots in that order.
   const rootSlots = fan(tree.tags.length, 78 * DEG);
   const roots = tree.tags.map((tag, i) =>
-    growRoot(tag, rootSlots[i].angle, rootSlots[i].slot),
+    growRoot(tag, rootSlots[i].slot, tree.tags.length),
   );
 
   const bounds = new Box3();

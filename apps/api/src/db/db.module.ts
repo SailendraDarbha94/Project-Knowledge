@@ -21,7 +21,9 @@ const DB_HANDLE = Symbol('DB_HANDLE');
         const handle = await openDatabase(loadEnv());
         new Logger('Database').log(
           handle.embedded
-            ? 'Using the embedded in-memory Postgres with demo data (set DATABASE_URL for a real one)'
+            ? `Using the embedded in-memory Postgres with ${
+                handle.content === 'ai_draft' ? 'the AI-drafted storylines' : 'demo data'
+              } (set DATABASE_URL for a real one)`
             : 'Connected to Postgres',
         );
         return handle;

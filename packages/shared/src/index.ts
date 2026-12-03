@@ -72,9 +72,23 @@ const branchRefSchema = z.object({
 });
 export type BranchRef = z.infer<typeof branchRefSchema>;
 
+/**
+ * `active`: still developing. `concluded`: over. `merged`: ended by flowing
+ * into another storyline's node.
+ */
+export const branchStatusSchema = z.enum(['active', 'merged', 'concluded']);
+export type BranchStatus = z.infer<typeof branchStatusSchema>;
+
+/**
+ * Where content came from. `demo`: invented to exercise the product.
+ * `ai_draft`: researched and written by AI, not yet checked by a person.
+ * `reviewed`: checked by people.
+ */
+export const provenanceSchema = z.enum(['demo', 'ai_draft', 'reviewed']);
+export type Provenance = z.infer<typeof provenanceSchema>;
+
 const branchStatsSchema = branchRefSchema.extend({
-  /** `merged` branches ended by flowing into another branch's node. */
-  status: z.enum(['active', 'merged']),
+  status: branchStatusSchema,
   tags: z.array(slugSchema),
   nodeCount: countSchema,
   watcherCount: countSchema,
@@ -108,6 +122,8 @@ export const treeSnapshotSchema = z.object({
   branches: z.array(branchSummarySchema),
   influences: z.array(influenceSchema),
   tags: z.array(tagSchema),
+  /** Every kind of content in the tree, so the site can say what readers are looking at. */
+  provenance: z.array(provenanceSchema),
 });
 export type TreeSnapshot = z.infer<typeof treeSnapshotSchema>;
 
@@ -150,6 +166,7 @@ export const nodeDetailSchema = nodeSummarySchema.extend({
   isHead: z.boolean(),
   occurredUntil: dateSchema.nullable(),
   updatedAt: dateTimeSchema,
+  provenance: provenanceSchema,
   points: z.array(pointSchema).max(NODE_LIMITS.points),
   media: z.array(mediaSchema).max(NODE_LIMITS.media),
   tags: z.array(tagSchema.pick({ slug: true, name: true })).max(NODE_LIMITS.tags),
@@ -190,6 +207,109 @@ export const branchNodesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 export type BranchNodesQuery = z.infer<typeof branchNodesQuerySchema>;
+
+/**
+ * The tags a drafted storyline may use, and their display names. A fixed list:
+ * free-text tags drift into near-duplicates (`war`, `wars`, `conflict`).
+ */
+export const DRAFT_TAGS = {
+  war: 'War',
+  geopolitics: 'Geopolitics',
+  history: 'History',
+  technology: 'Technology',
+  business: 'Business',
+  ai: 'AI',
+  energy: 'Energy',
+  climate: 'Climate',
+  space: 'Space',
+  science: 'Science',
+  'global-economy': 'Global economy',
+  trade: 'Trade',
+} as const;
+export type DraftTag = keyof typeof DRAFT_TAGS;
+const draftTagSchema = z.enum(Object.keys(DRAFT_TAGS) as [DraftTag, ...DraftTag[]]);
+
+const httpUrlSchema = z.url({ protocol: /^https?$/ });
+
+/** A drafted point must say where it comes from; a published point may predate that rule. */
+const draftPointSchema = pointSchema.extend({ sourceUrl: httpUrlSchema });
+
+const draftNodeSchema = z.object({
+  headline: z.string().min(1).max(NODE_LIMITS.headlineChars),
+  /** The day this moment began. */
+  occurredOn: dateSchema,
+  /** The day it ended, when it ran for a period; otherwise null. */
+  occurredUntil: dateSchema.nullable(),
+  tags: z.array(draftTagSchema).min(1).max(NODE_LIMITS.tags),
+  /** Oldest first. */
+  points: z.array(draftPointSchema).min(3).max(NODE_LIMITS.points),
+  media: z.array(mediaSchema.extend({ url: httpUrlSchema })).max(NODE_LIMITS.media),
+});
+export type DraftNode = z.infer<typeof draftNodeSchema>;
+
+/** A link the drafter noticed between this storyline and another; resolved to node pairs later. */
+const draftLinkSchema = z.object({
+  /** `from`: the other storyline shaped this one. `to`: this one shaped the other. */
+  direction: z.enum(['from', 'to']),
+  otherSlug: slugSchema,
+  /** 1-based position of the node in this storyline. */
+  thisNode: z.number().int().positive(),
+  /** The event in the other storyline, with its date. */
+  otherEvent: z.string().min(1).max(200),
+  note: z.string().min(1).max(300),
+});
+
+/**
+ * One storyline as drafted for review: a file under `apps/api/content/storylines`.
+ * This is how AI-drafted content enters the project until proposals exist.
+ */
+export const storylineDraftSchema = z.object({
+  slug: slugSchema,
+  title: z.string().min(1).max(60),
+  color: colorSchema,
+  /** `active`: still developing. `concluded`: over, with no "where things stand". */
+  status: z.enum(['active', 'concluded']),
+  /** The day the research was done. */
+  draftedOn: dateSchema,
+  /** Oldest first; on an active storyline the last one is where things stand. */
+  nodes: z.array(draftNodeSchema).min(5).max(8),
+  links: z.array(draftLinkSchema).max(12).default([]),
+});
+export type StorylineDraft = z.infer<typeof storylineDraftSchema>;
+
+/** A drafted influence between two nodes: `apps/api/content/influences.json`. */
+export const influenceDraftSchema = z.object({
+  /** `storyline-slug#position`, the cause. */
+  from: z.string().regex(/^[a-z0-9-]+#[1-9]\d*$/),
+  /** `storyline-slug#position`, the effect. */
+  to: z.string().regex(/^[a-z0-9-]+#[1-9]\d*$/),
+  weight: z.number().gt(0).max(1),
+  summary: z.string().min(1).max(240),
+});
+export type InfluenceDraft = z.infer<typeof influenceDraftSchema>;
+
+/**
+ * The public name of an account. Lower case only, so two handles can never
+ * differ just by capitalisation.
+ */
+export const handleSchema = z
+  .string()
+  .regex(/^[a-z0-9_]{3,24}$/, '3 to 24 lower-case letters, digits or underscores');
+
+/** The signed-in account, as `GET /v1/me` returns it. Personal, so never cached. */
+export const meSchema = z.object({
+  id: idSchema,
+  handle: handleSchema,
+  /** Reading never needs a confirmed email address; contributing will. */
+  emailVerified: z.boolean(),
+  trustPoints: z.number().int(),
+  createdAt: dateTimeSchema,
+});
+export type Me = z.infer<typeof meSchema>;
+
+/** Body of `PATCH /v1/me`. */
+export const updateMeSchema = z.object({ handle: handleSchema });
+export type UpdateMe = z.infer<typeof updateMeSchema>;
 
 /**
  * Split of a merge overlay between the node's own branch and the incoming

@@ -1,0 +1,337 @@
+{
+  "slug": "vietnam-war",
+  "title": "Vietnam War",
+  "color": "#a3d977",
+  "status": "concluded",
+  "draftedOn": "2026-12-03",
+  "nodes": [
+    {
+      "headline": "France loses at Dien Bien Phu and the Geneva talks divide Vietnam at the 17th parallel",
+      "occurredOn": "1954-04-26",
+      "occurredUntil": "1954-07-21",
+      "tags": ["war", "geopolitics", "history"],
+      "points": [
+        {
+          "date": "1954-04-26",
+          "text": "A conference opens in Geneva with delegates from the United States, the Soviet Union, China, France and Britain. Part of its task is to settle the war between France and the Viet Minh in Indochina.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/april-26/geneva-conference-begins"
+        },
+        {
+          "date": "1954-05-07",
+          "text": "The French garrison at Dien Bien Phu surrenders to the Viet Minh after a siege that began on 13 March. Talks on Indochina open the next day in Geneva.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Battle_of_Dien_Bien_Phu"
+        },
+        {
+          "date": "1954-07-21",
+          "text": "The ceasefire agreements are signed on the morning of 21 July, although they carry the date 20 July. The State of Vietnam, the French-backed government in the south, rejects them, and the United States takes note of them without signing.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/1954_Geneva_Conference"
+        },
+        {
+          "date": null,
+          "text": "In July 1954 Vietnam is split temporarily at the 17th parallel and France agrees to leave the north. Nationwide elections are planned within two years. The United States does not sign, but History.com says it commits to abide by the terms.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/april-26/geneva-conference-begins"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.history.com/this-day-in-history/april-26/geneva-conference-begins",
+          "title": "History.com: The Geneva Conference begins, 26 April 1954"
+        }
+      ]
+    },
+    {
+      "headline": "The United States sends more advisers to South Vietnam and the Diem government is overthrown",
+      "occurredOn": "1961-12-14",
+      "occurredUntil": "1963-11-02",
+      "tags": ["war", "geopolitics", "history"],
+      "points": [
+        {
+          "date": "1961-12-14",
+          "text": "President Kennedy writes to South Vietnamese President Ngo Dinh Diem that the US will increase its help. A secret plan proposed 8,000 US combat troops, but Kennedy accepted most of the package without committing combat units.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/December-14/kennedy-announces-intent-to-increase-aid-to-south-vietnam"
+        },
+        {
+          "date": null,
+          "text": "The Council on Foreign Relations gives the number of US advisers in South Vietnam as about 3,200 by the end of 1961 and about 9,000 by the end of 1962. Sources count advisers and other personnel in different ways.",
+          "sourceUrl": "https://www.cfr.org/articles/twe-remembers-first-us-combat-troops-arrive-vietnam"
+        },
+        {
+          "date": "1963-11-01",
+          "text": "South Vietnamese generals overthrow Diem. The US did not start the coup, but its ambassador was told to avoid any action that would oppose it. Diem and his brother Ngo Dinh Nhu are killed on 2 November.",
+          "sourceUrl": "https://nsarchive.gwu.edu/briefing-book/vietnam/2020-11-01/new-light-dark-corner-evidence-diem-coup-november-1963"
+        },
+        {
+          "date": null,
+          "text": "By Kennedy's death later in November 1963, more than 16,000 US advisers are serving in South Vietnam, according to History.com.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/December-14/kennedy-announces-intent-to-increase-aid-to-south-vietnam"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Reported attacks in the Gulf of Tonkin lead Congress to give President Johnson war powers",
+      "occurredOn": "1964-08-02",
+      "occurredUntil": "1964-08-07",
+      "tags": ["war", "geopolitics", "history"],
+      "points": [
+        {
+          "date": "1964-08-02",
+          "text": "North Vietnamese torpedo boats attack the US destroyer Maddox in the Gulf of Tonkin. An NSA historian later concluded this attack happened, though under questionable circumstances.",
+          "sourceUrl": "https://nsarchive2.gwu.edu/NSAEBB/NSAEBB132/press20051201.htm"
+        },
+        {
+          "date": "1964-08-04",
+          "text": "The destroyers Maddox and Turner Joy report a second attack by North Vietnamese patrol boats. Doubts later arose over whether the attack on the Turner Joy took place.",
+          "sourceUrl": "https://history.state.gov/milestones/1961-1968/gulf-of-tonkin"
+        },
+        {
+          "date": "1964-08-07",
+          "text": "Congress passes the Gulf of Tonkin Resolution, which the Johnson administration treated as authority to act in Vietnam. The House votes unanimously and only two senators vote against.",
+          "sourceUrl": "https://history.state.gov/milestones/1961-1968/gulf-of-tonkin"
+        },
+        {
+          "date": null,
+          "text": "An NSA study released in 2005 concludes no second attack took place on 4 August and that signals intelligence was mishandled. It says the Johnson administration presented the attack as fact to justify air strikes and the resolution.",
+          "sourceUrl": "https://nsarchive2.gwu.edu/NSAEBB/NSAEBB132/press20051201.htm"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://history.state.gov/milestones/1961-1968/gulf-of-tonkin",
+          "title": "Office of the Historian: Gulf of Tonkin incidents and resolution"
+        },
+        {
+          "kind": "link",
+          "url": "https://nsarchive2.gwu.edu/NSAEBB/NSAEBB132/press20051201.htm",
+          "title": "National Security Archive: NSA study on the Gulf of Tonkin signals intelligence"
+        }
+      ]
+    },
+    {
+      "headline": "The United States begins sustained bombing of North Vietnam and sends combat troops",
+      "occurredOn": "1965-02-13",
+      "occurredUntil": "1968-10-31",
+      "tags": ["war", "geopolitics"],
+      "points": [
+        {
+          "date": "1965-02-13",
+          "text": "President Johnson decides to launch sustained bombing of North Vietnam, a step he and his advisers had weighed for about a year. The aim is to slow the flow of people and supplies into South Vietnam.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/february-13/johnson-approves-operation-rolling-thunder"
+        },
+        {
+          "date": "1965-03-02",
+          "text": "The first Rolling Thunder mission takes place, when about 100 US Air Force and South Vietnamese aircraft strike the Xom Bang ammunition dump southeast of Hanoi.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/february-13/johnson-approves-operation-rolling-thunder"
+        },
+        {
+          "date": "1965-03-08",
+          "text": "About 3,500 Marines land at Da Nang to guard the air base from Viet Cong attack. They are the first US combat troops in South Vietnam.",
+          "sourceUrl": "https://www.cfr.org/articles/twe-remembers-first-us-combat-troops-arrive-vietnam"
+        },
+        {
+          "date": null,
+          "text": "US troops in Vietnam reach about 175,000 to 185,000 by the end of 1965, according to the National Archives and the Council on Foreign Relations. The CFR says they peaked at nearly 550,000 in 1968.",
+          "sourceUrl": "https://www.cfr.org/articles/twe-remembers-first-us-combat-troops-arrive-vietnam"
+        },
+        {
+          "date": "1968-10-31",
+          "text": "Johnson halts Rolling Thunder under political pressure. History.com puts the bomb tonnage dropped on North Vietnam at about 643,000 and says nearly 900 US aircraft were lost. Other counts of tonnage differ.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/february-13/johnson-approves-operation-rolling-thunder"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://visit.archives.gov/whats-on/explore-exhibits/episode-5-america-goes-war",
+          "title": "National Archives exhibit: America Goes to War"
+        }
+      ]
+    },
+    {
+      "headline": "The Tet Offensive of 1968 shakes American confidence that the war is being won",
+      "occurredOn": "1968-01-21",
+      "occurredUntil": "1968-03-31",
+      "tags": ["war", "history"],
+      "points": [
+        {
+          "date": "1968-01-21",
+          "text": "North Vietnamese forces begin a heavy artillery bombardment of the US Marine base at Khe Sanh. History.com says it drew the attention of Johnson and General Westmoreland away from the coming offensive.",
+          "sourceUrl": "https://www.history.com/topics/vietnam-war/tet-offensive"
+        },
+        {
+          "date": "1968-01-30",
+          "text": "During the Lunar New Year holiday, North Vietnamese and Viet Cong forces launch attacks across South Vietnam. History.com says Viet Cong forces hit 13 cities on 30 January, and more than 120 attacks followed the next day.",
+          "sourceUrl": "https://www.history.com/topics/vietnam-war/tet-offensive"
+        },
+        {
+          "date": "1968-02-26",
+          "text": "South Vietnamese and US forces retake Hue after more than three weeks of fighting. Investigators find more than 2,800 bodies, and History.com says Viet Cong forces killed civilians there.",
+          "sourceUrl": "https://www.history.com/topics/vietnam-war/tet-offensive"
+        },
+        {
+          "date": null,
+          "text": "In February 1968 General Westmoreland asks for more than 200,000 extra troops. Television anchor Walter Cronkite says the war seems headed for stalemate. Many Americans conclude that victory is not near.",
+          "sourceUrl": "https://www.history.com/topics/vietnam-war/tet-offensive"
+        },
+        {
+          "date": "1968-03-31",
+          "text": "Johnson limits the bombing of North Vietnam to areas south of the 20th parallel, calls for peace talks and announces he will not seek re-election.",
+          "sourceUrl": "https://www.history.com/topics/vietnam-war/tet-offensive"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.history.com/topics/vietnam-war/tet-offensive",
+          "title": "History.com: Tet Offensive"
+        }
+      ]
+    },
+    {
+      "headline": "Nixon begins Vietnamization and withdrawals while US protests against the war grow",
+      "occurredOn": "1969-06-08",
+      "occurredUntil": "1970-05-04",
+      "tags": ["war", "geopolitics", "history"],
+      "points": [
+        {
+          "date": "1969-06-08",
+          "text": "At Midway Island, President Nixon and South Vietnamese President Thieu announce a US withdrawal of 25,000 troops. This starts Vietnamization, a plan to shift the fighting to South Vietnamese forces.",
+          "sourceUrl": "https://millercenter.org/node/44241"
+        },
+        {
+          "date": "1969-11-03",
+          "text": "In his silent majority speech, Nixon sets out a policy of patient support for a long war, combining Vietnamization with negotiation.",
+          "sourceUrl": "https://history.state.gov/milestones/1969-1976/ending-vietnam"
+        },
+        {
+          "date": "1969-11-15",
+          "text": "About half a million protesters gather in Washington, according to a Columbia University exhibit. The march was part of the Moratorium to End the War in Vietnam, which organised protests across the country in fall 1969.",
+          "sourceUrl": "https://online-exhibitions.library.columbia.edu/exhibits/show/global-revolutions/student_movement/end-the-war"
+        },
+        {
+          "date": "1969-12-08",
+          "text": "Nixon says he has ordered 60,000 US troops withdrawn. Units of the 25th Infantry Division begin leaving Vietnam that day.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/december-8/nixon-declares-vietnam-war-is-ending"
+        },
+        {
+          "date": "1970-04-30",
+          "text": "Nixon announces a US and South Vietnamese incursion into Cambodia to destroy Viet Cong bases. The Miller Center says it set off the largest antiwar protests in US history.",
+          "sourceUrl": "https://millercenter.org/node/44241"
+        },
+        {
+          "date": "1970-05-04",
+          "text": "National Guardsmen fire on protesters at Kent State University in Ohio and kill four. About two weeks later police fire on students at Jackson State University in Mississippi and kill two.",
+          "sourceUrl": "https://millercenter.org/node/44241"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://history.state.gov/milestones/1969-1976/ending-vietnam",
+          "title": "Office of the Historian: Ending the Vietnam War, 1969-1973"
+        }
+      ]
+    },
+    {
+      "headline": "Bombing, secret talks and the Paris Peace Accords end the US combat role in 1973",
+      "occurredOn": "1972-05-04",
+      "occurredUntil": "1973-03-29",
+      "tags": ["war", "geopolitics", "history"],
+      "points": [
+        {
+          "date": "1972-05-04",
+          "text": "After North Vietnam's Easter Offensive begins in late March, Nixon decides on 4 May to mine North Vietnam's harbours and to open Operation Linebacker, a sustained air offensive.",
+          "sourceUrl": "https://history.state.gov/milestones/1969-1976/ending-vietnam"
+        },
+        {
+          "date": "1972-10-12",
+          "text": "Henry Kissinger and North Vietnam's Le Duc Tho reach a settlement on 11 and 12 October. South Vietnam's President Thieu rejects it, and talks resume.",
+          "sourceUrl": "https://history.state.gov/milestones/1969-1976/ending-vietnam"
+        },
+        {
+          "date": "1972-12-14",
+          "text": "Nixon orders massive B-52 attacks on North Vietnam, known as the Christmas Bombing. Negotiations resume on 8 January 1973.",
+          "sourceUrl": "https://history.state.gov/milestones/1969-1976/ending-vietnam"
+        },
+        {
+          "date": "1973-01-27",
+          "text": "The United States, South Vietnam, North Vietnam and the Viet Cong sign the Paris accords. The US agrees to withdraw its remaining troops and advisers, about 23,700, within 60 days. North Vietnam agrees to release US prisoners of war.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/january-27/paris-peace-accords-signed"
+        },
+        {
+          "date": "1973-02-12",
+          "text": "Operation Homecoming returns 591 American prisoners of war. The ceasefire had taken effect on 28 January.",
+          "sourceUrl": "https://visit.archives.gov/whats-on/explore-exhibits/episode-11-paris-peace-accords"
+        },
+        {
+          "date": "1973-03-29",
+          "text": "The last US troops leave Vietnam.",
+          "sourceUrl": "https://visit.archives.gov/whats-on/explore-exhibits/episode-11-paris-peace-accords"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://visit.archives.gov/whats-on/explore-exhibits/episode-11-paris-peace-accords",
+          "title": "National Archives exhibit: Paris Peace Accords"
+        }
+      ]
+    },
+    {
+      "headline": "Saigon falls to North Vietnam on 30 April 1975 and Vietnam is reunified under communist rule",
+      "occurredOn": "1975-04-29",
+      "occurredUntil": "1976-07-02",
+      "tags": ["war", "geopolitics", "history"],
+      "points": [
+        {
+          "date": "1975-04-29",
+          "text": "An attack on Tan Son Nhut airport in the early morning leaves its runway too damaged for landings, and the US begins a helicopter evacuation, Operation Frequent Wind. The Miller Center says about 1,400 Americans and 5,600 Vietnamese were flown out in two days, and about 140,000 Vietnamese were evacuated overall.",
+          "sourceUrl": "https://millercenter.org/fall-saigon"
+        },
+        {
+          "date": "1975-04-30",
+          "text": "North Vietnamese tanks break through the gates of the Presidential Palace. General Duong Van Minh, who had become South Vietnam's leader, surrenders. History.com says Ford could not persuade Congress to honour Nixon's earlier pledges to help Saigon.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/south-vietnam-surrenders"
+        },
+        {
+          "date": "1976-07-02",
+          "text": "The two Vietnams are formally reunified when the National Assembly votes to merge them into one state. Vietnam now marks 30 April as Reunification Day.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Reunification_of_Vietnam"
+        },
+        {
+          "date": null,
+          "text": "A UNHCR history says more than a million people were placed in re-education camps after the war, many of whom died, and that tens of thousands were detained until the late 1980s.",
+          "sourceUrl": "https://unhcr.org/node/2036"
+        },
+        {
+          "date": null,
+          "text": "History.com says more than 3 million people fled Vietnam, Laos and Cambodia between 1975 and 1995. Estimates of boat people who died at sea vary widely. The historian Phuong Tran Nguyen puts the figure at 25,000 to 50,000.",
+          "sourceUrl": "https://www.history.com/news/vietnam-war-refugees"
+        },
+        {
+          "date": null,
+          "text": "The Vietnam Veterans Memorial Fund counts 58,281 US dead as of May 2021. Vietnamese deaths are estimated at 791,000 to 1.14 million (a 1995 study) and 3.09 million (a 2008 BMJ study). In 1995 Vietnam's government reported 1.1 million military dead and 2 million civilian dead on both sides, 1955 to 1975.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Vietnam_War_casualties"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://millercenter.org/fall-saigon",
+          "title": "Miller Center: The Fall of Saigon"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "direction": "from",
+      "otherSlug": "world-war-ii",
+      "thisNode": 1,
+      "otherEvent": "The Second World War and Japan's surrender in Asia, 1945",
+      "note": "The war weakened French control of Indochina, and the conflict between France and the Viet Minh that followed led to the 1954 settlement."
+    }
+  ]
+}

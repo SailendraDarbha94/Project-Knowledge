@@ -1,0 +1,281 @@
+{
+  "slug": "ai-race",
+  "title": "The AI race",
+  "color": "#c08bff",
+  "status": "active",
+  "draftedOn": "2026-12-03",
+  "nodes": [
+    {
+      "headline": "Deep learning wins the ImageNet contest and Google publishes the transformer",
+      "occurredOn": "2012-09-30",
+      "occurredUntil": "2017-08-31",
+      "tags": ["technology", "ai", "science"],
+      "points": [
+        {
+          "date": "2012-09-30",
+          "text": "A neural network called AlexNet, built at the University of Toronto by Alex Krizhevsky, Ilya Sutskever and Geoffrey Hinton, entered the ImageNet image-recognition contest. It won with a top-5 error rate of 15.3 percent.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/AlexNet"
+        },
+        {
+          "date": "2012-09-30",
+          "text": "AlexNet was trained on two Nvidia GTX 580 graphics chips, because the model was too large for the memory of one card. Training took five to six days.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/AlexNet"
+        },
+        {
+          "date": "2017-08-31",
+          "text": "Google Research published a blog post on the Transformer, a network design built around a method called self-attention. Google said it translated better than earlier designs and needed less computing to train.",
+          "sourceUrl": "https://research.google/blog/transformer-a-novel-neural-network-architecture-for-language-understanding/"
+        },
+        {
+          "date": null,
+          "text": "Google's research page for the paper, titled Attention Is All You Need, lists eight authors and reports a 28.4 BLEU score on English-to-German translation, which it says beat the best earlier results by more than 2 points.",
+          "sourceUrl": "https://research.google/pubs/attention-is-all-you-need/"
+        }
+      ],
+      "media": [
+        { "kind": "link", "url": "https://research.google/pubs/attention-is-all-you-need/", "title": "Google Research: Attention Is All You Need" }
+      ]
+    },
+    {
+      "headline": "The United States restricts exports of advanced AI chips to China",
+      "occurredOn": "2022-10-07",
+      "occurredUntil": "2023-10-17",
+      "tags": ["geopolitics", "technology", "trade"],
+      "points": [
+        {
+          "date": "2022-10-07",
+          "text": "The US Commerce Department's Bureau of Industry and Security announced rules limiting China's access to high-end computing chips and to chipmaking equipment. Licences became required for certain exports.",
+          "sourceUrl": "https://www.bis.gov/press-release/commerce-implements-new-export-controls-advanced-computing-semiconductor-manufacturing-items-peoples"
+        },
+        {
+          "date": "2022-10-07",
+          "text": "The same rules extended controls to some foreign-made items and to 28 China-based entities already on the Entity List. They also set a presumption of denial for licences to Chinese-owned fabs making chips above set thresholds.",
+          "sourceUrl": "https://www.bis.gov/press-release/commerce-implements-new-export-controls-advanced-computing-semiconductor-manufacturing-items-peoples"
+        },
+        {
+          "date": "2023-10-17",
+          "text": "The bureau issued three updated rules. They dropped the interconnect-bandwidth test, added a performance-density threshold, and widened licence requirements for advanced chips to 22 countries.",
+          "sourceUrl": "https://www.bis.gov/press-release/commerce-strengthens-restrictions-advanced-computing-semiconductors-semiconductor-manufacturing-equipment"
+        }
+      ],
+      "media": [
+        { "kind": "link", "url": "https://www.bis.gov/press-release/commerce-strengthens-restrictions-advanced-computing-semiconductors-semiconductor-manufacturing-equipment", "title": "BIS press release on the October 2023 chip rules" }
+      ]
+    },
+    {
+      "headline": "OpenAI releases ChatGPT, then GPT-4, and Microsoft deepens its partnership",
+      "occurredOn": "2022-11-30",
+      "occurredUntil": "2023-03-14",
+      "tags": ["ai", "technology", "business"],
+      "points": [
+        {
+          "date": "2022-11-30",
+          "text": "OpenAI released ChatGPT as a free research preview. It described the system as a model that talks in a conversational way, fine-tuned from its GPT-3.5 series.",
+          "sourceUrl": "https://openai.com/index/chatgpt/"
+        },
+        {
+          "date": "2023-01-23",
+          "text": "Microsoft announced a multiyear, multibillion-dollar investment in OpenAI without giving a figure. Fortune later reported the deal as worth $10 billion, and said Microsoft was adding the technology to its products, including Bing.",
+          "sourceUrl": "https://fortune.com/2023/03/14/openai-releases-gpt-4-improved-performance-still-limitations/"
+        },
+        {
+          "date": "2023-03-14",
+          "text": "OpenAI released GPT-4 through ChatGPT Plus and an API. OpenAI said, from its own tests, that it was 82 percent less likely to answer disallowed requests and 40 percent more likely to give factual answers than GPT-3.5.",
+          "sourceUrl": "https://openai.com/index/gpt-4/"
+        }
+      ],
+      "media": [
+        { "kind": "link", "url": "https://openai.com/index/chatgpt/", "title": "OpenAI: Introducing ChatGPT" }
+      ]
+    },
+    {
+      "headline": "Governments begin to set AI rules, from Bletchley Park to the EU AI Act changes",
+      "occurredOn": "2023-11-01",
+      "occurredUntil": "2026-07-27",
+      "tags": ["geopolitics", "ai", "global-economy"],
+      "points": [
+        {
+          "date": "2023-11-01",
+          "text": "At the AI Safety Summit at Bletchley Park in the UK, 28 countries and the EU, including the US and China, signed a declaration on frontier AI risks. The text sets out shared aims and a commitment to cooperate.",
+          "sourceUrl": "https://www.gov.uk/government/publications/ai-safety-summit-2023-the-bletchley-declaration/the-bletchley-declaration-by-countries-attending-the-ai-safety-summit-1-2-november-2023"
+        },
+        {
+          "date": "2025-11-19",
+          "text": "Euronews reported that the European Commission proposed delaying full implementation of the EU AI Act until 2027, in a package known as the Digital Omnibus.",
+          "sourceUrl": "https://www.euronews.com/2025/11/19/european-commission-delays-full-implementation-of-ai-act-to-2027"
+        },
+        {
+          "date": "2026-05-06",
+          "text": "EU institutions reached a provisional political deal on the AI changes. It moved the deadline for stand-alone high-risk systems to 2 December 2027 and for systems built into regulated products to 2 August 2028.",
+          "sourceUrl": "https://www.gibsondunn.com/eu-ai-act-omnibus-agreement"
+        },
+        {
+          "date": "2026-07-27",
+          "text": "The amending law was published in the EU Official Journal on 24 July and came into force on 27 July 2026. Its new dates match the May deal, and transparency duties under Article 50 still apply from 2 August 2026.",
+          "sourceUrl": "https://www.lewissilkin.com/insights/2026/07/27/the-digital-omnibus-on-ai-enters-into-force-today-102nedo"
+        }
+      ],
+      "media": [
+        { "kind": "link", "url": "https://www.gov.uk/government/publications/ai-safety-summit-2023-the-bletchley-declaration/the-bletchley-declaration-by-countries-attending-the-ai-safety-summit-1-2-november-2023", "title": "GOV.UK: The Bletchley Declaration" }
+      ]
+    },
+    {
+      "headline": "Stargate is announced and China's DeepSeek R1 triggers a stock sell-off",
+      "occurredOn": "2025-01-21",
+      "occurredUntil": "2025-01-27",
+      "tags": ["ai", "business", "geopolitics"],
+      "points": [
+        {
+          "date": "2025-01-21",
+          "text": "At the White House, OpenAI, SoftBank and Oracle announced Stargate, a data-centre venture. The partners said they would first commit $100 billion, rising to as much as $500 billion over four years. The first site is in Abilene, Texas.",
+          "sourceUrl": "https://techcrunch.com/2025/01/21/openai-teams-up-with-softbank-and-oracle-on-50b-data-center-project"
+        },
+        {
+          "date": "2025-01-27",
+          "text": "After Chinese start-up DeepSeek released its R1 model, TechCrunch reported that Nvidia's shares fell 16.9 percent between Friday and Monday, losing nearly $600 billion of market value. TechCrunch said R1 suggested impressive models may not need costly high-end chips; Nvidia disputed the reading.",
+          "sourceUrl": "https://techcrunch.com/2025/01/27/nvidia-drops-600bn-off-its-market-cap-amid-the-rise-of-deepseek"
+        },
+        {
+          "date": "2025-01-27",
+          "text": "Yahoo Finance reported that, according to a post on DeepSeek's official WeChat account, R1 was 20 to 50 times cheaper to use than OpenAI's o1 model, depending on the task. This is DeepSeek's claim.",
+          "sourceUrl": "https://finance.yahoo.com/news/chinas-deepseek-sets-off-ai-071458375.html"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "The US allows some Nvidia H200 sales to China and moves against state AI laws",
+      "occurredOn": "2025-12-04",
+      "occurredUntil": "2026-11-17",
+      "tags": ["geopolitics", "trade", "technology", "ai"],
+      "points": [
+        {
+          "date": "2025-12-08",
+          "text": "TechCrunch reported that the Commerce Department would let Nvidia ship H200 chips to approved customers in China, with the US government taking a 25 percent cut. Two US senators had introduced the SAFE Chips Act on 4 December to block such licences for 30 months.",
+          "sourceUrl": "https://techcrunch.com/2025/12/08/department-of-commerce-may-approve-nvidia-h200-chip-exports-to-china"
+        },
+        {
+          "date": "2025-12-11",
+          "text": "President Trump signed an executive order directing the Attorney General to set up a Justice Department task force to challenge state AI laws. It also calls for developing a national AI framework that would override state rules.",
+          "sourceUrl": "https://www.whitehouse.gov/fact-sheets/2025/12/fact-sheet-president-donald-j-trump-ensures-a-national-policy-framework-for-artificial-intelligence/"
+        },
+        {
+          "date": "2026-02-26",
+          "text": "Bloomberg Law reported that the US granted Nvidia a licence to ship a small number of H200 chips to China, subject to inspection in the US and a 25 percent duty. It was unclear whether Beijing would allow the imports.",
+          "sourceUrl": "https://news.bloomberglaw.com/international-trade/nvidia-gets-us-license-for-small-amount-of-h200-exports-to-china"
+        },
+        {
+          "date": "2026-11-17",
+          "text": "Nvidia reported it shipped $2.4 billion of Hopper-generation chips to China in its latest quarter. It said it has stopped shipping licensed Hopper products there, and its next-quarter outlook counts no China data-centre revenue.",
+          "sourceUrl": "https://www.foxbusiness.com/fox-news-tech/nvidia-halts-china-ai-chip-shipments-despite-us-approval"
+        }
+      ],
+      "media": [
+        { "kind": "link", "url": "https://www.whitehouse.gov/fact-sheets/2025/12/fact-sheet-president-donald-j-trump-ensures-a-national-policy-framework-for-artificial-intelligence/", "title": "White House fact sheet on the December 2025 AI executive order" }
+      ]
+    },
+    {
+      "headline": "Spending and fundraising climb: Nvidia, OpenAI and Anthropic",
+      "occurredOn": "2026-02-25",
+      "occurredUntil": "2026-10-26",
+      "tags": ["business", "ai", "global-economy"],
+      "points": [
+        {
+          "date": "2026-02-25",
+          "text": "Nvidia reported record quarterly revenue of $68.1 billion. Fortune said the large cloud companies' yearly capital spending was nearing $700 billion, and Moody's flagged about $662 billion of data-centre lease commitments not yet begun.",
+          "sourceUrl": "https://fortune.com/2026/02/25/nvidia-nvda-earnings-q4-results-jensen-huang/"
+        },
+        {
+          "date": "2026-03-31",
+          "text": "OpenAI said it closed a funding round of $122 billion in commitments at an $852 billion valuation. Amazon, Nvidia and SoftBank led it, and OpenAI said the money would go toward data-centre building.",
+          "sourceUrl": "https://finance.yahoo.com/sectors/technology/article/openai-valued-at-852-billion-in-latest-funding-round-ahead-of-ipo-213943098.html"
+        },
+        {
+          "date": "2026-05-28",
+          "text": "Anthropic announced a $65 billion funding round at a $965 billion valuation, which Al Jazeera said made it the world's most valuable AI start-up and put it above OpenAI's March figure.",
+          "sourceUrl": "https://www.aljazeera.com/economy/2026/5/29/anthropic-soars-to-965bn-valuation-leapfrogging-openai"
+        },
+        {
+          "date": "2026-10-26",
+          "text": "Anthropic announced it had filed a public registration statement with the US Securities and Exchange Commission for a stock market listing on Nasdaq under the symbol ANT. Price and share count were not yet set.",
+          "sourceUrl": "https://www.anthropic.com/news/s1-sec"
+        }
+      ],
+      "media": [
+        { "kind": "link", "url": "https://www.anthropic.com/news/s1-sec", "title": "Anthropic: announcement of its IPO filing" }
+      ]
+    },
+    {
+      "headline": "November 2026: new frontier models, an Anthropic listing and a change at Nvidia",
+      "occurredOn": "2026-11-09",
+      "occurredUntil": "2026-11-19",
+      "tags": ["ai", "business", "technology"],
+      "points": [
+        {
+          "date": "2026-11-09",
+          "text": "Anthropic announced Claude Fable 5.2 and Mythos 5.2, which it says are one model with different safeguards. Mythos is limited to vetted organisations. Anthropic says the model beats its earlier Opus 5.5 on almost all tests it ran.",
+          "sourceUrl": "https://www.anthropic.com/claude-fable-and-mythos-5-2"
+        },
+        {
+          "date": "2026-11-12",
+          "text": "Nvidia said Jensen Huang had resigned as president and chief executive after 33 years. Finance chief Colette Kress became interim chief executive. Nvidia gave no reason.",
+          "sourceUrl": "https://techcrunch.com/2026/11/12/nvidias-jensen-huang-resigns-chipmaker-names-cfo-colette-kress-as-interim-ceo/amp"
+        },
+        {
+          "date": "2026-11-17",
+          "text": "OpenAI introduced GPT-6.2 Astra, which it calls its frontier model for the hardest projects, and GPT-6.2 Sol for everyday work. OpenAI says both meet its High threshold for biological and chemical capabilities.",
+          "sourceUrl": "https://openai.com/index/introducing-gpt-6-2-astra-sol"
+        },
+        {
+          "date": "2026-11-17",
+          "text": "Nvidia reported quarterly revenue of $115.8 billion, up 103 percent on a year earlier, with data-centre sales of $107.6 billion. It guided to about $130 billion for the next quarter.",
+          "sourceUrl": "https://www.thestar.com.my/news/world/2026/11/18/nvidia039s-q3-revenue-surges-103-pct-as-ai-demand-drives-growth"
+        },
+        {
+          "date": "2026-11-18",
+          "text": "Google released Gemini 4 Neon. Google says it ranks third on the Artificial Analysis Intelligence Index, and it lists a price of $3 per million input tokens and $15 per million output tokens.",
+          "sourceUrl": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/"
+        },
+        {
+          "date": "2026-11-18",
+          "text": "TechCrunch reported Anthropic priced its IPO at $83 a share, above a range of $70 to $78, selling 980 million shares to raise $81.3 billion. It put the value at about $1.5 trillion on a fully diluted basis. Trading on Nasdaq as ANT was due to start the next day.",
+          "sourceUrl": "https://techcrunch.com/2026/11/18/anthropic-reportedly-prices-ipo-at-83-a-share-above-projected-range/"
+        }
+      ],
+      "media": [
+        { "kind": "link", "url": "https://openai.com/index/introducing-gpt-6-2-astra-sol", "title": "OpenAI: Introducing GPT-6.2 Astra and Sol" },
+        { "kind": "link", "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/", "title": "Google: Introducing Gemini 4 Neon" }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "direction": "from",
+      "otherSlug": "google",
+      "thisNode": 1,
+      "otherEvent": "Google Research publishes the Transformer design, 31 August 2017",
+      "note": "Work done at Google supplied the network design that later large language models are built on."
+    },
+    {
+      "direction": "from",
+      "otherSlug": "microsoft",
+      "thisNode": 3,
+      "otherEvent": "Microsoft's partnership with OpenAI and use of GPT-4 in Bing, January to March 2023",
+      "note": "Microsoft's funding and cloud computing helped OpenAI train and deliver its models."
+    },
+    {
+      "direction": "to",
+      "otherSlug": "google",
+      "thisNode": 8,
+      "otherEvent": "Google releases Gemini 4 Neon, 18 November 2026",
+      "note": "The competition among labs shapes Google's model releases."
+    },
+    {
+      "direction": "to",
+      "otherSlug": "energy-transition",
+      "thisNode": 7,
+      "otherEvent": "BloombergNEF finds planned data centres include 181GW of on-site gas generation, 11 November 2026",
+      "note": "The spending on AI computing is raising demand for electricity and gas power."
+    }
+  ]
+}

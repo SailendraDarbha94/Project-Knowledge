@@ -13,8 +13,15 @@ recommendations and designs that are **not built yet**.
 | Split overlay when another storyline flows in (50/50, 60/40, 75/25) | Built |
 | Tag view with horizontal strip and three sort orders | Built |
 | Read API, versioned, validated, cache headers, keyset paging | Built, 8 tests |
-| Demo data | Illustrative only, labelled as such in the UI |
-| Accounts, asking and answering, proposals, votes, watchers, bookmarks, trust, AI checks, the "Add new info" form | **Not built.** The button is a disabled stub |
+| Accounts: sign up, sign in, email confirmation, password reset, choosing a handle | Built, 8 tests. Tried in the browser against the Firebase Auth emulator only, never against a real Firebase project |
+| Content: 14 storylines drafted by AI research agents (111 nodes, 514 points, each with a source) | Built. **Not reviewed by a person.** Labelled "AI-drafted, not yet reviewed" on the site. Where an agent could not open a page it relied on search-result text, and the search allowance ran out partway, so coverage is uneven |
+| Concluded storylines (wars that ended), shown without a "where things stand" | Built |
+| Sources shown as a link on every point | Built |
+| Checks for drafted content: format and sourcing rules, and that cited addresses exist | Built. They do not check that a source says what the point claims |
+| AI fact-check of the drafts (3 December 2026) | Done once, in two passes, by Sonnet agents that opened each cited page. Claims about 2026: 131 points checked, 83 held, 46 corrected or given a better source, 2 unconfirmed. Earlier years: 397 points checked, 279 held, 113 corrected or given a better source, 5 unconfirmed. Nothing was found to be invented; the usual faults were a wrong date or figure, a claim the source does not make, or a contested claim stated as fact. Some confirmations rest on search-result text where a page would not open. This is still not review by a person |
+| Demo fixture | Kept for the tests only (`CONTENT_SET=demo`) |
+| Asking and answering, proposals, votes, watchers, bookmarks, trust changes, AI checks, the "Add new info" form | **Not built.** The button is a disabled stub. An account can exist but cannot do anything yet |
+| Rate limits | **Not built**, including on sign-in routes |
 | Real Postgres path (`DATABASE_URL`, `db:seed`) | Written, never run against a real server |
 
 ### How a request flows
@@ -30,6 +37,12 @@ browser ── HTML/RSC ──> Next.js (apps/web) ── JSON ──> NestJS (a
   camera pose. Links are shareable, the back button works, and the text is in the HTML
   for search engines and screen readers.
 - The API contract lives in `packages/shared` as Zod schemas. Both sides import it.
+- Sign-in is Firebase Authentication. The browser signs in with Firebase and sends
+  the resulting ID token as `Authorization: Bearer` to `/api/v1/me` on the site's own
+  origin, which Next forwards to the API. The API verifies the token against Google's
+  public keys (it holds no Firebase secret) and creates the `users` row on the first
+  request. Firebase keeps the email address and password; the API never sees them.
+- With no Firebase project configured, sign-in is off and everything else works.
 - Tree layout is computed in the browser by a pure, deterministic function
   (`layout.ts`), so the same data always draws the same tree.
 
@@ -37,8 +50,9 @@ browser ── HTML/RSC ──> Next.js (apps/web) ── JSON ──> NestJS (a
 
 | Concept | Meaning |
 | --- | --- |
-| **Storyline** (`branches`) | One developing story. `active` ones rise from the trunk. `merged` ones ended by flowing into another storyline and are drawn as twigs |
-| **Node** (`nodes`) | One moment in a storyline. `seq` 1 is the oldest; the highest is the head, the live edge |
+| **Storyline** (`branches`) | One story. `active` ones are still developing and `concluded` ones are over; both rise from the trunk. `merged` ones ended by flowing into another storyline and are drawn as twigs |
+| **Provenance** (`nodes.provenance`) | Where a node's content came from: `demo` (invented), `ai_draft` (written by AI, unreviewed) or `reviewed`. The site tells readers which they are looking at |
+| **Node** (`nodes`) | One moment in a storyline. `seq` 1 is the oldest; the highest is the head, which is the live edge only while the storyline is `active` |
 | **Influence** (`influences`) | "This node in storyline A shaped that node in storyline B", with a weight from 0 to 1 and a one-line summary |
 | **Tag** (`tags`) | A root of the tree. Clicking it lists the storylines under it |
 
@@ -74,7 +88,7 @@ Rules the schema enforces or the service assumes:
 
 | Table | Purpose |
 | --- | --- |
-| `identities`, `sessions` | Sign-in (OIDC and passkeys). One user, many identities |
+| `users` (built) | One row per account, keyed by `firebase_uid`. Holds the handle, the trust balance and a copy of "email confirmed". Firebase Authentication holds identities and sessions, so there are no tables for them |
 | `answers` | Replies to `questions` |
 | `votes` (`user_id`, `subject_type`, `subject_id`, `value`) | One row per user per subject, unique. Counters updated asynchronously |
 | `watches` (`user_id`, `branch_id`) | Watch list, capped per user |
@@ -119,6 +133,16 @@ with its author recorded as AI, and published nodes that no person has reviewed 
 so. Without that provenance there is no way later to tell reviewed content from
 unreviewed, or to find and recheck what one bad run produced.
 
+What is built is the first half of that. Sonnet research agents each drafted one
+storyline to the brief in `apps/api/content/README.md`. Drafts are files in the
+repository, not proposals, because proposals do not exist yet; the API loads them into
+an empty database. Every point has a source, every node is stored as `ai_draft`, and
+the site says so on the header and on each node. No votes, watchers or questions are
+invented for them. A second set of agents then checked every point against its cited page (the brief is
+in the same file) and corrected about three in ten, mostly dates, figures and who
+said what. Still missing: a person reading each point against its source, a way to
+mark a node `reviewed`, and moving drafts into proposals once those exist.
+
 ### Trust
 
 - Capabilities unlock at thresholds: ask, answer, propose, review, moderate.
@@ -132,7 +156,7 @@ unreviewed, or to find and recheck what one bad run produced.
 ### Watching
 
 The landing page stays one cached document for everyone. After it paints, the browser
-asks `/v1/me` for the watch list and flies the camera to the first watched storyline's
+asks `/v1/me` (built, without a watch list yet) for the watch list and flies the camera to the first watched storyline's
 head. Personal data is never rendered into shared HTML.
 
 ## 5. Scale and reliability
@@ -176,11 +200,13 @@ head. Personal data is never rendered into shared HTML.
 | Edit wars on breaking news | Protection levels, slow mode, higher review threshold |
 | Deleted accounts | Anonymise authorship, keep revisions and ledger rows |
 | Link rot, removed videos | Store an archive link with every source. Check links periodically |
-| Image rights | Link out at first. Hosting uploads brings licensing, moderation and illegal-content scanning duties |
+| Image rights | Images will be uploaded to Firebase storage (decided). That brings licensing, moderation and illegal-content scanning duties, so the rules need settling before uploads open. Videos stay as links |
 | Defamation and takedowns | A takedown path with an audit trail. Get legal advice before launch |
 | Tag sprawl (`war`, `wars`, `conflict`) | Curated tags with aliases and merges. No free-text tags |
 | Many incoming influences on one node | Show the strongest three, link to the rest. The UI currently shows all |
-| Storylines longer than 8 nodes | Only the newest 8 are drawn. The API pages back; the scene does not draw older ones yet |
+| Storylines longer than 8 nodes | Only the newest 8 are drawn. The API pages back; the scene does not draw older ones yet. Drafted storylines are capped at 8 nodes for now |
+| Many storylines on the tree | Names are kept off each other on screen, at any zoom. With 14 the crown is full; past about 20 the tree needs paging or grouping |
+| A cited page disappears, or never existed | `check-links.mjs` finds addresses that answer 404. Two were found in the first drafts and the claims resting on them were removed. Sites that block automated visitors cannot be checked this way |
 | No WebGL, weak GPU | The text is server-rendered and readable, but there is no 2D fallback tree and no automatic quality reduction yet |
 | Colour-blind readers | Storylines are also labelled, but the split overlay leans on colour. Needs a second cue |
 | Reduced-motion preference | Honoured: camera moves and overlay animations become instant |
@@ -214,9 +240,10 @@ multi-region writes are the most expensive thing to get right.
 | --- | --- | --- |
 | Web | A host that runs Next natively at the edge, or containers running `next start` behind a CDN | Origins in 2–3 regions |
 | API | Containers in the same region as the database | Instances in each region reading from the nearest replica |
-| Database | Managed Postgres with point-in-time recovery | Read replicas per region. Writes still go to the one primary |
+| Database | Firebase's Postgres (SQL Connect, on Cloud SQL) with point-in-time recovery, reached through `DATABASE_URL` | Read replicas per region. Writes still go to the one primary |
+| Sign-in | Firebase Authentication | |
 | Cache and queue | Managed Redis: Next cache handler, rate limits, job queue | |
-| Media | Object storage behind the CDN | |
+| Media | Cloud Storage for Firebase behind the CDN | |
 
 If you self-host Next on more than one instance, three things are required, all from
 Next's own self-hosting guide: a shared cache handler so instances do not serve
@@ -239,8 +266,9 @@ user's reads to the primary for a few seconds after their own write.
 
 - The API is plain versioned JSON, so Kotlin and Swift clients can be generated from
   an OpenAPI document derived from the shared schemas. Not generated yet.
-- Use token-based sign-in (OAuth with PKCE) from the start so the apps are not an
-  afterthought of a cookie-only design.
+- Sign-in is already token-based: the API accepts a Firebase ID token as a bearer
+  token and uses no cookies. Firebase has Kotlin and Swift SDKs that produce the
+  same token, so the apps need nothing new from the API.
 - The 3D tree is the expensive part to port. Moving layout to the API (section 5)
   means each app only has to draw curves and points it is handed.
 
@@ -254,12 +282,19 @@ Decided on 3 December 2026:
 | Where does content come from on day one? | Drafted by AI, for now |
 | What does "Request new info" do? | It becomes "Add new info": a form for the latest information with sources, submitted for community review |
 | Head node date | "As of" its last update, not today's date |
+| First storylines | Russia–Ukraine war, the Iran conflict, the AI race, energy transition, return to the Moon, World War I, World War II, India–Pakistan wars, Vietnam War, Microsoft, Apple, Google, Yahoo, Meta |
+| Build order | Accounts first, then AI-drafted content |
+| Who drafts the AI content | Sonnet sub-agents |
+| Sign-in | Firebase Authentication, email and password with email verification |
+| Database | Postgres, hosted by Firebase (SQL Connect, which runs on Cloud SQL). The API connects to it directly with `DATABASE_URL`; SQL Connect's own query layer is not used. Firestore was considered and set aside: the model is relational, and its direct-from-client strengths go unused behind an API |
+| Images | Cloud Storage for Firebase. Needs the pay-as-you-go Blaze plan |
+| Videos | Stay as YouTube links. Hosting video means transcoding, download costs and harder moderation |
 
 Still open:
 
 1. **May the AI ever remove content by itself?** I recommend only for spam and abuse.
 2. **Who reviews AI-drafted content before a community exists?** Until someone does,
-   it is unreviewed and should be labelled that way.
+   it is unreviewed and is labelled that way. This now applies to all 14 storylines.
 3. **Scope:** current affairs only, or any knowledge with a timeline? It changes date
    precision and what "live" means.
 4. **Neutrality and sourcing rules for wars and politics**, and who the first

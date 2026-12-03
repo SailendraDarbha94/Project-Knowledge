@@ -1,0 +1,300 @@
+{
+  "slug": "world-war-i",
+  "title": "World War I",
+  "color": "#c9a27a",
+  "status": "concluded",
+  "draftedOn": "2026-12-03",
+  "nodes": [
+    {
+      "headline": "The assassination at Sarajevo sets off a July crisis that draws the great powers into war",
+      "occurredOn": "1914-06-28",
+      "occurredUntil": "1914-08-04",
+      "tags": ["war", "geopolitics", "history"],
+      "points": [
+        {
+          "date": "1914-06-28",
+          "text": "Archduke Franz Ferdinand, heir to the Austro-Hungarian throne, and his wife Sophie were shot dead in Sarajevo by Gavrilo Princip, a Bosnian Serb student.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Assassination_of_Archduke_Franz_Ferdinand"
+        },
+        {
+          "date": "1914-07-05",
+          "text": "On 5 and 6 July Germany gave Austria-Hungary its full backing, later called the blank cheque, and urged it to act quickly against Serbia.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/July_Crisis"
+        },
+        {
+          "date": "1914-07-23",
+          "text": "Austria-Hungary delivered an ultimatum to Serbia with a 48-hour deadline. Serbia replied on 25 July, accepting most demands but not all. Austria-Hungary judged the reply to be a rejection.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/July_Crisis"
+        },
+        {
+          "date": "1914-07-28",
+          "text": "Austria-Hungary declared war on Serbia. Russia ordered general mobilisation on 30 July. Germany declared war on Russia on 1 August and on France on 3 August, and Britain declared war on Germany on 4 August after the invasion of Belgium.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/July_Crisis"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "German armies destroy a Russian army in the east but are turned back at the Marne in the west",
+      "occurredOn": "1914-08-26",
+      "occurredUntil": "1914-09-12",
+      "tags": ["war", "history"],
+      "points": [
+        {
+          "date": "1914-08-30",
+          "text": "The main fighting at Tannenberg ran from 26 to 30 August, when a German army encircled the Russian Second Army in East Prussia. Its commander, General Samsonov, took his own life on 30 August, History.com says.",
+          "sourceUrl": "https://www.history.com/articles/battle-tannenberg"
+        },
+        {
+          "date": null,
+          "text": "Estimates of Russian Second Army losses differ. Hindenburg's memoirs give about 92,000 prisoners and 50,000 killed. The Russian historian Oleynikov puts total losses at no more than 80,000, and Nelipovich, working from unit reports, at up to about 120,000.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Battle_of_Tannenberg_(1914)"
+        },
+        {
+          "date": "1914-09-05",
+          "text": "From 5 to 12 September French and British forces fought the Germans near the Marne River, east of Paris. The German advance on Paris was repulsed and the Schlieffen Plan, Germany's plan for a quick victory in the west, failed. Historians differ on how decisive the battle was.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/First_Battle_of_the_Marne"
+        },
+        {
+          "date": "1914-09-12",
+          "text": "Casualty estimates for the Marne vary. Herwig gives about 300,000 for all sides. Clodfelter gives about 250,000 killed or wounded for France and 298,000 casualties for Germany. No exact official count exists.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/First_Battle_of_the_Marne"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Gallipoli, Verdun and the Somme: costly campaigns on several fronts bring no decisive result",
+      "occurredOn": "1915-04-25",
+      "occurredUntil": "1916-12-18",
+      "tags": ["war", "history"],
+      "points": [
+        {
+          "date": "1915-04-25",
+          "text": "Allied troops landed on the Gallipoli Peninsula, in the Ottoman Empire. The aim was to take the Dardanelles Strait, open a route to Russia through the Black Sea and push the Ottomans out of the war.",
+          "sourceUrl": "https://www.history.com/topics/world-war-i/battle-of-gallipoli"
+        },
+        {
+          "date": "1916-01-09",
+          "text": "The last Allied troops left Helles, ending the campaign. History.com gives more than 250,000 Allied casualties, including about 46,000 dead, and an estimated 250,000 Turkish casualties, including 65,000 killed, without naming a source for the figures.",
+          "sourceUrl": "https://www.history.com/topics/world-war-i/battle-of-gallipoli"
+        },
+        {
+          "date": "1916-02-21",
+          "text": "The German army began its attack on the French fortress area of Verdun. The battle lasted until 18 December 1916.",
+          "sourceUrl": "https://memorial-verdun.fr/en/ressources/la-bataille-de-verdun"
+        },
+        {
+          "date": "1916-07-01",
+          "text": "After a week of bombardment, the British and French attacked on the Somme. The British Army lost about 57,000 men killed, wounded or missing on the first day, the highest total in a single day in its history.",
+          "sourceUrl": "https://www.nam.ac.uk/explore/battle-somme"
+        },
+        {
+          "date": "1916-11-18",
+          "text": "General Haig ended the Somme offensive. The National Army Museum reports about 420,000 British Empire and 200,000 French casualties, and at least 450,000 German killed and wounded. Tanks were first used on 15 September. The Allies gained about 12 km.",
+          "sourceUrl": "https://www.nam.ac.uk/explore/battle-somme"
+        },
+        {
+          "date": "1916-12-18",
+          "text": "Verdun ended. The Verdun Memorial gives about 163,000 French and 143,000 German dead, and about 216,000 French and 190,000 German wounded, about 712,000 casualties in total.",
+          "sourceUrl": "https://memorial-verdun.fr/en/ressources/la-bataille-de-verdun"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.nam.ac.uk/explore/battle-somme",
+          "title": "National Army Museum: The Battle of the Somme"
+        }
+      ]
+    },
+    {
+      "headline": "Germany resumes submarine warfare and the United States declares war on Germany",
+      "occurredOn": "1917-01-31",
+      "occurredUntil": "1917-12-07",
+      "tags": ["war", "geopolitics", "history"],
+      "points": [
+        {
+          "date": "1917-01-31",
+          "text": "Germany told the United States that unrestricted submarine warfare would resume the next day. On 3 February President Wilson cut diplomatic relations with Germany.",
+          "sourceUrl": "https://history.state.gov/milestones/1914-1920/wwi"
+        },
+        {
+          "date": "1917-02-24",
+          "text": "Britain gave Wilson the Zimmermann Telegram, which British naval intelligence had decoded in January. In it Germany's foreign minister offered Mexico help in recovering lost territory in return for Mexican support in the war.",
+          "sourceUrl": "https://history.state.gov/milestones/1914-1920/wwi"
+        },
+        {
+          "date": "1917-04-02",
+          "text": "Wilson asked a joint session of Congress to declare war on Germany, citing submarine attacks and the attempt to ally with Mexico. The Senate voted for war on 4 April and the House two days later.",
+          "sourceUrl": "https://history.state.gov/milestones/1914-1920/wwi"
+        },
+        {
+          "date": "1917-12-07",
+          "text": "The United States declared war on Austria-Hungary, Germany's ally.",
+          "sourceUrl": "https://history.state.gov/milestones/1914-1920/wwi"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://history.state.gov/milestones/1914-1920/wwi",
+          "title": "US Office of the Historian: U.S. Entry into World War I"
+        }
+      ]
+    },
+    {
+      "headline": "Two revolutions in Russia lead to a separate peace with Germany at Brest-Litovsk",
+      "occurredOn": "1917-03-08",
+      "occurredUntil": "1918-03-03",
+      "tags": ["war", "geopolitics", "history"],
+      "points": [
+        {
+          "date": "1917-03-08",
+          "text": "The February Revolution began in Petrograd (23 February in the Russian calendar of the time). On 12 March the Duma, the Russian parliament, formed a provisional government.",
+          "sourceUrl": "https://www.history.com/topics/russia/russian-revolution"
+        },
+        {
+          "date": "1917-03-15",
+          "text": "Tsar Nicholas II abdicated. A provisional government took his place.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/march-15/czar-nicholas-ii-abdicates"
+        },
+        {
+          "date": "1917-11-07",
+          "text": "Lenin's Bolsheviks overthrew the provisional government on 6 and 7 November (24 and 25 October in the Russian calendar), in what became known as the October Revolution.",
+          "sourceUrl": "https://www.history.com/topics/russia/russian-revolution"
+        },
+        {
+          "date": "1918-01-08",
+          "text": "President Wilson set out fourteen points for a peace settlement to Congress, including self-determination for nations and an association of nations to protect the independence of states. The speech was distributed in Germany and Austria-Hungary.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/wilson-delivers-fourteen-points-speech"
+        },
+        {
+          "date": "1918-03-03",
+          "text": "Russia signed the Treaty of Brest-Litovsk with the Central Powers, ending its part in the war. It gave up Poland and the Baltic states and recognised the independence of Ukraine, Georgia and Finland.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/March-3/treaty-of-brest-litovsk-concluded"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Germany's spring offensive gains ground in 1918 but the Allies counter-attack at Amiens",
+      "occurredOn": "1918-03-21",
+      "occurredUntil": "1918-08-08",
+      "tags": ["war", "history"],
+      "points": [
+        {
+          "date": "1918-03-21",
+          "text": "Germany opened its spring offensive on the Western Front with a five-hour bombardment of Allied positions near the Somme River.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/april-5/first-stage-of-german-spring-offensive-ends"
+        },
+        {
+          "date": "1918-04-05",
+          "text": "General Ludendorff ended the first stage. German forces had advanced almost 40 miles, the largest gain by either side since 1914, and captured about 70,000 prisoners. History.com says Allied casualties were about 200,000 and German losses nearly as high.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/april-5/first-stage-of-german-spring-offensive-ends"
+        },
+        {
+          "date": "1918-08-08",
+          "text": "At 4.20 am the Australian and Canadian corps, supported by British and French forces, attacked near Amiens. Ludendorff later called it the black day of the German army. The attack opened the wider Allied offensive of the autumn.",
+          "sourceUrl": "https://www.awm.gov.au/articles/blog/battle-amiens"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.awm.gov.au/articles/blog/battle-amiens",
+          "title": "Australian War Memorial: 8 August 1918, the Black Day of the German Army"
+        }
+      ]
+    },
+    {
+      "headline": "The Kaiser falls and Germany signs an armistice that ends the fighting on 11 November 1918",
+      "occurredOn": "1918-11-09",
+      "occurredUntil": "1918-11-11",
+      "tags": ["war", "geopolitics", "history"],
+      "points": [
+        {
+          "date": "1918-11-09",
+          "text": "Emperor Wilhelm II was pushed out of power amid food shortages and protests. Philipp Scheidemann of the Social Democrats declared a republic from the Reichstag in Berlin. Later that day the communist Karl Liebknecht declared a separate socialist republic.",
+          "sourceUrl": "https://www.annefrank.org/en/timeline/96/november-revolution-germany-becomes-a-republic/"
+        },
+        {
+          "date": "1918-11-11",
+          "text": "The armistice was agreed at about 5 a.m. at Compiegne. Marshal Foch ordered hostilities to stop at 11 a.m. French time, and the guns on the Western Front fell silent.",
+          "sourceUrl": "https://theworldwar.org/learn/armistice"
+        },
+        {
+          "date": "1918-11-11",
+          "text": "The terms required Germany to leave France, Belgium and Alsace-Lorraine, to disarm, and to free Allied prisoners. The German delegation had 72 hours to accept. The terms were meant to stop Germany from resuming the war.",
+          "sourceUrl": "https://theworldwar.org/learn/armistice"
+        },
+        {
+          "date": null,
+          "text": "Totals for the war are disputed. A 2011 report cited by History.com gives about 9.7 million military and 6.8 million civilian deaths, about 16.5 million in all. Some counts include the Armenian genocide and the 1918 influenza pandemic, and others do not.",
+          "sourceUrl": "https://www.history.com/news/how-many-people-died-in-world-war-i"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://theworldwar.org/learn/armistice",
+          "title": "National WWI Museum and Memorial: The Armistice"
+        }
+      ]
+    },
+    {
+      "headline": "The Treaty of Versailles is signed in June 1919 and takes effect in January 1920",
+      "occurredOn": "1919-05-07",
+      "occurredUntil": "1920-03-19",
+      "tags": ["geopolitics", "history"],
+      "points": [
+        {
+          "date": "1919-05-07",
+          "text": "The Allies presented the draft treaty to Germany. Germany argued it did not follow Wilson's Fourteen Points and sent a counter-proposal on 29 May. The Allies replied on 16 June and gave five days to sign.",
+          "sourceUrl": "https://history.blog.gov.uk/2019/06/27/forward-or-backward-looking-the-treaty-of-versailles/"
+        },
+        {
+          "date": "1919-06-23",
+          "text": "Germany agreed to sign after its army chief said fighting could not be resumed and the British naval blockade continued.",
+          "sourceUrl": "https://history.blog.gov.uk/2019/06/27/forward-or-backward-looking-the-treaty-of-versailles/"
+        },
+        {
+          "date": "1919-06-28",
+          "text": "The treaty was signed in the Hall of Mirrors at Versailles, five years to the day after the Sarajevo assassination. It created the League of Nations and, in Article 231, assigned responsibility for the war to Germany.",
+          "sourceUrl": "https://history.blog.gov.uk/2019/06/27/forward-or-backward-looking-the-treaty-of-versailles/"
+        },
+        {
+          "date": "1919-06-28",
+          "text": "Germany lost about 10 percent of its prewar European territory and all its overseas possessions, and its army and navy were limited. In 1921 the reparations figure was set at 132 billion gold marks, about 32 billion US dollars, according to the US State Department.",
+          "sourceUrl": "https://history.state.gov/milestones/1914-1920/paris-peace"
+        },
+        {
+          "date": "1920-01-10",
+          "text": "The Treaty of Versailles came into force.",
+          "sourceUrl": "https://history.blog.gov.uk/2019/06/27/forward-or-backward-looking-the-treaty-of-versailles/"
+        },
+        {
+          "date": "1920-03-19",
+          "text": "The US Senate fell seven votes short of ratifying the treaty, partly over objections to Article 10 of the League covenant. The United States signed a separate peace with Germany on 25 August 1921.",
+          "sourceUrl": "https://history.state.gov/milestones/1914-1920/paris-peace"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://history.state.gov/milestones/1914-1920/paris-peace",
+          "title": "US Office of the Historian: The Paris Peace Conference and the Treaty of Versailles"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "direction": "to",
+      "otherSlug": "world-war-ii",
+      "thisNode": 8,
+      "otherEvent": "Outbreak of the Second World War in Europe, 1 September 1939",
+      "note": "The 1919 settlement, with its territorial changes and reparations, was later widely debated as part of the background to the Second World War."
+    }
+  ]
+}

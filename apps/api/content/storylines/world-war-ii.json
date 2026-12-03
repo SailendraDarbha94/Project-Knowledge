@@ -1,0 +1,361 @@
+{
+  "slug": "world-war-ii",
+  "title": "World War II",
+  "color": "#ff6b6b",
+  "status": "concluded",
+  "draftedOn": "2026-12-03",
+  "nodes": [
+    {
+      "headline": "Hitler takes power in Germany, and Japan and China go to war",
+      "occurredOn": "1933-01-30",
+      "occurredUntil": null,
+      "tags": [
+        "history",
+        "geopolitics",
+        "war"
+      ],
+      "points": [
+        {
+          "date": "1933-01-30",
+          "text": "President Paul von Hindenburg appointed Adolf Hitler chancellor of Germany.",
+          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/article/the-nazi-rise-to-power"
+        },
+        {
+          "date": "1933-03-23",
+          "text": "Parliament passed the Enabling Act, which let Hitler's government make laws without parliament's consent. The Nazis had used a fire at the Reichstag (parliament building) in February as a reason to restrict rights.",
+          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/article/the-nazi-rise-to-power"
+        },
+        {
+          "date": null,
+          "text": "In August 1934 a new law combined the offices of president and chancellor after Hindenburg's death, giving Hitler the powers of both.",
+          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/article/the-nazi-rise-to-power"
+        },
+        {
+          "date": "1937-07-07",
+          "text": "Chinese and Japanese troops clashed near the Marco Polo Bridge outside Beijing. The incident is generally taken as the start of the Second Sino-Japanese War, and fighting grew into full-scale war over the following weeks.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Marco_Polo_Bridge_incident"
+        },
+        {
+          "date": "1937-12-13",
+          "text": "Japanese forces took Nanjing and killed large numbers of civilians and prisoners. Britannica says the toll is debated, with most estimates from 100,000 to over 300,000.",
+          "sourceUrl": "https://www.britannica.com/event/Nanjing-Massacre"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://encyclopedia.ushmm.org/content/en/article/the-nazi-rise-to-power",
+          "title": "The Nazi Rise to Power (US Holocaust Memorial Museum)"
+        }
+      ]
+    },
+    {
+      "headline": "Germany and the Soviet Union sign a pact, then Germany invades Poland and Britain and France declare war",
+      "occurredOn": "1939-08-23",
+      "occurredUntil": "1939-10-06",
+      "tags": [
+        "war",
+        "geopolitics",
+        "history"
+      ],
+      "points": [
+        {
+          "date": "1939-08-23",
+          "text": "Germany and the Soviet Union signed a non-aggression pact in Moscow. A secret protocol attached to it divided eastern Europe into German and Soviet spheres of influence. Both documents are dated 23 August, although some accounts say the signing ran into the early hours of 24 August.",
+          "sourceUrl": "https://avalon.law.yale.edu/20th_century/addsepro.asp"
+        },
+        {
+          "date": "1939-09-01",
+          "text": "German troops invaded Poland. The US Holocaust Memorial Museum describes this as the event that triggered World War II.",
+          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/article/invasion-of-poland-fall-1939"
+        },
+        {
+          "date": "1939-09-03",
+          "text": "Britain and France, which had pledged to defend Poland, declared war on Germany. Their help to Poland was very limited.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Invasion_of_Poland"
+        },
+        {
+          "date": "1939-09-17",
+          "text": "The Soviet Union invaded Poland from the east.",
+          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/article/invasion-of-poland-fall-1939"
+        },
+        {
+          "date": "1939-10-06",
+          "text": "The campaign ended after the Polish defeat at the Battle of Kock. Germany and the Soviet Union took control of Poland, although Poland never formally surrendered.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Invasion_of_Poland"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://encyclopedia.ushmm.org/content/en/article/invasion-of-poland-fall-1939",
+          "title": "Invasion of Poland, Fall 1939 (US Holocaust Memorial Museum)"
+        }
+      ]
+    },
+    {
+      "headline": "Germany defeats France and fails to win air control over Britain",
+      "occurredOn": "1940-05-26",
+      "occurredUntil": "1940-10-31",
+      "tags": [
+        "war",
+        "history"
+      ],
+      "points": [
+        {
+          "date": "1940-05-26",
+          "text": "The evacuation of British and Allied troops from Dunkirk began. It ended on 4 June. More than 338,000 soldiers were rescued, about a third of them French, according to the Imperial War Museums.",
+          "sourceUrl": "https://www.iwm.org.uk/history/7-photos-from-the-dunkirk-evacuations"
+        },
+        {
+          "date": "1940-06-22",
+          "text": "France and Germany signed an armistice at Rethondes, the same place where the 1918 armistice was signed. France was split into a German-occupied zone and a zone left under French control.",
+          "sourceUrl": "https://www.britannica.com/event/Battle-of-France-World-War-II/The-fall-of-France-June-5-25-1940"
+        },
+        {
+          "date": "1940-07-10",
+          "text": "The Battle of Britain, an air campaign over southern England, is officially dated from this day. Its main phase of German attacks began on 13 August, known as Eagle Day.",
+          "sourceUrl": "https://www.rafbf.org/battle-britain/about-battle-britain/battle-timeline"
+        },
+        {
+          "date": "1940-09-27",
+          "text": "Germany, Italy and Japan signed the Tripartite Pact in Berlin. It was a defensive alliance, largely meant to deter the United States from entering the war.",
+          "sourceUrl": "https://www.nationalww2museum.org/war/articles/germany-japan-tripartite-pact"
+        },
+        {
+          "date": "1940-10-31",
+          "text": "The Battle of Britain is officially dated as ending. The Imperial War Museums report about 1,733 German aircraft destroyed against 915 British. Night bombing of British cities continued through the winter.",
+          "sourceUrl": "https://www.iwm.org.uk/history/battle-of-britain"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.iwm.org.uk/history/battle-of-britain",
+          "title": "Battle of Britain (Imperial War Museums)"
+        }
+      ]
+    },
+    {
+      "headline": "Germany invades the Soviet Union and Japan attacks Pearl Harbor, widening the war",
+      "occurredOn": "1941-06-22",
+      "occurredUntil": "1941-12-11",
+      "tags": [
+        "war",
+        "geopolitics",
+        "history"
+      ],
+      "points": [
+        {
+          "date": "1941-06-22",
+          "text": "Germany invaded the Soviet Union in Operation Barbarossa. The US Holocaust Memorial Museum calls it the largest German military operation of the war, with 134 full-strength divisions plus 73 more held in reserve.",
+          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/article/invasion-of-the-soviet-union-june-1941"
+        },
+        {
+          "date": null,
+          "text": "German troops reached the outskirts of Moscow by the end of 1941, but Soviet resistance stiffened from mid-August.",
+          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/article/invasion-of-the-soviet-union-june-1941"
+        },
+        {
+          "date": "1941-12-06",
+          "text": "The Soviet Union launched a major counteroffensive near Moscow.",
+          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/article/invasion-of-the-soviet-union-june-1941"
+        },
+        {
+          "date": "1941-12-07",
+          "text": "Japanese aircraft attacked the US fleet at Pearl Harbor. US leaders had doubted that Japan could strike American territory, so the attack was a surprise.",
+          "sourceUrl": "https://history.state.gov/milestones/1937-1945/pearl-harbor"
+        },
+        {
+          "date": "1941-12-08",
+          "text": "The United States declared war on Japan. Germany, Japan's ally under the Tripartite Pact, then declared war on the United States.",
+          "sourceUrl": "https://history.state.gov/milestones/1937-1945/pearl-harbor"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://history.state.gov/milestones/1937-1945/pearl-harbor",
+          "title": "Pearl Harbor, 1941 (Office of the Historian, US State Department)"
+        }
+      ]
+    },
+    {
+      "headline": "Nazi Germany carries out the Holocaust, the mass murder of European Jews",
+      "occurredOn": "1941-06-22",
+      "occurredUntil": "1945-05-08",
+      "tags": [
+        "history",
+        "war"
+      ],
+      "points": [
+        {
+          "date": null,
+          "text": "Mobile killing units began mass murder of Soviet Jews soon after the June 1941 invasion. The US Holocaust Memorial Museum calls the invasion a turning point in the Holocaust.",
+          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/article/invasion-of-the-soviet-union-june-1941"
+        },
+        {
+          "date": "1942-01-20",
+          "text": "Reinhard Heydrich, an SS leader, told 15 Nazi Party and government officials at Wannsee, near Berlin, of the Final Solution (the Nazi code name for murdering Europe's Jews). Jews in German-occupied Europe were to be deported to killing centers in German-occupied Poland. Killing had already begun.",
+          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/article/the-wannsee-conference-and-the-final-solution"
+        },
+        {
+          "date": null,
+          "text": "The US Holocaust Memorial Museum estimates that six million Jews were murdered by Nazi Germany and its allies and collaborators. It counts about 2.7 million at killing centers, about 2 million in mass shootings, and 800,000 to 1,000,000 in ghettos, labor camps and concentration camps.",
+          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/article/documenting-numbers-of-victims-of-the-holocaust-and-nazi-persecution"
+        },
+        {
+          "date": "1945-01-27",
+          "text": "Soviet troops entered Auschwitz and freed about 7,000 prisoners, according to the US Holocaust Memorial Museum.",
+          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/timeline-event/holocaust/1942-1945/soviet-forces-liberate-auschwitz"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://encyclopedia.ushmm.org/content/en/article/the-wannsee-conference-and-the-final-solution",
+          "title": "The Wannsee Conference and the Final Solution (US Holocaust Memorial Museum)"
+        }
+      ]
+    },
+    {
+      "headline": "Midway, Stalingrad and El Alamein turn the war against the Axis",
+      "occurredOn": "1942-06-04",
+      "occurredUntil": "1943-02-02",
+      "tags": [
+        "war",
+        "history"
+      ],
+      "points": [
+        {
+          "date": "1942-06-04",
+          "text": "In the Battle of Midway, US carrier aircraft sank Japanese carriers. The US Navy history command says the two fleets were roughly balanced afterwards, and the US soon took the offensive in the Pacific.",
+          "sourceUrl": "https://www.history.navy.mil/midway"
+        },
+        {
+          "date": "1942-07-17",
+          "text": "Some accounts date the start of the Battle of Stalingrad to this day. Others begin it in August 1942, when the main German assault on the city began.",
+          "sourceUrl": "https://www.jewishvirtuallibrary.org/the-battle-of-stalingrad"
+        },
+        {
+          "date": "1942-10-23",
+          "text": "The Second Battle of El Alamein in Egypt began with a bombardment by British and Allied forces. The break-out phase ran from 1 to 4 November. The battle forced German and Italian forces into a long retreat.",
+          "sourceUrl": "https://www.iwm.org.uk/history/second-world-war/north-africa-campaign/second-battle-of-el-alamein"
+        },
+        {
+          "date": "1943-02-02",
+          "text": "The remnants of the German Sixth Army surrendered at Stalingrad. Field Marshal Friedrich Paulus had surrendered on 31 January. About 91,000 German soldiers were taken prisoner.",
+          "sourceUrl": "https://www.jewishvirtuallibrary.org/the-battle-of-stalingrad"
+        },
+        {
+          "date": null,
+          "text": "Casualties at Stalingrad are not known precisely. EBSCO gives at least 750,000 Soviet military casualties (killed, wounded and missing), and estimates of up to two million combined German and Soviet losses, military and civilian.",
+          "sourceUrl": "https://www.ebsco.com/research-starters/military-history-and-science/battle-stalingrad"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.history.navy.mil/midway",
+          "title": "Battle of Midway (Naval History and Heritage Command)"
+        }
+      ]
+    },
+    {
+      "headline": "Allies land in Normandy and the Soviet army destroys much of German Army Group Centre",
+      "occurredOn": "1944-06-06",
+      "occurredUntil": null,
+      "tags": [
+        "war",
+        "history"
+      ],
+      "points": [
+        {
+          "date": "1944-06-06",
+          "text": "Allied forces landed on the Normandy coast of France on D-Day. The US Army says nearly 160,000 Allied troops landed along a 50-mile stretch of fortified coast.",
+          "sourceUrl": "https://www.army.mil/d-day/"
+        },
+        {
+          "date": "1944-06-06",
+          "text": "General Dwight Eisenhower was Supreme Commander and oversaw all air, land and sea units in the operation.",
+          "sourceUrl": "https://www.nam.ac.uk/explore/d-day"
+        },
+        {
+          "date": "1944-06-22",
+          "text": "The Soviet army opened Operation Bagration against German Army Group Centre in Belarus. Some sources date the first phase from 23 June.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Operation_Bagration"
+        },
+        {
+          "date": null,
+          "text": "Within weeks the Soviets destroyed 28 divisions of Army Group Centre. Estimates of German casualties vary widely, from about 300,000 to about 500,000, depending on the historian.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Operation_Bagration"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.iwm.org.uk/history/why-d-day-was-so-important-to-allied-victory",
+          "title": "Why D-Day was so important to Allied victory (Imperial War Museums)"
+        }
+      ]
+    },
+    {
+      "headline": "Germany and Japan surrender in 1945, and the United Nations is founded",
+      "occurredOn": "1945-05-07",
+      "occurredUntil": "1945-10-24",
+      "tags": [
+        "war",
+        "geopolitics",
+        "history"
+      ],
+      "points": [
+        {
+          "date": "1945-05-07",
+          "text": "General Alfred Jodl signed Germany's unconditional surrender at Eisenhower's headquarters in Reims. A second ceremony was held in Berlin at Soviet insistence, late on 8 May by Central European time (some accounts date it 9 May). The Western Allies marked 8 May as Victory in Europe Day, and Russia marks 9 May.",
+          "sourceUrl": "https://www.military.com/history/why-allies-forced-nazi-germany-surrender-twice-end-world-war-ii.html"
+        },
+        {
+          "date": "1945-06-26",
+          "text": "Representatives of 50 countries signed the United Nations Charter in San Francisco. Poland signed later, on 15 October.",
+          "sourceUrl": "https://research.un.org/en/unmembers/founders"
+        },
+        {
+          "date": "1945-07-17",
+          "text": "At the Potsdam Conference, which ran until 2 August, the Allies confirmed that Germany would be divided into four occupation zones, run by the Soviet, British, US and French armies. Berlin and Vienna were also divided into four zones.",
+          "sourceUrl": "https://www.britannica.com/event/Potsdam-Conference"
+        },
+        {
+          "date": "1945-08-06",
+          "text": "The United States dropped an atomic bomb on Hiroshima, and a second on Nagasaki on 9 August. Estimates of deaths differ: about 110,000 in total from 1940s US figures, and about 210,000 from a 1977 re-estimate.",
+          "sourceUrl": "https://thebulletin.org/2020/08/counting-the-dead-at-hiroshima-and-nagasaki/"
+        },
+        {
+          "date": "1945-09-02",
+          "text": "Japan's delegation signed the formal surrender on the USS Missouri. Emperor Hirohito had announced the surrender by radio on 15 August, and V-J Day is marked on different dates for this reason.",
+          "sourceUrl": "https://www.nationalww2museum.org/war/articles/what-and-when-v-j-day"
+        },
+        {
+          "date": "1945-10-24",
+          "text": "The UN Charter came into force after ratification by the five permanent members of the Security Council and a majority of the other signatories.",
+          "sourceUrl": "https://legal.un.org/avl/ha/cun/cun.html"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.iwm.org.uk/history/what-you-need-to-know-about-ve-day",
+          "title": "What you need to know about VE Day (Imperial War Museums)"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "direction": "from",
+      "otherSlug": "world-war-i",
+      "thisNode": 1,
+      "otherEvent": "The peace settlement that followed World War I (1919)",
+      "note": "The Second World War followed the First World War and its peace settlement, and the two are often studied together."
+    }
+  ]
+}

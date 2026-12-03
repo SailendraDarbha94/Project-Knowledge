@@ -1,0 +1,194 @@
+'use client';
+
+import type { Me } from '@yggdrasil/shared';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { AccountApiError, fetchMe, renameMe } from '@/lib/account/api';
+import { signInConfigured } from '@/lib/account/config';
+
+type Sdk = typeof import('@/lib/account/firebase');
+type User = import('@/lib/account/firebase').User;
+
+let sdkPromise: Promise<Sdk> | undefined;
+/** The Firebase SDK is a separate chunk, fetched once, after the page is readable. */
+const loadSdk = (): Promise<Sdk> =>
+  (sdkPromise ??= import('@/lib/account/firebase'));
+
+export type AccountState =
+  | { status: 'unconfigured' | 'loading' | 'signedOut' }
+  | {
+      status: 'signedIn';
+      email: string;
+      emailVerified: boolean;
+      /** The account record. Null until the API answers. */
+      me: Me | null;
+      /** The API could not be reached for the account record. */
+      meFailed: boolean;
+    };
+
+interface AccountActions {
+  signIn(email: string, password: string): Promise<void>;
+  signUp(email: string, password: string): Promise<void>;
+  signOut(): Promise<void>;
+  resetPassword(email: string): Promise<void>;
+  resendVerification(): Promise<void>;
+  /** Looks again at whether the email address has been confirmed, and says whether it is. */
+  recheck(): Promise<boolean>;
+  rename(handle: string): Promise<void>;
+}
+
+const AccountContext = createContext<(AccountActions & { account: AccountState }) | null>(
+  null,
+);
+
+const SIGN_IN_MESSAGES: Record<string, string> = {
+  'auth/invalid-credential': 'That email and password do not match an account.',
+  'auth/wrong-password': 'That email and password do not match an account.',
+  'auth/user-not-found': 'That email and password do not match an account.',
+  'auth/user-disabled': 'This account has been disabled.',
+  'auth/email-already-in-use': 'That email already has an account. Sign in instead.',
+  'auth/invalid-email': 'That does not look like an email address.',
+  'auth/weak-password': 'Choose a longer password.',
+  'auth/password-does-not-meet-requirements':
+    'That password does not meet the requirements. Try a longer one with mixed characters.',
+  'auth/too-many-requests': 'Too many attempts. Wait a few minutes and try again.',
+  'auth/network-request-failed':
+    'Could not reach the sign-in service. Check your connection and try again.',
+};
+
+/** Turns whatever went wrong into a sentence a person can act on. */
+function explain(error: unknown): Error {
+  if (error instanceof AccountApiError) {
+    if (error.status === 409) return new Error(`${error.message}.`);
+    if (error.status === 400) {
+      return new Error('Use 3 to 24 lower-case letters, digits or underscores.');
+    }
+    return new Error('The server could not be reached. Try again in a moment.');
+  }
+  const code =
+    error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+  return new Error(SIGN_IN_MESSAGES[code] ?? 'Something went wrong. Try again.');
+}
+
+export function AccountProvider({ children }: { children: ReactNode }) {
+  const [account, setAccount] = useState<AccountState>({
+    status: signInConfigured ? 'loading' : 'unconfigured',
+  });
+  /** Guards against an older, slower answer overwriting a newer one. */
+  const turn = useRef(0);
+
+  const sync = useCallback(async (user: User | null) => {
+    const mine = ++turn.current;
+    if (!user) {
+      setAccount({ status: 'signedOut' });
+      return;
+    }
+    setAccount((previous) => ({
+      status: 'signedIn',
+      email: user.email ?? '',
+      emailVerified: user.emailVerified,
+      me: previous.status === 'signedIn' ? previous.me : null,
+      meFailed: false,
+    }));
+    const me = await user
+      .getIdToken()
+      .then(fetchMe)
+      .catch(() => null);
+    if (mine !== turn.current) return;
+    setAccount((previous) =>
+      previous.status === 'signedIn'
+        ? { ...previous, me: me ?? previous.me, meFailed: me === null }
+        : previous,
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!signInConfigured) return;
+    let stopped = false;
+    let stopWatching = () => {};
+    loadSdk().then(
+      (sdk) => {
+        if (!stopped) stopWatching = sdk.watchUser((user) => void sync(user));
+      },
+      // Without the SDK nobody can sign in, but the site is still readable.
+      () => setAccount({ status: 'signedOut' }),
+    );
+    return () => {
+      stopped = true;
+      stopWatching();
+    };
+  }, [sync]);
+
+  const actions = useMemo<AccountActions>(() => {
+    const run = async <T,>(work: (sdk: Sdk) => Promise<T>): Promise<T> => {
+      try {
+        return await work(await loadSdk());
+      } catch (error) {
+        throw explain(error);
+      }
+    };
+    return {
+      signIn: (email, password) => run((sdk) => sdk.signIn(email, password)),
+      signUp: (email, password) => run((sdk) => sdk.signUp(email, password)),
+      signOut: () => run((sdk) => sdk.signOut()),
+      resetPassword: (email) => run((sdk) => sdk.resetPassword(email)),
+      resendVerification: () => run((sdk) => sdk.resendVerification()),
+      recheck: () =>
+        run(async (sdk) => {
+          const user = await sdk.refreshUser();
+          await sync(user);
+          return user?.emailVerified ?? false;
+        }),
+      rename: (handle) =>
+        run(async (sdk) => {
+          const user = sdk.currentUser();
+          if (!user) throw new Error('Signed out');
+          const me = await renameMe(await user.getIdToken(), handle);
+          setAccount((previous) =>
+            previous.status === 'signedIn' ? { ...previous, me, meFailed: false } : previous,
+          );
+        }),
+    };
+  }, [sync]);
+
+  // People confirm their address in another tab, then come back to this one.
+  const awaitingConfirmation = account.status === 'signedIn' && !account.emailVerified;
+  const { recheck } = actions;
+  useEffect(() => {
+    if (!awaitingConfirmation) return;
+    let checking = false;
+    const onReturn = () => {
+      // Both events fire when a tab regains focus; one check is enough.
+      if (checking || document.visibilityState !== 'visible') return;
+      checking = true;
+      recheck()
+        .catch(() => {})
+        .finally(() => {
+          checking = false;
+        });
+    };
+    document.addEventListener('visibilitychange', onReturn);
+    window.addEventListener('focus', onReturn);
+    return () => {
+      document.removeEventListener('visibilitychange', onReturn);
+      window.removeEventListener('focus', onReturn);
+    };
+  }, [awaitingConfirmation, recheck]);
+
+  const value = useMemo(() => ({ account, ...actions }), [account, actions]);
+  return <AccountContext value={value}>{children}</AccountContext>;
+}
+
+export function useAccount() {
+  const context = useContext(AccountContext);
+  if (!context) throw new Error('useAccount must be used inside <AccountProvider>');
+  return context;
+}

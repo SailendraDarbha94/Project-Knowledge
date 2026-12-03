@@ -1,0 +1,343 @@
+{
+  "slug": "iran-war",
+  "title": "Iran–Israel–US conflict",
+  "color": "#ffc857",
+  "status": "active",
+  "draftedOn": "2026-12-03",
+  "nodes": [
+    {
+      "headline": "The nuclear deal of 2015 is signed, then undone by the US withdrawal in 2018 and Iran's step-by-step breaches",
+      "occurredOn": "2015-07-14",
+      "occurredUntil": "2019-07-08",
+      "tags": [
+        "geopolitics",
+        "history"
+      ],
+      "points": [
+        {
+          "date": "2015-07-14",
+          "text": "Iran and six world powers announce a comprehensive nuclear agreement, known as the JCPOA. It limits Iran's enrichment of uranium in return for relief from sanctions.",
+          "sourceUrl": "https://www.armscontrol.org/factsheets/Timeline-of-Nuclear-Diplomacy-With-Iran"
+        },
+        {
+          "date": "2016-01-16",
+          "text": "The JCPOA enters into force and Iran receives sanctions relief, according to the Council on Foreign Relations.",
+          "sourceUrl": "https://www.cfr.org/global-conflict-tracker/conflict/confrontation-between-united-states-and-iran"
+        },
+        {
+          "date": "2018-05-08",
+          "text": "The Trump administration withdraws the United States from the JCPOA and reimposes nuclear-related sanctions. Iran says it will try to keep the deal going with the other parties.",
+          "sourceUrl": "https://www.armscontrol.org/factsheets/Timeline-of-Nuclear-Diplomacy-With-Iran"
+        },
+        {
+          "date": "2019-05-08",
+          "text": "Iran announces it will no longer be bound by the deal's limits on enriched uranium stockpiles and heavy water.",
+          "sourceUrl": "https://www.armscontrol.org/factsheets/Timeline-of-Nuclear-Diplomacy-With-Iran"
+        },
+        {
+          "date": "2019-07-01",
+          "text": "Iran announces, and the IAEA confirms, that its stock of uranium enriched to 3.67 percent has passed the 300 kg limit set by the deal. The IAEA is the UN nuclear watchdog.",
+          "sourceUrl": "https://www.armscontrol.org/factsheets/Timeline-of-Nuclear-Diplomacy-With-Iran"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.armscontrol.org/factsheets/Timeline-of-Nuclear-Diplomacy-With-Iran",
+          "title": "Arms Control Association: Timeline of nuclear diplomacy with Iran"
+        }
+      ]
+    },
+    {
+      "headline": "Iran and Israel trade direct strikes for the first time, in April and October 2024",
+      "occurredOn": "2024-04-01",
+      "occurredUntil": "2024-10-26",
+      "tags": [
+        "war",
+        "geopolitics"
+      ],
+      "points": [
+        {
+          "date": "2024-04-01",
+          "text": "A strike on an Iranian consular building in Damascus kills two Revolutionary Guard generals. Israel is widely blamed but does not publicly acknowledge it. Iran promises revenge.",
+          "sourceUrl": "https://www.pbs.org/newshour/world/a-timeline-of-recent-events-that-led-to-irans-assault-on-israel"
+        },
+        {
+          "date": "2024-04-14",
+          "text": "Iran launches more than 300 drones and missiles at Israel, its first direct attack on Israeli territory. PBS reports that Israeli air defences and a coalition of countries intercepted almost all of them.",
+          "sourceUrl": "https://www.pbs.org/newshour/world/a-timeline-of-recent-events-that-led-to-irans-assault-on-israel"
+        },
+        {
+          "date": "2024-07-31",
+          "text": "Hamas political chief Ismail Haniyeh is killed in an air strike on his building in Tehran. Hamas and Iran blame Israel.",
+          "sourceUrl": "https://www.aljazeera.com/news/2024/10/2/timeline-the-key-moments-that-led-to-irans-missile-attacks-on-israel"
+        },
+        {
+          "date": "2024-09-27",
+          "text": "Israel kills Hezbollah leader Hassan Nasrallah in a strike on a residential block in Beirut, after days of heavy air strikes on Lebanon.",
+          "sourceUrl": "https://www.aljazeera.com/news/2024/10/2/timeline-the-key-moments-that-led-to-irans-missile-attacks-on-israel"
+        },
+        {
+          "date": "2024-10-01",
+          "text": "On the evening of 1 October Iran fires at least 180 ballistic missiles at Israel. Iran says it is answering the killings of Hamas, Hezbollah and Revolutionary Guard leaders.",
+          "sourceUrl": "https://www.pbs.org/newshour/world/israel-says-it-launched-strikes-on-military-targets-in-iran-after-explosions-heard-near-tehran"
+        },
+        {
+          "date": "2024-10-26",
+          "text": "Israel says it struck missile factories, air defence sites and other Iranian military targets. PBS describes it as the first time Israel's military had openly attacked Iran.",
+          "sourceUrl": "https://www.pbs.org/newshour/world/israel-says-it-launched-strikes-on-military-targets-in-iran-after-explosions-heard-near-tehran"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.pbs.org/newshour/world/a-timeline-of-recent-events-that-led-to-irans-assault-on-israel",
+          "title": "PBS NewsHour: Timeline of events that led to Iran's assault on Israel"
+        }
+      ]
+    },
+    {
+      "headline": "Israel and the US strike Iranian nuclear sites in the 12-day war of June 2025",
+      "occurredOn": "2025-06-12",
+      "occurredUntil": "2025-06-24",
+      "tags": [
+        "war",
+        "geopolitics"
+      ],
+      "points": [
+        {
+          "date": "2025-06-12",
+          "text": "The IAEA board passes a resolution, put forward by the US, UK, France and Germany, finding Iran in breach of its nuclear obligations. This is the day before Israel's attack.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Twelve-Day_War"
+        },
+        {
+          "date": "2025-06-13",
+          "text": "Israel strikes Iran, including the Natanz enrichment plant and the Isfahan nuclear complex, during a period of US-Iran nuclear talks. Iran answers with drones and missiles.",
+          "sourceUrl": "https://www.aljazeera.com/news/2025/6/24/is-the-12-day-israel-iran-war-really-over-and-who-gained"
+        },
+        {
+          "date": "2025-06-22",
+          "text": "In the night of 21 to 22 June the US strikes the Fordow, Natanz and Isfahan nuclear sites. President Trump says they were obliterated. The extent of underground damage was not independently confirmed.",
+          "sourceUrl": "https://www.aljazeera.com/news/2025/6/24/is-the-12-day-israel-iran-war-really-over-and-who-gained"
+        },
+        {
+          "date": "2025-06-23",
+          "text": "Iran fires missiles at the US Al Udeid air base in Qatar. Trump then announces a ceasefire. It takes effect on 24 June after a brief exchange of fire over alleged violations.",
+          "sourceUrl": "https://www.aljazeera.com/news/2025/6/24/is-the-12-day-israel-iran-war-really-over-and-who-gained"
+        },
+        {
+          "date": "2025-06-24",
+          "text": "Al Jazeera reports that the IAEA could not assess Fordow and that the location of about 400 kg of highly enriched uranium was unclear. Iran's atomic energy chief said production would continue.",
+          "sourceUrl": "https://www.aljazeera.com/news/2025/6/24/is-the-12-day-israel-iran-war-really-over-and-who-gained"
+        },
+        {
+          "date": null,
+          "text": "Death tolls differ by source. Israeli authorities report 33 killed. The Iranian government reports 1,060 killed. The rights group HRANA reports 1,190 killed.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Twelve-Day_War"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.aljazeera.com/news/2025/6/24/is-the-12-day-israel-iran-war-really-over-and-who-gained",
+          "title": "Al Jazeera: Is the 12-day Israel-Iran war really over, and who gained what?"
+        }
+      ]
+    },
+    {
+      "headline": "Protests inside Iran, then indirect US-Iran nuclear talks in Oman as fears of war grow",
+      "occurredOn": "2025-12-20",
+      "occurredUntil": "2026-02-06",
+      "tags": [
+        "geopolitics",
+        "war"
+      ],
+      "points": [
+        {
+          "date": null,
+          "text": "In late December 2025 mass protests over economic hardship begin in Iran.",
+          "sourceUrl": "https://www.cfr.org/global-conflict-tracker/conflict/confrontation-between-united-states-and-iran"
+        },
+        {
+          "date": null,
+          "text": "A crackdown and an internet blackout follow. The Council on Foreign Relations cites estimates of more than 6,000 protesters killed.",
+          "sourceUrl": "https://www.cfr.org/global-conflict-tracker/conflict/confrontation-between-united-states-and-iran"
+        },
+        {
+          "date": "2026-02-06",
+          "text": "Iran and the US hold indirect talks in Oman. Iran's foreign minister calls them a good start. The US wants Iran to give up enrichment fully and to discuss missiles and allied groups. Iran says only the nuclear programme is on the table.",
+          "sourceUrl": "https://www.aljazeera.com/news/2026/2/6/iran-us-hold-talks-in-oman-as-fears-of-war-hang-over-region"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "The US and Israel attack Iran, Khamenei is killed, and Iran closes the Strait of Hormuz",
+      "occurredOn": "2026-02-28",
+      "occurredUntil": "2026-04-07",
+      "tags": [
+        "war",
+        "geopolitics",
+        "energy"
+      ],
+      "points": [
+        {
+          "date": "2026-02-28",
+          "text": "The US and Israel attack Iran and kill Supreme Leader Ali Khamenei. Mojtaba Khamenei is later appointed to succeed him. Iran retaliates against Israel, US bases in Gulf states and Gulf energy sites, according to the Council on Foreign Relations.",
+          "sourceUrl": "https://www.cfr.org/global-conflict-tracker/conflict/confrontation-between-united-states-and-iran"
+        },
+        {
+          "date": "2026-03-04",
+          "text": "Al Jazeera describes the Strait of Hormuz, which carries about a fifth of the world's oil, as effectively closed. An IRGC naval official says Iran has complete control of it. Brent crude passes 82 dollars a barrel.",
+          "sourceUrl": "https://www.aljazeera.com/news/2026/3/4/irgc-says-iran-in-complete-control-of-strait-of-hormuz-amid-trump-threats"
+        },
+        {
+          "date": "2026-03-11",
+          "text": "IEA member countries agree to release 400 million barrels of emergency oil stocks, the largest release the agency has coordinated. The IEA calls the war the largest supply disruption in the history of the oil market.",
+          "sourceUrl": "https://www.iea.org/topics/the-middle-east-and-global-energy-markets"
+        },
+        {
+          "date": "2026-03-25",
+          "text": "Reuters lists tolls it could not verify. HRANA, a US-based rights group, reports 3,268 killed in Iran, including 1,443 civilians. Iranian state media gave 1,270 earlier. Israel's ambulance service reports 16 killed by Iranian missiles. The US military reports 13 service members dead.",
+          "sourceUrl": "https://www.arabnews.pk/node/2637548/middle-east"
+        },
+        {
+          "date": "2026-04-07",
+          "text": "Pakistan mediates a two-week US-Iran ceasefire, announced as 7 April in some time zones and 8 April in others. Israel says it does not cover Lebanon. Pakistan says it does. Iran, the UAE and Kuwait report attacks within hours.",
+          "sourceUrl": "https://aljazeera.com/news/2026/4/8/us-iran-ceasefire-deal-what-are-the-terms-and-whats-next"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.iea.org/topics/the-middle-east-and-global-energy-markets",
+          "title": "IEA: The Middle East and global energy markets"
+        }
+      ]
+    },
+    {
+      "headline": "Talks in Islamabad fail, the US blockades Iranian ports, then the two sides sign a memorandum",
+      "occurredOn": "2026-04-12",
+      "occurredUntil": "2026-06-17",
+      "tags": [
+        "war",
+        "geopolitics",
+        "energy"
+      ],
+      "points": [
+        {
+          "date": "2026-04-12",
+          "text": "After the Islamabad talks fail, President Trump announces a naval blockade. It takes effect on 13 April. US Central Command says it applies to ships going to or from Iranian ports.",
+          "sourceUrl": "https://www.centcom.mil/MEDIA/PUBLIC-RELEASES/Article/4457255/us-to-blockade-ships-entering-or-exiting-iranian-ports/"
+        },
+        {
+          "date": null,
+          "text": "In late April 2026 Brent crude peaks at more than 60 percent above its level before the conflict, according to the IEA.",
+          "sourceUrl": "https://www.iea.org/topics/the-middle-east-and-global-energy-markets"
+        },
+        {
+          "date": "2026-06-14",
+          "text": "A Pakistan-mediated interim deal is agreed. It covers reopening the Strait of Hormuz, an end to fighting between Hezbollah and Israel in Lebanon, and a 60-day halt to hostilities.",
+          "sourceUrl": "https://www.cfr.org/global-conflict-tracker/conflict/confrontation-between-united-states-and-iran"
+        },
+        {
+          "date": "2026-06-17",
+          "text": "The US and Iran sign a 14-point memorandum of understanding. Outlets differ on who signed it: Al Jazeera says Presidents Pezeshkian and Trump did so electronically. It opens a 60-day window to negotiate a wider deal on the nuclear programme, sanctions and the strait.",
+          "sourceUrl": "https://www.aljazeera.com/amp/news/2026/8/17/us-iran-memorandum-of-understanding-expires-how-and-why-it-fell-apart"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "The memorandum breaks down over Hormuz shipping routes, strikes resume and the blockade returns",
+      "occurredOn": "2026-06-25",
+      "occurredUntil": "2026-08-17",
+      "tags": [
+        "war",
+        "geopolitics",
+        "energy"
+      ],
+      "points": [
+        {
+          "date": "2026-06-25",
+          "text": "The Singapore-flagged Ever Lovely is struck near Oman's coast, on a route backed by the US. Iran does not claim the attack. Trump calls it a violation of the ceasefire. The two sides disagree over who may authorise routes through the strait.",
+          "sourceUrl": "https://www.aljazeera.com/amp/news/2026/8/17/us-iran-memorandum-of-understanding-expires-how-and-why-it-fell-apart"
+        },
+        {
+          "date": "2026-06-27",
+          "text": "US Central Command strikes missile, drone and radar sites on Iran's south coast. Iran says this breached the memorandum and attacks US installations the same day. Washington says it was responding to the ship attack.",
+          "sourceUrl": "https://www.aljazeera.com/amp/news/2026/8/17/us-iran-memorandum-of-understanding-expires-how-and-why-it-fell-apart"
+        },
+        {
+          "date": "2026-07-14",
+          "text": "The US blockade of ships to and from Iranian ports takes effect again at 20:00 GMT, alongside new US strikes. Trump says Iran shot first. Iran's deputy foreign minister says the US destroyed the memorandum.",
+          "sourceUrl": "https://www.aljazeera.com/news/2026/7/14/us-strikes-new-targets-in-iran-as-tehran-hits-gulf-states-hormuz"
+        },
+        {
+          "date": "2026-08-17",
+          "text": "The memorandum expires. Iran's foreign ministry spokesperson says the 60-day deadline is moot because no talks began after what Iran calls US violations. Analysts quoted by Al Jazeera blame vague drafting and mistrust.",
+          "sourceUrl": "https://www.aljazeera.com/amp/news/2026/8/17/us-iran-memorandum-of-understanding-expires-how-and-why-it-fell-apart"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Where things stand: blockade, mines and tanker attacks continue and the nuclear dispute is unresolved",
+      "occurredOn": "2026-10-11",
+      "occurredUntil": null,
+      "tags": [
+        "war",
+        "geopolitics",
+        "energy"
+      ],
+      "points": [
+        {
+          "date": "2026-10-11",
+          "text": "US Vice President JD Vance said the week before that Iran must make a meaningful cut to its enrichment capacity, a softer line than zero enrichment. Iran says diluting its highly enriched uranium could be discussed but rejects giving up enrichment.",
+          "sourceUrl": "https://www.aljazeera.com/news/2026/10/11/hormuz-attacks-intensify-as-efforts-to-end-war-on-iran-stall"
+        },
+        {
+          "date": "2026-11-13",
+          "text": "The IEA's November report puts Gulf crude flows in October at 15 million barrels a day, about 82 percent of pre-war levels. Total Gulf oil exports were 18.4 million, 26 percent below pre-war. The IEA warns attacks on shipping threaten the recovery.",
+          "sourceUrl": "https://www.iea.org/reports/oil-market-report-november-2026"
+        },
+        {
+          "date": "2026-11-24",
+          "text": "Al Jazeera counts more than 25 tankers hit in a week. Iran's navy says two struck mines in a zone it called restricted. Crossings fell over 40 percent in November, by MarineTraffic data. Brent was 88.35 dollars. Iran says the strait stays shut until hostilities end, the blockade lifts and sanctions end.",
+          "sourceUrl": "https://aljazeera.com/news/2026/11/24/hormuz-oil-traffic-is-down-40-percent-are-irans-tanker-attacks-working"
+        },
+        {
+          "date": "2026-11-27",
+          "text": "US forces disable a commercial vessel that they say violated the blockade. A strike in Kuwait kills two Italian contractors. Italy and Kuwait attribute it to Iran, which denies responsibility.",
+          "sourceUrl": "https://www.cfr.org/global-conflict-tracker/conflict/confrontation-between-united-states-and-iran"
+        },
+        {
+          "date": "2026-12-01",
+          "text": "An IRGC navy official says the Guards will soon carry out plans to counter the US blockade, with military and non-military steps. Treasury Secretary Bessent said on 30 November more closures and seizures would follow. Trump told Axios on 29 November he had not authorised renewed strikes.",
+          "sourceUrl": "https://www.iranintl.com/en/202612015342"
+        },
+        {
+          "date": null,
+          "text": "As of early December 2026 the Council on Foreign Relations lists the conflict's status as worsening and says the future of the June interim deal remains uncertain.",
+          "sourceUrl": "https://www.cfr.org/global-conflict-tracker/conflict/confrontation-between-united-states-and-iran"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.cfr.org/global-conflict-tracker/conflict/confrontation-between-united-states-and-iran",
+          "title": "Council on Foreign Relations: Conflict with Iran, chronology and status"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "direction": "to",
+      "otherSlug": "energy-transition",
+      "thisNode": 5,
+      "otherEvent": "Energy security and oil-supply concerns, 2026",
+      "note": "The closure of the Strait of Hormuz in March 2026 caused what the IEA calls the largest oil supply disruption on record."
+    }
+  ]
+}

@@ -15,7 +15,7 @@ import type {
   TagBranchesQuery,
   TreeSnapshot,
 } from '@yggdrasil/shared';
-import { and, asc, desc, eq, gt, inArray, lt, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, lt, lte, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '../db/database.js';
 import { DB } from '../db/db.module.js';
@@ -81,14 +81,15 @@ export class GraphService {
   constructor(@Inject(DB) private readonly db: Database) {}
 
   /**
-   * The landing scene: the most active storylines, the merged threads that
-   * flow into them (drawn as twigs), the links between them and the top tags.
+   * The landing scene: the most recently active storylines, running or
+   * concluded, the merged threads that flow into them (drawn as twigs), the
+   * links between them and the top tags.
    */
   async getTree(): Promise<TreeSnapshot> {
     const active = await this.db
       .select()
       .from(branches)
-      .where(eq(branches.status, 'active'))
+      .where(ne(branches.status, 'merged'))
       .orderBy(desc(branches.lastActivityAt), desc(branches.id))
       .limit(TREE_BRANCHES);
     const activeNodes = await this.recentNodes(active.map((b) => b.id));
@@ -123,7 +124,7 @@ export class GraphService {
     const nodeRows = [...activeNodes, ...twigNodes];
     const nodeIds = nodeRows.map((n) => n.id);
 
-    const [tagsByBranch, influenceRows, topTags] = await Promise.all([
+    const [tagsByBranch, influenceRows, topTags, provenanceRows] = await Promise.all([
       this.tagSlugsByBranch(placed.map((p) => p.branch.id)),
       nodeIds.length
         ? this.db
@@ -143,6 +144,12 @@ export class GraphService {
             )
         : [],
       this.listTags(),
+      nodeIds.length
+        ? this.db
+            .selectDistinct({ provenance: nodes.provenance })
+            .from(nodes)
+            .where(inArray(nodes.id, nodeIds))
+        : [],
     ]);
 
     const nodesByBranch = new Map<string, NodeSummary[]>();
@@ -161,6 +168,7 @@ export class GraphService {
       })),
       influences: influenceRows,
       tags: topTags,
+      provenance: provenanceRows.map((row) => row.provenance).sort(),
     };
   }
 
@@ -277,6 +285,7 @@ export class GraphService {
       occurredOn: node.occurredOn,
       occurredUntil: node.occurredUntil,
       updatedAt: node.updatedAt.toISOString(),
+      provenance: node.provenance,
       branch: {
         id: branch.id,
         slug: branch.slug,
@@ -319,7 +328,7 @@ export class GraphService {
       .limit(TREE_TAGS);
   }
 
-  /** Active storylines under a tag, keyset-paginated on the chosen counter. */
+  /** Storylines under a tag, running or concluded, keyset-paginated on the chosen counter. */
   async getTagBranches(
     slug: string,
     query: TagBranchesQuery,
@@ -342,7 +351,7 @@ export class GraphService {
       .where(
         and(
           eq(branchTags.tagId, tag.id),
-          eq(branches.status, 'active'),
+          ne(branches.status, 'merged'),
           after
             ? or(
                 lt(sortColumn, after[0]),

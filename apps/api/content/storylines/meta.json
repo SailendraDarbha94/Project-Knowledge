@@ -1,0 +1,343 @@
+{
+  "slug": "meta",
+  "title": "Meta",
+  "color": "#5b8cff",
+  "status": "active",
+  "draftedOn": "2026-12-03",
+  "nodes": [
+    {
+      "headline": "Facebook launches in 2004 and adds the News Feed in 2006",
+      "occurredOn": "2004-02-04",
+      "occurredUntil": "2006-09-08",
+      "tags": [
+        "technology",
+        "business"
+      ],
+      "points": [
+        {
+          "date": "2004-02-04",
+          "text": "Facebook launched as The Facebook on February 4, 2004, started by Harvard student Mark Zuckerberg.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/february-4/facebook-launches-mark-zuckerberg"
+        },
+        {
+          "date": null,
+          "text": "In 2005 the site dropped \"The\" and became simply Facebook, according to Britannica.",
+          "sourceUrl": "https://kids.britannica.com/students/article/Facebook/544333"
+        },
+        {
+          "date": "2006-09-05",
+          "text": "Facebook launched the News Feed, a stream of friends' updates on the home page, when it had about 10 million users. Many users reacted with hostility, and a protest group of over a million members formed.",
+          "sourceUrl": "https://fortune.com/2016/09/06/facebook-news-feed-anniversary/"
+        },
+        {
+          "date": "2006-09-08",
+          "text": "Mark Zuckerberg apologised in an open letter on September 8, saying the company had done a poor job explaining News Feed and giving users control. Fortune reports that about 10 percent of users threatened to leave or boycott, according to an early team member, Ruchi Sanghvi.",
+          "sourceUrl": "https://epublications.marquette.edu/zuckerberg_files_transcripts/12"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Facebook buys Instagram, goes public, then buys WhatsApp",
+      "occurredOn": "2012-04-09",
+      "occurredUntil": "2014-02-19",
+      "tags": [
+        "business",
+        "technology"
+      ],
+      "points": [
+        {
+          "date": "2012-04-09",
+          "text": "Facebook announced a deal to buy Instagram, a photo-sharing app, for about $1 billion in cash and shares. It said Instagram would keep running as its own product.",
+          "sourceUrl": "https://about.fb.com/news/2012/04/facebook-to-acquire-instagram/"
+        },
+        {
+          "date": "2012-05-17",
+          "text": "Facebook priced its initial public offering (IPO, the first sale of shares to the public) at $38 per share. It offered 421,233,615 Class A shares, 180 million of them from the company itself.",
+          "sourceUrl": "https://about.fb.com/news/2012/05/facebook-announces-pricing-of-initial-public-offering/"
+        },
+        {
+          "date": "2012-05-18",
+          "text": "Shares began trading on Nasdaq on May 18. History.com reports the offering raised about $16 billion at a valuation of about $104 billion.",
+          "sourceUrl": "https://www.history.com/this-day-in-history/May-18/facebook-raises-16-billion-in-largest-tech-ipo-in-u-s-history"
+        },
+        {
+          "date": "2014-02-19",
+          "text": "Facebook agreed to buy the messaging service WhatsApp for about $16 billion: $4 billion in cash and about $12 billion in shares. A further $3 billion in restricted stock for WhatsApp staff, vesting over four years, brings the total to about $19 billion. WhatsApp had over 450 million monthly users.",
+          "sourceUrl": "https://about.fb.com/news/2014/02/facebook-to-acquire-whatsapp/"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://about.fb.com/news/2014/02/facebook-to-acquire-whatsapp/",
+          "title": "Facebook newsroom: Facebook to Acquire WhatsApp"
+        }
+      ]
+    },
+    {
+      "headline": "Cambridge Analytica reports lead to regulatory fines",
+      "occurredOn": "2018-03-17",
+      "occurredUntil": "2023-05-22",
+      "tags": [
+        "technology",
+        "business",
+        "geopolitics"
+      ],
+      "points": [
+        {
+          "date": "2018-03-17",
+          "text": "The Guardian and The New York Times reported that the data firm Cambridge Analytica had obtained Facebook user data. Facebook later confirmed that data on potentially more than 87 million users was involved. Cambridge Analytica had claimed 30 million profiles.",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Facebook%E2%80%93Cambridge_Analytica_data_scandal"
+        },
+        {
+          "date": "2018-04-10",
+          "text": "Mark Zuckerberg testified before the US Congress about the data misuse.",
+          "sourceUrl": "https://www.pbs.org/newshour/show/mark-zuckerberg-grilled-by-senate-on-data-privacy-global-influence-and-past-mistakes"
+        },
+        {
+          "date": "2019-07-24",
+          "text": "Facebook agreed to pay the US Federal Trade Commission (FTC) a $5 billion penalty for breaking a 2012 FTC order on user privacy. The FTC called it the largest privacy penalty ever imposed on a company. The settlement ran for 20 years and added a board privacy committee.",
+          "sourceUrl": "https://ftc.gov/news-events/press-releases/2019/07/ftc-imposes-5-billion-penalty-sweeping-new-privacy-restrictions"
+        },
+        {
+          "date": "2019-07-24",
+          "text": "On the same day Facebook also agreed to pay $100 million to settle US Securities and Exchange Commission charges that it misled investors by presenting the risk of user data misuse as hypothetical after it knew of the Cambridge Analytica case. It did not admit or deny the charges.",
+          "sourceUrl": "https://www.sec.gov/newsroom/press-releases/2019-140"
+        },
+        {
+          "date": "2023-05-22",
+          "text": "Ireland's Data Protection Commission announced a fine of 1.2 billion euros on Meta Ireland. It found that Meta kept sending EU users' data to the US without adequate safeguards after a 2020 EU court ruling.",
+          "sourceUrl": "https://www.dataprotection.ie/en/news-media/press-releases/Data-Protection-Commission-announces-conclusion-of-inquiry-into-Meta-Ireland"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://ftc.gov/news-events/press-releases/2019/07/ftc-imposes-5-billion-penalty-sweeping-new-privacy-restrictions",
+          "title": "FTC press release: $5 billion penalty and new privacy restrictions"
+        }
+      ]
+    },
+    {
+      "headline": "The FTC sues to unwind the Instagram and WhatsApp deals and loses",
+      "occurredOn": "2020-12-09",
+      "occurredUntil": "2025-11-18",
+      "tags": [
+        "business",
+        "geopolitics"
+      ],
+      "points": [
+        {
+          "date": "2020-12-09",
+          "text": "The FTC sued Facebook, alleging it kept a monopoly in personal social networking through its Instagram and WhatsApp purchases and limits on developers. It asked for remedies that could include selling the two apps. These were allegations, not findings.",
+          "sourceUrl": "https://www.ftc.gov/news-events/news/press-releases/2020/12/ftc-sues-facebook-illegal-monopolization"
+        },
+        {
+          "date": "2025-11-18",
+          "text": "Judge James Boasberg ruled for Meta after a trial that ended in late May 2025. He found the FTC had not shown that Meta holds monopoly power now, so Meta did not have to spin off Instagram or WhatsApp.",
+          "sourceUrl": "https://www.pbs.org/newshour/nation/meta-wins-historic-antitrust-case-and-wont-have-to-spin-off-whatsapp-instagram"
+        },
+        {
+          "date": "2025-11-18",
+          "text": "The judge said the social media market had changed since 2020 and that TikTok now \"holds center stage\" as Meta's fiercest rival. He rejected the FTC's narrower market definition, which left out TikTok and YouTube.",
+          "sourceUrl": "https://www.pbs.org/newshour/nation/meta-wins-historic-antitrust-case-and-wont-have-to-spin-off-whatsapp-instagram"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://www.pbs.org/newshour/nation/meta-wins-historic-antitrust-case-and-wont-have-to-spin-off-whatsapp-instagram",
+          "title": "PBS NewsHour: Meta wins antitrust case over Instagram and WhatsApp"
+        }
+      ]
+    },
+    {
+      "headline": "Facebook renames itself Meta and commits to the metaverse",
+      "occurredOn": "2021-10-28",
+      "occurredUntil": null,
+      "tags": [
+        "technology",
+        "business"
+      ],
+      "points": [
+        {
+          "date": "2021-10-28",
+          "text": "At its Connect event, Zuckerberg introduced Meta as the new name for the company that owns Facebook, Instagram and WhatsApp. It said its focus was building the metaverse, a set of shared virtual spaces. Its corporate structure did not change.",
+          "sourceUrl": "https://about.fb.com/news/2021/10/facebook-company-is-now-meta/"
+        },
+        {
+          "date": "2021-10-28",
+          "text": "From the fourth quarter of 2021 the company reported two segments: Family of Apps and Reality Labs, its virtual and augmented reality unit. The new stock ticker MVRS was due to start trading on December 1.",
+          "sourceUrl": "https://about.fb.com/news/2021/10/facebook-company-is-now-meta/"
+        },
+        {
+          "date": "2022-02-02",
+          "text": "Reality Labs lost $10.193 billion in 2021, including $3.304 billion in the fourth quarter. It earned $2.274 billion in revenue that year, out of $117.929 billion in total revenue.",
+          "sourceUrl": "https://investor.atmeta.com/investor-news/press-release-details/2022/Meta-Reports-Fourth-Quarter-and-Full-Year-2021-Results/default.aspx"
+        },
+        {
+          "date": "2026-10-21",
+          "text": "Reality Labs lost $4.129 billion in the third quarter of 2026. Meta expects a loss of $18 to $19 billion for the full year and about $15 billion in 2027.",
+          "sourceUrl": "https://investor.atmeta.com/investor-news/press-release-details/2026/Meta-Reports-Third-Quarter-2026-Results/default.aspx"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://about.fb.com/news/2021/10/facebook-company-is-now-meta/",
+          "title": "Meta newsroom: Facebook company is now Meta"
+        }
+      ]
+    },
+    {
+      "headline": "Apple's privacy change hits ad sales and Meta cuts staff in 2022 and 2023",
+      "occurredOn": "2022-02-02",
+      "occurredUntil": "2023-03-14",
+      "tags": [
+        "business",
+        "technology"
+      ],
+      "points": [
+        {
+          "date": "2022-02-02",
+          "text": "Meta said Apple's iOS privacy changes would cost it about $10 billion in 2022 sales. The finance chief, Dave Wehner, called the figure an estimate. The changes let iPhone users limit tracking across apps.",
+          "sourceUrl": "https://www.cnbc.com/2022/02/02/facebook-says-apple-ios-privacy-change-will-cost-10-billion-this-year.html"
+        },
+        {
+          "date": "2022-02-02",
+          "text": "Meta's results release for 2021 said Apple-related and other platform and regulatory changes would modestly increase ad targeting and measurement challenges. It also said it was uncertain about EU-US data transfers.",
+          "sourceUrl": "https://investor.atmeta.com/investor-news/press-release-details/2022/Meta-Reports-Fourth-Quarter-and-Full-Year-2021-Results/default.aspx"
+        },
+        {
+          "date": "2022-11-09",
+          "text": "Meta cut about 11,000 jobs, 13 percent of its staff. Zuckerberg blamed the economic downturn, competition and ad targeting problems for revenue far below his expectations, and said the misjudgment was his.",
+          "sourceUrl": "https://about.fb.com/news/2022/11/mark-zuckerberg-layoff-message-to-employees/"
+        },
+        {
+          "date": "2023-03-14",
+          "text": "Zuckerberg announced a \"Year of Efficiency\". Meta planned to cut around 10,000 more people and close around 5,000 open roles.",
+          "sourceUrl": "https://about.fb.com/news/2023/03/mark-zuckerberg-meta-year-of-efficiency/"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "Meta launches Threads and releases Llama as it pivots to AI",
+      "occurredOn": "2023-07-05",
+      "occurredUntil": "2025-06-12",
+      "tags": [
+        "ai",
+        "technology",
+        "business"
+      ],
+      "points": [
+        {
+          "date": "2023-07-05",
+          "text": "Meta launched Threads, a text-based rival to Twitter, on July 5. Zuckerberg announced on July 10 that it had passed 100 million sign-ups in five days. Meta has not said how many of those users were active.",
+          "sourceUrl": "https://www.cbsnews.com/news/threads-100-million-users-meta-mark-zuckerberg"
+        },
+        {
+          "date": "2023-07-18",
+          "text": "Meta and Microsoft announced Llama 2, Meta's large language model. Meta released the model weights free for research and commercial use, with an acceptable use policy that bars some uses.",
+          "sourceUrl": "https://about.fb.com/news/2023/07/llama-2/"
+        },
+        {
+          "date": "2025-06-12",
+          "text": "Meta announced a $14.3 billion investment for a 49 percent stake in Scale AI, valuing it above $29 billion. Scale's chief executive, Alexandr Wang, joined Meta to work on its \"superintelligence\" team.",
+          "sourceUrl": "https://fortune.com/2025/06/13/meta-scale-ai-alexandr-wang-superintelligence-team/"
+        },
+        {
+          "date": "2025-06-12",
+          "text": "Fortune described Meta as widely seen as behind OpenAI and Google in consumer use of language models. It had not yet released its largest model, Llama 4 Behemoth.",
+          "sourceUrl": "https://fortune.com/2025/06/13/meta-scale-ai-alexandr-wang-superintelligence-team/"
+        },
+        {
+          "date": null,
+          "text": "Fortune reports Meta spent $72.2 billion on capital expenditure in 2025, about $30 billion more than in 2024.",
+          "sourceUrl": "https://fortune.com/2026/04/29/meta-zuckerberg-145-billion-ai-spending-roi/"
+        }
+      ],
+      "media": []
+    },
+    {
+      "headline": "2026: record AI spending, 8,000 job cuts and a youth-harm settlement",
+      "occurredOn": "2026-04-29",
+      "occurredUntil": null,
+      "tags": [
+        "ai",
+        "business",
+        "technology"
+      ],
+      "points": [
+        {
+          "date": "2026-04-29",
+          "text": "Meta reported first-quarter 2026 revenue of $56.3 billion, up 33 percent. It raised its 2026 capital spending forecast to $125 to $145 billion from $115 to $135 billion, citing higher component prices and data center costs. Shares fell after hours.",
+          "sourceUrl": "https://fortune.com/2026/04/29/meta-zuckerberg-145-billion-ai-spending-roi/"
+        },
+        {
+          "date": "2026-05-20",
+          "text": "Meta cut about 8,000 jobs on May 20, which news reports put at around 10 percent of staff. Its second-quarter results show $1.18 billion of severance costs and headcount of 75,472 at June 30, which includes those 8,000 employees.",
+          "sourceUrl": "https://investor.atmeta.com/investor-news/press-release-details/2026/Meta-Reports-Second-Quarter-2026-Results/default.aspx"
+        },
+        {
+          "date": "2026-08-26",
+          "text": "Meta settled a suit by a group of US state attorneys general over harms to young users. Reports give about $17 billion, and the count of states varies by outlet. Meta says a separate Texas deal brings its total to about $18 billion. Court approval is needed. Meta must add teen time limits.",
+          "sourceUrl": "https://www.npr.org/2026/08/26/nx-s1-5944781/meta-settlemet-child-safety-lawsuit"
+        },
+        {
+          "date": "2026-10-21",
+          "text": "Third-quarter revenue was $64.601 billion, up 26 percent. Net income was $9.86 billion after a $9.89 billion charge for the state settlement, which Meta says provides for payments of up to about $18.59 billion.",
+          "sourceUrl": "https://investor.atmeta.com/investor-news/press-release-details/2026/Meta-Reports-Third-Quarter-2026-Results/default.aspx"
+        },
+        {
+          "date": "2026-10-21",
+          "text": "Meta narrowed 2026 capital spending guidance to $135 to $145 billion. Headcount was 66,775 at September 30, down 15 percent in a year. Its board approved a new non-voting Class C stock, due to take effect in January 2027.",
+          "sourceUrl": "https://investor.atmeta.com/investor-news/press-release-details/2026/Meta-Reports-Third-Quarter-2026-Results/default.aspx"
+        },
+        {
+          "date": "2026-11-14",
+          "text": "Italy's data protection authority announced a fine of 805 million euros on Meta Platforms Ireland. It found the Facebook Android app used a gallery suggestions feature that reached users' photos without specific consent. The European Data Protection Board listed it on November 18.",
+          "sourceUrl": "https://edpb.europa.eu/news/italian-dpa-fines-meta-eur-805-million-for-unlawful-access-to-facebook-users-photo-galleries_en"
+        }
+      ],
+      "media": [
+        {
+          "kind": "link",
+          "url": "https://investor.atmeta.com/investor-news/press-release-details/2026/Meta-Reports-Third-Quarter-2026-Results/default.aspx",
+          "title": "Meta Reports Third Quarter 2026 Results"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "direction": "from",
+      "otherSlug": "apple",
+      "thisNode": 6,
+      "otherEvent": "Apple's iOS privacy changes limiting app tracking, 2021",
+      "note": "Apple's privacy changes cut the data Meta used for ad targeting, which Meta estimated would cost it about $10 billion in 2022."
+    },
+    {
+      "direction": "from",
+      "otherSlug": "ai-race",
+      "thisNode": 7,
+      "otherEvent": "Rapid advance of large language models, 2022 to 2023",
+      "note": "Competition in language models pushed Meta to release Llama and later to raise its AI spending sharply."
+    },
+    {
+      "direction": "to",
+      "otherSlug": "ai-race",
+      "thisNode": 8,
+      "otherEvent": "Rising AI infrastructure spending by large technology firms, 2025 to 2026",
+      "note": "Meta's capital spending forecast of $135 to $145 billion for 2026 adds to the industry's data center build-out."
+    },
+    {
+      "direction": "to",
+      "otherSlug": "microsoft",
+      "thisNode": 7,
+      "otherEvent": "Microsoft Azure becomes a distribution partner for Llama 2, July 2023",
+      "note": "Meta named Microsoft its preferred partner for Llama 2, which was offered through Azure."
+    }
+  ]
+}
