@@ -1,0 +1,332 @@
+'use client';
+
+import {
+  incomingShare,
+  type IncomingInfluence,
+  type Media,
+  type NodeDetail,
+} from '@yggdrasil/shared';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from 'react';
+import { formatCount, formatDay, formatPeriod } from '@/lib/format';
+
+/** Length of the closing animation in globals.css. */
+const LEAVE_MS = 190;
+
+const noSubscription = () => () => {};
+const todayInBrowser = () => new Date().toISOString().slice(0, 10);
+
+/** Today's date, known only in the browser; `null` while rendering on the server. */
+function useToday(): string | null {
+  return useSyncExternalStore(noSubscription, todayInBrowser, () => null);
+}
+
+function hostOf(url: string): string {
+  return new URL(url).hostname.replace(/^www\./, '');
+}
+
+function Chronology({
+  node,
+  onOpen,
+}: {
+  node: NodeDetail;
+  onOpen: (href: string) => void;
+}) {
+  return (
+    <section className="panel panel--chronology">
+      <h2>What happened</h2>
+      <ol className="timeline">
+        {node.points.map((point, index) => (
+          <li key={index}>
+            <time dateTime={point.date ?? undefined}>
+              {point.date ? formatDay(point.date) : ''}
+            </time>
+            <p>{point.text}</p>
+          </li>
+        ))}
+      </ol>
+      {node.outgoing.length > 0 && (
+        <div className="shaped">
+          This went on to shape
+          {node.outgoing.map((influence) => (
+            <button
+              key={influence.id}
+              type="button"
+              style={{ '--branch': influence.toBranch.color } as CSSProperties}
+              onClick={() => onOpen(`/n/${influence.toNode.id}`)}
+            >
+              {influence.toBranch.title}
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Questions({ node }: { node: NodeDetail }) {
+  return (
+    <section className="panel panel--questions">
+      <h2>
+        Questions <span>{node.questionCount}</span>
+      </h2>
+      {node.questions.length === 0 ? (
+        <p className="panel__empty">Nobody has asked anything here yet.</p>
+      ) : (
+        node.questions.map((question) => (
+          <div key={question.id} className="question">
+            <span className="question__votes">{formatCount(question.upvotes)}</span>
+            <div>
+              <p>{question.body}</p>
+              <small>
+                @{question.authorHandle} · {question.answerCount}{' '}
+                {question.answerCount === 1 ? 'answer' : 'answers'}
+              </small>
+            </div>
+          </div>
+        ))
+      )}
+    </section>
+  );
+}
+
+function MediaPanel({ media }: { media: Media[] }) {
+  return (
+    <section className="panel panel--media">
+      <h2>Images &amp; videos</h2>
+      {media.length === 0 ? (
+        <p className="panel__empty">No images or videos have been added yet.</p>
+      ) : (
+        <div className="media-grid">
+          {media.map((item) => (
+            <a
+              key={item.url}
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="media-card"
+            >
+              <span className="media-card__icon" aria-hidden>
+                {item.kind === 'youtube' ? '▶' : item.kind === 'image' ? '◩' : '↗'}
+              </span>
+              <span>
+                <span className="media-card__title">{item.title}</span>
+                <br />
+                <span className="media-card__host">{hostOf(item.url)}</span>
+              </span>
+            </a>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function IncomingPanel({
+  influence,
+  onOpen,
+}: {
+  influence: IncomingInfluence;
+  onOpen: (href: string) => void;
+}) {
+  return (
+    <section
+      className="panel panel--incoming"
+      style={
+        {
+          '--branch': influence.fromBranch.color,
+          // Several causes share the column by weight. Whole numbers, because
+          // grow factors that sum to less than 1 leave part of the column empty.
+          flexGrow: Math.max(1, Math.round(influence.weight * 100)),
+        } as CSSProperties
+      }
+    >
+      <p className="eyebrow">
+        Flowing in from{' '}
+        <Link href={`/b/${influence.fromBranch.slug}`}>
+          {influence.fromBranch.title}
+        </Link>
+      </p>
+      <h3>{influence.fromNode.headline}</h3>
+      <p className="when">{formatDay(influence.fromNode.occurredOn)}</p>
+      <p className="summary">{influence.summary}</p>
+      <ol className="timeline timeline--compact">
+        {influence.fromNode.points.map((point, index) => (
+          <li key={index}>
+            <time dateTime={point.date ?? undefined}>
+              {point.date ? formatDay(point.date) : ''}
+            </time>
+            <p>{point.text}</p>
+          </li>
+        ))}
+      </ol>
+      <button
+        type="button"
+        className="follow"
+        onClick={() => onOpen(`/n/${influence.fromNode.id}`)}
+      >
+        Follow this thread →
+      </button>
+    </section>
+  );
+}
+
+export function NodeOverlay({ node }: { node: NodeDetail }) {
+  const router = useRouter();
+  const today = useToday();
+  const [leaving, setLeaving] = useState(false);
+  const headlineId = useId();
+
+  // Next keeps recently visited routes mounted but hidden, state included, so
+  // an overlay that was closed must be reopened before it is shown again.
+  useLayoutEffect(() => () => setLeaving(false), []);
+
+  /** Plays the closing animation, then moves on; the camera follows the new URL. */
+  const open = useCallback(
+    (href: string) => {
+      if (leaving) return;
+      setLeaving(true);
+      window.setTimeout(() => router.push(href), LEAVE_MS);
+    },
+    [leaving, router],
+  );
+
+  const branchHref = `/b/${node.branch.slug}`;
+  const olderHref = node.olderNodeId ? `/n/${node.olderNodeId}` : null;
+  const newerHref = node.newerNodeId ? `/n/${node.newerNodeId}` : null;
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') open(branchHref);
+      if (event.key === 'ArrowLeft' && olderHref) open(olderHref);
+      if (event.key === 'ArrowRight' && newerHref) open(newerHref);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, branchHref, olderHref, newerHref]);
+
+  const split = node.incoming.length > 0;
+  const share = split ? incomingShare(node.incoming.map((i) => i.weight)) : 0;
+
+  return (
+    <div
+      className="overlay-scrim"
+      data-leaving={leaving || undefined}
+      onClick={() => open(branchHref)}
+    >
+      {olderHref && (
+        <button
+          type="button"
+          className="step step--older"
+          onClick={(event) => {
+            event.stopPropagation();
+            open(olderHref);
+          }}
+        >
+          <i aria-hidden>←</i>
+          Earlier
+        </button>
+      )}
+      {newerHref && (
+        <button
+          type="button"
+          className="step step--newer"
+          onClick={(event) => {
+            event.stopPropagation();
+            open(newerHref);
+          }}
+        >
+          <i aria-hidden>→</i>
+          Later
+        </button>
+      )}
+
+      <article
+        className="overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={headlineId}
+        style={{ '--branch': node.branch.color } as CSSProperties}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <header className="overlay__heading">
+          <div className="overlay__eyebrow">
+            <p className="eyebrow">
+              <Link href={branchHref}>{node.branch.title}</Link>
+            </p>
+            <span>
+              Entry {node.seq}
+              {node.isHead ? ' · where things stand' : ''}
+            </span>
+          </div>
+          <h1 id={headlineId}>{node.headline}</h1>
+          <div className="overlay__meta">
+            {/* The head of a branch is its live edge, so it carries today's date. */}
+            <time className="overlay__date" dateTime={node.occurredOn}>
+              {node.isHead && <span className="live-dot" aria-hidden />}
+              {node.isHead
+                ? formatDay(today ?? node.occurredOn)
+                : formatPeriod(node.occurredOn, node.occurredUntil)}
+            </time>
+            <ul className="chips">
+              {node.tags.map((tag) => (
+                <li key={tag.slug}>
+                  <Link href={`/t/${tag.slug}`} className="chip">
+                    #{tag.slug}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <span className="overlay__votes">▲ {formatCount(node.upvotes)}</span>
+            <button
+              type="button"
+              className="request-info"
+              disabled
+              title="Needs an account — sign-in is not built yet"
+            >
+              Request new info
+            </button>
+          </div>
+          <button
+            type="button"
+            className="overlay__close"
+            aria-label="Close"
+            onClick={() => open(branchHref)}
+          >
+            ×
+          </button>
+        </header>
+
+        <div
+          className="overlay__body"
+          data-split={split || undefined}
+          style={{ '--incoming-share': share } as CSSProperties}
+        >
+          <div className="overlay__own">
+            <Chronology node={node} onOpen={open} />
+            <div className="overlay__foot">
+              <Questions node={node} />
+              <MediaPanel media={node.media} />
+            </div>
+          </div>
+          {split && (
+            <div className="overlay__incoming">
+              {node.incoming.map((influence) => (
+                <IncomingPanel key={influence.id} influence={influence} onOpen={open} />
+              ))}
+            </div>
+          )}
+        </div>
+      </article>
+    </div>
+  );
+}
