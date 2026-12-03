@@ -1,0 +1,247 @@
+# Architecture
+
+Status: December 2026. Sections 1–2 describe what is built. Sections 3–8 are
+recommendations and designs that are **not built yet**.
+
+## 1. What is built
+
+| Piece | State |
+| --- | --- |
+| World tree landing scene (space backdrop, trunk, branches, twigs, roots with tags) | Built |
+| Camera that follows the URL: tree → storyline → node → tag | Built |
+| Node overlay, 75% × 75%, with heading, chronology, questions, media | Built |
+| Split overlay when another storyline flows in (50/50, 60/40, 75/25) | Built |
+| Tag view with horizontal strip and three sort orders | Built |
+| Read API, versioned, validated, cache headers, keyset paging | Built, 8 tests |
+| Demo data | Illustrative only, labelled as such in the UI |
+| Accounts, asking and answering, proposals, votes, watchers, bookmarks, trust, AI checks, "Request new info" | **Not built.** The button is a disabled stub |
+| Real Postgres path (`DATABASE_URL`, `db:seed`) | Written, never run against a real server |
+
+### How a request flows
+
+```
+browser ── HTML/RSC ──> Next.js (apps/web) ── JSON ──> NestJS (apps/api) ──> Postgres
+   │                        'use cache', 1 min             s-maxage=30, SWR=300
+   └── WebGL scene loads after the text, stays mounted across navigations
+```
+
+- Every screen is a real URL: `/`, `/b/[slug]`, `/n/[id]`, `/t/[slug]?sort=`. The 3D
+  canvas lives in the root layout and never unmounts; a navigation only changes the
+  camera pose. Links are shareable, the back button works, and the text is in the HTML
+  for search engines and screen readers.
+- The API contract lives in `packages/shared` as Zod schemas. Both sides import it.
+- Tree layout is computed in the browser by a pure, deterministic function
+  (`layout.ts`), so the same data always draws the same tree.
+
+## 2. The model
+
+| Concept | Meaning |
+| --- | --- |
+| **Storyline** (`branches`) | One developing story. `active` ones rise from the trunk. `merged` ones ended by flowing into another storyline and are drawn as twigs |
+| **Node** (`nodes`) | One moment in a storyline. `seq` 1 is the oldest; the highest is the head, the live edge |
+| **Influence** (`influences`) | "This node in storyline A shaped that node in storyline B", with a weight from 0 to 1 and a one-line summary |
+| **Tag** (`tags`) | A root of the tree. Clicking it lists the storylines under it |
+
+Rules the schema enforces or the service assumes:
+
+- An influence must point forward in time. That makes the graph acyclic by
+  construction, so no cycle detection is needed at read time.
+- The split ratio is the summed weight of incoming influences, snapped to three
+  buckets (`incomingShare` in `packages/shared`).
+- Content limits are in `NODE_LIMITS`: headline 140 characters, 8 points of 320
+  characters, 6 media items, 5 tags. This is my proposed answer to "how much can an
+  overlay hold": at these limits everything fits the 75% overlay on a laptop without the
+  page itself scrolling. More than that is a sign the node should be split.
+- Counters (`node_count`, `watcher_count`, `updates_7d`, `upvotes`, `question_count`)
+  are stored on the row, never counted at read time.
+
+## 3. Where I changed or would change your plan
+
+| Your idea | What I did or recommend | Why |
+| --- | --- | --- |
+| Stock space photo as background | Procedural nebula, stars and asteroids drawn by the GPU | No licence to clear, no multi-megabyte image on the critical path, and it has real depth when the camera moves |
+| AI removes false statements and docks trust automatically | AI **flags** with citations; a moderator or reviewer quorum confirms; trust changes only on confirmation; every decision can be appealed | Models are confidently wrong often enough that automatic punishment on war and politics topics will hit correct users. That destroys trust in the product faster than a wrong bullet does. Automatic action is reasonable only for spam, abuse and broken links |
+| Split ratio "based on how affected the tags are" | An explicit weight on each influence, set by the people proposing the link | Tag overlap is a poor proxy: two war stories share every tag and still barely affect each other. A stated weight is reviewable and disputable |
+| A branch "merging" into a node | Two separate things: an **influence** (both storylines continue, like Iran → inflation) and a **merge** (the incoming storyline ends there) | Your Iran example is the first kind. Treating it as a merge would end the Iran storyline |
+| Trust "rating of 1 with 100 points" | One integer balance per user plus an append-only ledger of every change with its reason | A ledger makes deductions explainable, reversible on appeal and auditable. Levels can be derived from the balance |
+| The whole tree on the landing page | A capped snapshot: 24 most active storylines, 8 newest nodes each, 12 tags | A tree with 5,000 branches is unreadable and unrenderable. Everything else is reachable through tags, search and paging |
+| NestJS on Fastify | Kept as you asked | Nest 12's docs now favour its own Node adapter and claim a few percent more throughput. The database and cache decide this system's speed, not the HTTP adapter, so it is not worth deviating |
+| Current date on the head node | Built as asked, with a live dot | Worth reconsidering: today's date on a node last edited a week ago implies freshness it may not have. "As of 26 Nov" is more honest. See question 5 |
+
+## 4. Community features: proposed design
+
+### Tables to add
+
+| Table | Purpose |
+| --- | --- |
+| `identities`, `sessions` | Sign-in (OIDC and passkeys). One user, many identities |
+| `answers` | Replies to `questions` |
+| `votes` (`user_id`, `subject_type`, `subject_id`, `value`) | One row per user per subject, unique. Counters updated asynchronously |
+| `watches` (`user_id`, `branch_id`) | Watch list, capped per user |
+| `bookmarks` (`user_id`, `node_id`) | Saved nodes |
+| `node_revisions` | Immutable snapshot of a node's content after every accepted change. `nodes` holds the current one and a `revision` number |
+| `proposals` | A suggested change: edit node, add node, split node, merge nodes, add or reweight an influence, retag. Carries `base_revision` and a JSON patch |
+| `proposal_reviews` | Approve or request changes, with the reviewer's trust at that moment |
+| `flags` | Raised by AI or users: subject, claim, verdict, confidence, sources, status |
+| `trust_ledger` | Append-only: user, delta, reason, linked flag or proposal, who decided |
+| `branch_moderators` | Who can merge and resolve flags on a storyline |
+| `info_requests` | "Request new info" clicks, deduplicated per node and day |
+| `node_redirects` | Old node id → new node id after a split or merge, so links never break |
+| `outbox` | Events written in the same transaction as the change they describe |
+
+### Proposals, GitHub style
+
+1. A user opens a proposal against a node at `base_revision`.
+2. An AI pass runs in the background: checks each new claim against the cited sources
+   and attaches findings. It never blocks or merges.
+3. Reviewers approve. The threshold is trust-weighted and higher on protected
+   storylines.
+4. Merge is one transaction: check `nodes.revision = base_revision`, write the new
+   content, insert a `node_revisions` row, bump the revision, write an outbox event.
+   If the revision moved, the proposal is marked conflicted and must be rebased.
+5. A worker reads the outbox: purges caches, updates counters, notifies watchers.
+
+Splitting a node needs later nodes renumbered because `(branch_id, seq)` is unique.
+Do it in the merge transaction, or replace `seq` with a sparse sort key before this
+feature ships. Decide before writing the proposals code.
+
+### Trust
+
+- Capabilities unlock at thresholds: ask, answer, propose, review, moderate.
+- Points come from accepted proposals and upheld flags, and go on confirmed
+  falsehoods and rejected spam. Every change is a ledger row.
+- New accounts are rate limited regardless of points.
+- What "verified" means decides how hard this is to game. See question 1.
+
+### Watching
+
+The landing page stays one cached document for everyone. After it paints, the browser
+asks `/v1/me` for the watch list and flies the camera to the first watched storyline's
+head. Personal data is never rendered into shared HTML.
+
+## 5. Scale and reliability
+
+- **Reads are public and cacheable.** Three layers absorb them before Postgres: the
+  CDN, Next's data cache (1 minute), and the API's `s-maxage=30,
+  stale-while-revalidate=300`. A traffic spike on a breaking story mostly never
+  reaches the database.
+- **Writes go to one Postgres primary.** Side effects go through the transactional
+  outbox and a queue, so a slow AI call or a notification burst cannot fail or slow a
+  merge.
+- **Counters** are updated in batches by a worker and reconciled nightly against the
+  source rows.
+- **Paging is keyset everywhere**, never `OFFSET`. Cursors are opaque.
+- **The tree snapshot** is one query set today. When it gets expensive, precompute it
+  on change and store it, and move layout to the server so every client, including
+  the native apps, gets positions instead of computing them.
+- **Search**: Postgres full-text first. A dedicated engine only when that hurts.
+- **Abuse**: per-user and per-IP rate limits at the edge, slow mode and protection
+  levels per storyline for breaking news, and a moderation queue.
+- **Operations**: OpenTelemetry traces across web → API → database, structured logs,
+  `/health` already checks the database, point-in-time recovery on the database, and
+  expand-then-contract migrations so deploys never need downtime.
+- **Security**: all input validated by the shared schemas, node text stored as plain
+  text (no HTML), media limited to an allowlist of hosts, a strict CSP, and any
+  server-side fetching of user-supplied URLs protected against SSRF.
+
+## 6. Edge cases
+
+| Case | Handling |
+| --- | --- |
+| One event belongs to two storylines | One canonical node, linked by an influence. Never duplicate the text |
+| Cycles | Impossible while influences must point forward in time. Same-day events need a tiebreak rule |
+| New facts about an old event | Insert a node mid-storyline. Needs the renumbering decision above |
+| Node split or merged | `node_redirects` keeps old URLs and bookmarks working |
+| A storyline forks | A new storyline with an influence from the fork point |
+| A merged storyline restarts | Flip it back to `active`; it grows from the trunk again |
+| Imprecise or ranged dates | `occurred_on` and `occurred_until` exist. A precision field (day, month, year) is still needed |
+| Time zones | Event dates are calendar dates. "Today" is computed in the reader's browser |
+| Contested facts | Mark a point as disputed and show both sourced positions. Deleting one side invites an edit war |
+| Edit wars on breaking news | Protection levels, slow mode, higher review threshold |
+| Deleted accounts | Anonymise authorship, keep revisions and ledger rows |
+| Link rot, removed videos | Store an archive link with every source. Check links periodically |
+| Image rights | Link out at first. Hosting uploads brings licensing, moderation and illegal-content scanning duties |
+| Defamation and takedowns | A takedown path with an audit trail. Get legal advice before launch |
+| Tag sprawl (`war`, `wars`, `conflict`) | Curated tags with aliases and merges. No free-text tags |
+| Many incoming influences on one node | Show the strongest three, link to the rest. The UI currently shows all |
+| Storylines longer than 8 nodes | Only the newest 8 are drawn. The API pages back; the scene does not draw older ones yet |
+| No WebGL, weak GPU | The text is server-rendered and readable, but there is no 2D fallback tree and no automatic quality reduction yet |
+| Colour-blind readers | Storylines are also labelled, but the split overlay leans on colour. Needs a second cue |
+| Reduced-motion preference | Honoured: camera moves and overlay animations become instant |
+| Cache stampede when a hot page expires | Stale-while-revalidate serves the old copy while one request refreshes it |
+| Next keeps hidden routes mounted | Handled: the overlay resets its closing state when hidden |
+
+## 7. Deployment for fast loads worldwide
+
+What makes this fast everywhere is that almost every byte can sit at the edge:
+
+1. **HTML.** Public routes prerender a static shell and stream the rest, with
+   `s-maxage` and `stale-while-revalidate` already set. A CDN that respects those
+   serves them from the nearest point of presence.
+2. **JavaScript.** About 210 KB gzip for the app and framework, plus a 300 KB gzip
+   chunk for the 3D scene that loads after the text is readable. All hashed and
+   cacheable for a year. One known saving: `@react-three/postprocessing` drags in an
+   ambient-occlusion library that is not used.
+3. **API reads.** Cacheable at the edge with the headers already sent.
+4. **Personal data.** Fetched by the browser after paint, never cached.
+5. **Purge on publish.** A merged proposal must revalidate the Next cache tag and
+   purge the CDN for that node, storyline and tag. Without it, readers wait out the
+   TTL.
+
+### Recommended path
+
+Start in **one region with a CDN in front**, then add regions when measurements say
+so. With reads served from the edge, a single origin region carries a long way, and
+multi-region writes are the most expensive thing to get right.
+
+| Layer | Start with | Add when needed |
+| --- | --- | --- |
+| Web | A host that runs Next natively at the edge, or containers running `next start` behind a CDN | Origins in 2–3 regions |
+| API | Containers in the same region as the database | Instances in each region reading from the nearest replica |
+| Database | Managed Postgres with point-in-time recovery | Read replicas per region. Writes still go to the one primary |
+| Cache and queue | Managed Redis: Next cache handler, rate limits, job queue | |
+| Media | Object storage behind the CDN | |
+
+If you self-host Next on more than one instance, three things are required, all from
+Next's own self-hosting guide: a shared cache handler so instances do not serve
+different versions of a page, a fixed `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`, and a
+`deploymentId` for version-skew protection. The CDN must keep the `_rsc` query
+parameter in its cache key and forward the `rsc` header, or client navigation breaks.
+
+After a write, a reader in a far region may hit a replica that is behind. Route that
+user's reads to the primary for a few seconds after their own write.
+
+### Measure, then tune
+
+- Budget: Largest Contentful Paint under 2.5 s at the 75th percentile on a mid-range
+  phone on 4G. Collect real-user web vitals by country from day one.
+- Lower the render resolution and drop bloom automatically on weak GPUs. Not built.
+- The pictures inside nodes will outweigh everything above once real content exists.
+  Serve them resized and in modern formats, lazily.
+
+## 8. Native apps later
+
+- The API is plain versioned JSON, so Kotlin and Swift clients can be generated from
+  an OpenAPI document derived from the shared schemas. Not generated yet.
+- Use token-based sign-in (OAuth with PKCE) from the start so the apps are not an
+  afterthought of a cookie-only design.
+- The 3D tree is the expensive part to port. Moving layout to the API (section 5)
+  means each app only has to draw curves and points it is handed.
+
+## 9. Questions for you
+
+1. **What does "verified user" mean?** Email, phone, or identity document? It decides
+   how easily trust and votes can be farmed with throwaway accounts.
+2. **Where does the content come from on day one?** Written by you, drafted by AI and
+   approved by people, or community only? An empty tree will not attract the
+   community that is supposed to fill it.
+3. **What does "Request new info" do?** Queue an AI research job, notify the
+   storyline's contributors, or raise the storyline's priority?
+4. **May the AI ever remove content by itself?** I recommend only for spam and abuse.
+5. **Head node date:** today's date as you described, or "as of" the last update?
+6. **Scope:** current affairs only, or any knowledge with a timeline? It changes date
+   precision and what "live" means.
+7. **Neutrality and sourcing rules for wars and politics**, and who the first
+   moderators are. This is a policy and legal question more than a technical one.
+8. **Languages.** A global audience suggests translation, which multiplies content
+   and moderation.

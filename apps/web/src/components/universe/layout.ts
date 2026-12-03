@@ -1,0 +1,440 @@
+/**
+ * Turns a tree snapshot into 3D geometry. Pure and deterministic: the same
+ * snapshot always grows the same tree, so a link to a node lands every visitor
+ * in the same place.
+ *
+ * Reading the tree: all storylines rise from one point as a bundle of threads
+ * (the trunk), then part ways. Along each thread the head node (the present)
+ * sits nearest the trunk and older nodes follow toward the tip. Threads that
+ * merged into a storyline sprout from the node they fed. Roots are tags.
+ */
+import type {
+  BranchSummary,
+  Influence,
+  NodeSummary,
+  Tag,
+  TreeSnapshot,
+} from '@yggdrasil/shared';
+import { Box3, CatmullRomCurve3, QuadraticBezierCurve3, Vector3 } from 'three';
+
+export interface PlacedNode {
+  node: NodeSummary;
+  branch: BranchSummary;
+  position: Vector3;
+  /** Arc-length position along the branch curve, 0–1. */
+  u: number;
+  /** 0 is the head; counts up into the past. */
+  age: number;
+  isHead: boolean;
+  /** Another branch flows into this node. */
+  isMerge: boolean;
+}
+
+export interface PlacedBranch {
+  branch: BranchSummary;
+  curve: CatmullRomCurve3;
+  radius: number;
+  /** Where the thread leaves the trunk (or its parent node), as arc length 0–1. */
+  uStart: number;
+  nodes: PlacedNode[];
+  tip: Vector3;
+  /** Just past the tip, where the branch is named. */
+  labelAt: Vector3;
+  /** Slug of the storyline this one merged into, for twigs. */
+  parentSlug: string | null;
+  /** Encloses the visible thread and the twigs hanging off it. */
+  bounds: Box3;
+}
+
+export interface PlacedLink {
+  influence: Influence;
+  curve: QuadraticBezierCurve3;
+  color: string;
+  fromSlug: string;
+  toSlug: string;
+}
+
+export interface PlacedRoot {
+  tag: Tag;
+  curve: CatmullRomCurve3;
+  tip: Vector3;
+  /** Just past the tip, where the tag is named. */
+  labelAt: Vector3;
+  /** -1 when the root runs left, 1 when it runs right. */
+  side: number;
+}
+
+export interface TreeLayout {
+  branches: PlacedBranch[];
+  links: PlacedLink[];
+  roots: PlacedRoot[];
+  /** Decorative strands that thicken the trunk and crown; they carry no data. */
+  filaments: CatmullRomCurve3[];
+  nodeById: Map<string, PlacedNode>;
+  branchBySlug: Map<string, PlacedBranch>;
+  rootBySlug: Map<string, PlacedRoot>;
+  bounds: Box3;
+}
+
+const UP = new Vector3(0, 1, 0);
+const TOWARD_VIEWER = new Vector3(0, 0, 1);
+const DEG = Math.PI / 180;
+const MAX_FAN = 74 * DEG;
+const TRUNK_RADIUS = 0.11;
+
+function hash(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/** A repeatable random stream per name (mulberry32). */
+function randomFor(name: string): () => number {
+  let state = hash(name);
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/**
+ * Spreads `count` items across a fan, handing the middle slots to the first
+ * items. `slot` numbers the positions left to right.
+ */
+function fan(count: number, maxSpread: number) {
+  if (count <= 1) return [{ angle: 0, slot: 0 }];
+  const spread = Math.min(maxSpread, (16 * (count - 1) + 8) * DEG);
+  return Array.from({ length: count }, (_, slot) => ({
+    angle: -spread + (2 * spread * slot) / (count - 1),
+    slot,
+  })).sort((a, b) => Math.abs(a.angle) - Math.abs(b.angle) || b.angle - a.angle);
+}
+
+/** A point on a strand spiralling up the trunk. */
+function trunkStrand(y: number, phase: number, twist: number): Vector3 {
+  const radius = TRUNK_RADIUS * Math.min(1, y / 0.5);
+  const angle = phase + twist * y;
+  return new Vector3(radius * Math.cos(angle), y, radius * Math.sin(angle));
+}
+
+/** Converts a control-point parameter into an arc-length fraction. */
+function arcFraction(curve: CatmullRomCurve3, t: number): number {
+  const lengths = curve.getLengths(200);
+  return lengths[Math.round(t * 200)] / lengths[200];
+}
+
+function placeNodes(
+  branch: BranchSummary,
+  curve: CatmullRomCurve3,
+  uHead: number,
+  uTail: number,
+  mergeTargets: Set<string>,
+): PlacedNode[] {
+  const last = Math.max(branch.nodes.length - 1, 1);
+  return branch.nodes.map((node, age) => {
+    const u = lerp(uHead, uTail, age / last);
+    return {
+      node,
+      branch,
+      u,
+      age,
+      position: curve.getPointAt(u),
+      // Only a storyline that is still running has a live edge.
+      isHead: branch.status === 'active' && node.id === branch.headNodeId,
+      isMerge: mergeTargets.has(node.id),
+    };
+  });
+}
+
+/** A point a little beyond the end of a curve, continuing in its final direction. */
+function beyondTip(curve: CatmullRomCurve3, distance: number): Vector3 {
+  return curve.getPointAt(1).addScaledVector(curve.getTangentAt(1), distance);
+}
+
+function boundsOf(curve: CatmullRomCurve3, from: number): Box3 {
+  const box = new Box3();
+  for (let i = 0; i <= 24; i++) {
+    box.expandByPoint(curve.getPointAt(lerp(from, 1, i / 24)));
+  }
+  return box;
+}
+
+function growBranch(
+  branch: BranchSummary,
+  angle: number,
+  slot: number,
+  mergeTargets: Set<string>,
+): PlacedBranch {
+  const random = randomFor(branch.slug);
+  const lean = Math.abs(angle) / MAX_FAN;
+  // Flatter branches leave the trunk lower, as on a real tree.
+  const splitHeight = lerp(1.9, 0.85, lean);
+  const length =
+    (2.3 + 0.32 * Math.min(branch.nodes.length, 8)) *
+    (0.82 + 0.34 * Math.abs(Math.sin(angle)));
+  const depth = (slot % 2 === 0 ? 1 : -1) * (0.12 + 0.2 * random());
+  const direction = new Vector3(Math.sin(angle), Math.cos(angle), depth).normalize();
+  const across = new Vector3(Math.cos(angle), -Math.sin(angle), 0);
+  const phase = random() * Math.PI * 2;
+  const twist = 1.6 + random() * 0.8;
+  const wobble = random() * Math.PI * 2;
+  const curl = 0.22 * Math.abs(Math.sin(angle));
+
+  const split = trunkStrand(splitHeight, phase, twist);
+  const reach = (s: number) =>
+    split
+      .clone()
+      .addScaledVector(direction, length * s)
+      .addScaledVector(UP, curl * length * s * s)
+      .addScaledVector(across, Math.sin(s * Math.PI * 1.5 + wobble) * 0.05 * length * s);
+
+  const curve = new CatmullRomCurve3(
+    [
+      new Vector3(0, 0, 0),
+      trunkStrand(splitHeight * 0.35, phase, twist),
+      trunkStrand(splitHeight * 0.7, phase, twist),
+      split,
+      reach(0.18),
+      reach(0.42),
+      reach(0.7),
+      reach(1),
+    ],
+    false,
+    'centripetal',
+  );
+  const uStart = arcFraction(curve, 3 / 7);
+
+  return {
+    branch,
+    curve,
+    radius: 0.026,
+    uStart,
+    nodes: placeNodes(branch, curve, uStart + 0.05, 0.94, mergeTargets),
+    tip: curve.getPointAt(1),
+    labelAt: beyondTip(curve, 0.3),
+    parentSlug: null,
+    bounds: boundsOf(curve, uStart),
+  };
+}
+
+function growTwig(
+  branch: BranchSummary,
+  parent: PlacedBranch,
+  at: PlacedNode,
+  ordinal: number,
+  mergeTargets: Set<string>,
+): PlacedBranch {
+  const random = randomFor(branch.slug);
+  const tangent = parent.curve.getTangentAt(at.u);
+  const across = new Vector3().crossVectors(tangent, TOWARD_VIEWER);
+  if (across.lengthSq() < 1e-4) across.set(1, 0, 0);
+  across.normalize();
+
+  // The first twig on a node grows up and away from the trunk; a second one
+  // takes the other side.
+  const outward = new Vector3(Math.sign(at.position.x) * 0.8, 0.6, 0);
+  const sign = (across.dot(outward) >= 0 ? 1 : -1) * (ordinal % 2 === 0 ? 1 : -1);
+  const direction = tangent
+    .clone()
+    .multiplyScalar(0.5)
+    .addScaledVector(across, 0.85 * sign)
+    .add(new Vector3(0, 0, (random() - 0.5) * 0.5))
+    .normalize();
+  const length = 1.0 + 0.3 * branch.nodes.length;
+
+  const reach = (s: number) =>
+    at.position
+      .clone()
+      .addScaledVector(direction, length * s)
+      .addScaledVector(UP, 0.16 * length * s * s)
+      .addScaledVector(across, sign * Math.sin(s * Math.PI) * 0.08 * length);
+
+  const curve = new CatmullRomCurve3(
+    [at.position.clone(), reach(0.3), reach(0.65), reach(1)],
+    false,
+    'centripetal',
+  );
+
+  return {
+    branch,
+    curve,
+    radius: 0.014,
+    uStart: 0,
+    nodes: placeNodes(branch, curve, 0.36, 0.92, mergeTargets),
+    tip: curve.getPointAt(1),
+    labelAt: beyondTip(curve, 0.22),
+    parentSlug: parent.branch.slug,
+    bounds: boundsOf(curve, 0),
+  };
+}
+
+function growRoot(tag: Tag, angle: number, slot: number): PlacedRoot {
+  const random = randomFor(`root:${tag.slug}`);
+  // Neighbouring roots alternate long and short so their labels never collide.
+  const length = (slot % 2 === 0 ? 2.5 : 1.65) + random() * 0.2;
+  const depth = (slot % 2 === 0 ? 1 : -1) * (0.25 + 0.3 * random());
+  const phase = random() * Math.PI * 2;
+  const across = new Vector3(Math.cos(angle), Math.sin(angle), 0);
+
+  // Roots spread wide and shallow, keeping the base of the tree clear.
+  const reach = (s: number) =>
+    new Vector3(
+      Math.sin(angle) * length * s,
+      -(0.22 + 0.5 * Math.cos(angle)) * 0.62 * length * s - 0.12 * s * s,
+      depth * s,
+    ).addScaledVector(across, Math.sin(s * Math.PI * 2 + phase) * 0.06 * length * s);
+
+  const curve = new CatmullRomCurve3(
+    [new Vector3(0, 0, 0), reach(0.3), reach(0.65), reach(1)],
+    false,
+    'centripetal',
+  );
+  return {
+    tag,
+    curve,
+    tip: curve.getPointAt(1),
+    labelAt: beyondTip(curve, 0.16),
+    side: angle < 0 ? -1 : 1,
+  };
+}
+
+/** Short strands with no data: they give the trunk girth and the crown and roots some fuzz. */
+function growFilaments(): CatmullRomCurve3[] {
+  const filaments: CatmullRomCurve3[] = [];
+  const random = randomFor('filaments');
+
+  for (let i = 0; i < 12; i++) {
+    const angle = lerp(-80, 80, random()) * DEG;
+    const height = lerp(0.9, 2.3, random());
+    const length = lerp(0.5, 1.2, random());
+    const phase = random() * Math.PI * 2;
+    const twist = 1.4 + random();
+    const direction = new Vector3(
+      Math.sin(angle),
+      Math.cos(angle),
+      (random() - 0.5) * 0.9,
+    ).normalize();
+    const split = trunkStrand(height, phase, twist);
+    filaments.push(
+      new CatmullRomCurve3(
+        [
+          new Vector3(0, 0, 0),
+          trunkStrand(height * 0.4, phase, twist),
+          trunkStrand(height * 0.75, phase, twist),
+          split,
+          split.clone().addScaledVector(direction, length * 0.5),
+          split
+            .clone()
+            .addScaledVector(direction, length)
+            .addScaledVector(UP, 0.2 * length),
+        ],
+        false,
+        'centripetal',
+      ),
+    );
+  }
+
+  for (let i = 0; i < 9; i++) {
+    const angle = lerp(-85, 85, random()) * DEG;
+    const length = lerp(0.5, 1.1, random());
+    const depth = (random() - 0.5) * 1.2;
+    const reach = (s: number) =>
+      new Vector3(
+        Math.sin(angle) * length * s,
+        -(0.25 + 0.5 * Math.cos(angle)) * 0.6 * length * s,
+        depth * s,
+      );
+    filaments.push(
+      new CatmullRomCurve3(
+        [new Vector3(0, 0, 0), reach(0.4), reach(1)],
+        false,
+        'centripetal',
+      ),
+    );
+  }
+  return filaments;
+}
+
+export function layoutTree(tree: TreeSnapshot): TreeLayout {
+  const mergeTargets = new Set(tree.influences.map((i) => i.toNodeId));
+  const mains = tree.branches.filter((b) => b.attachToNodeId === null);
+  const twigs = tree.branches.filter((b) => b.attachToNodeId !== null);
+
+  const branches: PlacedBranch[] = [];
+  const nodeById = new Map<string, PlacedNode>();
+  const branchBySlug = new Map<string, PlacedBranch>();
+  const register = (placed: PlacedBranch) => {
+    branches.push(placed);
+    branchBySlug.set(placed.branch.slug, placed);
+    for (const node of placed.nodes) nodeById.set(node.node.id, node);
+  };
+
+  const slots = fan(mains.length, MAX_FAN);
+  mains.forEach((branch, i) => {
+    register(growBranch(branch, slots[i].angle, slots[i].slot, mergeTargets));
+  });
+
+  const twigsPerNode = new Map<string, number>();
+  const drawnAsTwig = new Set<string>();
+  for (const branch of twigs) {
+    const at = nodeById.get(branch.attachToNodeId!);
+    const parent = at && branchBySlug.get(at.branch.slug);
+    if (!at || !parent) continue;
+    const ordinal = twigsPerNode.get(at.node.id) ?? 0;
+    twigsPerNode.set(at.node.id, ordinal + 1);
+    const twig = growTwig(branch, parent, at, ordinal, mergeTargets);
+    register(twig);
+    parent.bounds.union(twig.bounds);
+    drawnAsTwig.add(`${branch.headNodeId}>${at.node.id}`);
+  }
+
+  // Every other influence arcs between two threads, bowing up and toward the viewer.
+  const links: PlacedLink[] = [];
+  for (const influence of tree.influences) {
+    if (drawnAsTwig.has(`${influence.fromNodeId}>${influence.toNodeId}`)) continue;
+    const from = nodeById.get(influence.fromNodeId);
+    const to = nodeById.get(influence.toNodeId);
+    if (!from || !to) continue;
+    const span = from.position.distanceTo(to.position);
+    const control = from.position
+      .clone()
+      .lerp(to.position, 0.5)
+      .addScaledVector(UP, 0.3 * span)
+      .addScaledVector(TOWARD_VIEWER, 0.35 * span);
+    links.push({
+      influence,
+      curve: new QuadraticBezierCurve3(from.position, control, to.position),
+      color: from.branch.color,
+      fromSlug: from.branch.slug,
+      toSlug: to.branch.slug,
+    });
+  }
+
+  const rootSlots = fan(tree.tags.length, 78 * DEG);
+  const roots = tree.tags.map((tag, i) =>
+    growRoot(tag, rootSlots[i].angle, rootSlots[i].slot),
+  );
+
+  const bounds = new Box3();
+  for (const branch of branches) bounds.union(branch.bounds);
+  for (const root of roots) bounds.expandByPoint(root.tip);
+  bounds.expandByPoint(new Vector3(0, 0, 0));
+
+  return {
+    branches,
+    links,
+    roots,
+    filaments: growFilaments(),
+    nodeById,
+    branchBySlug,
+    rootBySlug: new Map(roots.map((root) => [root.tag.slug, root])),
+    bounds,
+  };
+}

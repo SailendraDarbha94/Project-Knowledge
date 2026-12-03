@@ -1,0 +1,196 @@
+'use client';
+
+import { useFrame } from '@react-three/fiber';
+import Link from 'next/link';
+import {
+  useCallback,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { Vector3, type Group } from 'three';
+import { formatDay } from '@/lib/format';
+import type { Focus } from './focus';
+import type { PlacedNode, TreeLayout } from './layout';
+import {
+  ROOT_REST_LEVEL,
+  showsBranchLabel,
+  showsNodeLabels,
+  type Hover,
+  type Lighting,
+} from './lighting';
+
+/**
+ * Labels are ordinary DOM links laid over the canvas, so they are crisp,
+ * selectable and reachable by keyboard. Each registers the 3D point it is
+ * pinned to; the projector moves it there every frame.
+ */
+export type LabelRegistry = Map<string, { element: HTMLElement; position: Vector3 }>;
+
+const projected = new Vector3();
+
+/** Runs inside the canvas: pins every registered label to its point on screen. */
+export function LabelProjector({
+  registry,
+  tree,
+}: {
+  registry: LabelRegistry;
+  tree: RefObject<Group | null>;
+}) {
+  useFrame(({ camera, size }) => {
+    for (const { element, position } of registry.values()) {
+      projected.copy(position);
+      // The tree sways as a group, and its labels sway with it.
+      if (tree.current) projected.applyMatrix4(tree.current.matrixWorld);
+      projected.project(camera);
+      const behindCamera = projected.z > 1;
+      const x = (projected.x * 0.5 + 0.5) * size.width;
+      const y = (-projected.y * 0.5 + 0.5) * size.height;
+      element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      element.style.visibility = behindCamera ? 'hidden' : 'visible';
+    }
+  });
+  return null;
+}
+
+function Anchor({
+  id,
+  position,
+  registry,
+  children,
+}: {
+  id: string;
+  position: Vector3;
+  registry: LabelRegistry;
+  children: ReactNode;
+}) {
+  const register = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (!element) return;
+      registry.set(id, { element, position });
+      return () => {
+        registry.delete(id);
+      };
+    },
+    [id, position, registry],
+  );
+  return (
+    <div ref={register} className="scene-anchor">
+      {children}
+    </div>
+  );
+}
+
+function NodeCaption({ placed }: { placed: PlacedNode }) {
+  return (
+    <div
+      className={`node-label node-label--${placed.age % 2 === 0 ? 'right' : 'left'}`}
+      style={{ '--branch': placed.branch.color } as CSSProperties}
+    >
+      <span className="node-label__date">
+        {placed.isHead ? 'Now · ' : ''}
+        {formatDay(placed.node.occurredOn)}
+      </span>
+      <span className="node-label__headline">{placed.node.headline}</span>
+    </div>
+  );
+}
+
+interface LabelsProps {
+  layout: TreeLayout;
+  focus: Focus;
+  light: Lighting;
+  hover: Hover;
+  registry: LabelRegistry;
+}
+
+export function Labels({ layout, focus, light, hover, registry }: LabelsProps) {
+  const hoveredNode =
+    hover?.kind === 'node' ? layout.nodeById.get(hover.key) : undefined;
+  const captioned = layout.branches.filter((placed) =>
+    showsNodeLabels(placed, focus, light),
+  );
+  const hoveredIsCaptioned =
+    hoveredNode !== undefined &&
+    captioned.some((placed) => placed.branch.slug === hoveredNode.branch.slug);
+
+  return (
+    <div className="label-layer">
+      {layout.branches
+        .filter((placed) => showsBranchLabel(placed, focus, light, hover))
+        .map((placed) => {
+          const { slug, title, color, nodeCount } = placed.branch;
+          const hovered = hover?.kind === 'branch' && hover.key === slug;
+          return (
+            <Anchor
+              key={`branch:${slug}`}
+              id={`branch:${slug}`}
+              position={placed.labelAt}
+              registry={registry}
+            >
+              <Link
+                href={`/b/${slug}`}
+                className="branch-label"
+                data-faint={(focus.kind === 'branch' && !hovered) || undefined}
+                style={{ '--branch': color } as CSSProperties}
+              >
+                {title}
+                <span>
+                  {nodeCount} {nodeCount === 1 ? 'entry' : 'entries'}
+                </span>
+              </Link>
+            </Anchor>
+          );
+        })}
+
+      {captioned
+        .flatMap((placed) => placed.nodes)
+        .map((node) => (
+          <Anchor
+            key={`node:${node.node.id}`}
+            id={`node:${node.node.id}`}
+            position={node.position}
+            registry={registry}
+          >
+            <NodeCaption placed={node} />
+          </Anchor>
+        ))}
+      {hoveredNode && !hoveredIsCaptioned && (
+        <Anchor id="hovered-node" position={hoveredNode.position} registry={registry}>
+          <NodeCaption placed={hoveredNode} />
+        </Anchor>
+      )}
+
+      {focus.kind !== 'node' &&
+        layout.roots.map((placed) => {
+          const slug = placed.tag.slug;
+          const level = light.root.get(slug) ?? ROOT_REST_LEVEL;
+          // Roots that run straight down carry their label underneath; the rest, beside the tip.
+          const side =
+            Math.abs(placed.tip.x) < 0.6 ? 'below' : placed.side < 0 ? 'left' : 'right';
+          return (
+            <Anchor
+              key={`tag:${slug}`}
+              id={`tag:${slug}`}
+              position={placed.labelAt}
+              registry={registry}
+            >
+              <Link
+                href={`/t/${slug}`}
+                className={`tag-label tag-label--${side}`}
+                data-state={
+                  level > 1 || (hover?.kind === 'root' && hover.key === slug)
+                    ? 'active'
+                    : level < 0.5
+                      ? 'faint'
+                      : 'normal'
+                }
+              >
+                #{slug}
+              </Link>
+            </Anchor>
+          );
+        })}
+    </div>
+  );
+}
