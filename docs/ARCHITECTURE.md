@@ -22,7 +22,7 @@ recommendations and designs that are **not built yet**.
 | Demo fixture | Kept for the tests only (`CONTENT_SET=demo`) |
 | Asking and answering, proposals, votes, watchers, bookmarks, trust changes, AI checks, the "Add new info" form | **Not built.** The button is a disabled stub. An account can exist but cannot do anything yet |
 | Rate limits | **Not built**, including on sign-in routes |
-| Storage: in memory, or in Firestore (`DATABASE`) | Built. In memory: 20 tests. Firestore: 16 tests that run against its local emulator (`pnpm test:firestore`, which needs Java). On 4 December 2026 the tree and account tests also passed with the whole API on the emulator, and a storyline changed in the emulator showed on the running site about a minute later with no restart. **Not yet run against a real Firebase project.** Postgres, which this replaced that day, is gone |
+| Storage: in memory, or in Firestore (`DATABASE`) | Built. In memory: 20 tests. Firestore: 16 tests that run against its local emulator (`pnpm test:firestore`, which needs Java). On 4 December 2026 the tree and account tests also passed with the whole API on the emulator, and a storyline changed in the emulator showed on the running site about a minute later with no restart. The same day the 13 storylines were written to the real project's Firestore and the site was served from it. An account made by signing in was stored there and was still there after the API restarted. **Renaming a handle has not been tried on the real database.** Postgres, which this replaced that day, is gone |
 
 ### How a request flows
 
@@ -297,8 +297,8 @@ multi-region writes are the most expensive thing to get right.
 | Layer | Start with | Add when needed |
 | --- | --- | --- |
 | Web | A host that runs Next natively at the edge, or containers running `next start` behind a CDN | Origins in 2–3 regions |
-| API | Containers in the same region as the Firestore database | Instances in more regions. Each holds the content in memory, so only writes and signed-in requests travel to the database |
-| Database | Firestore in one location. The location is fixed when the database is created | A multi-region location has to be chosen at creation. Changing later means copying everything to a new database |
+| API | Containers in or near Mumbai, where the Firestore database is | Instances in more regions. Each holds the content in memory, so only writes and signed-in requests travel to the database |
+| Database | Firestore in Mumbai (`asia-south1`). The location was fixed when the database was created | A multi-region location has to be chosen at creation. Changing later means copying everything to a new database |
 | Sign-in | Firebase Authentication | |
 | Cache and queue | Managed Redis: Next cache handler, rate limits, job queue | |
 | Media | Cloud Storage for Firebase behind the CDN | |
@@ -346,7 +346,7 @@ Decided on 3 December 2026:
 | Build order | Accounts first, then AI-drafted content |
 | Who drafts the AI content | Sonnet sub-agents |
 | Sign-in | Firebase Authentication, email and password with email verification |
-| Database | Firestore, decided on 4 December 2026. It replaced the decision of the day before (Postgres hosted by Firebase), because Firestore is free at this size with no billing account, has nothing to run or connect, and sits in the console already in use. Firebase's Postgres is free for three months and then costs from about $9 a month. Accepted in exchange: no joins or ad-hoc queries, so counts and anything shown in two places are kept right by the code that writes them; no text search; and section 4, designed for Postgres, needs reworking feature by feature |
+| Database | Firestore, decided on 4 December 2026, in Mumbai (`asia-south1`), which cannot be changed. It replaced the decision of the day before (Postgres hosted by Firebase), because Firestore is free at this size with no billing account, has nothing to run or connect, and sits in the console already in use. Firebase's Postgres is free for three months and then costs from about $9 a month. Accepted in exchange: no joins or ad-hoc queries, so counts and anything shown in two places are kept right by the code that writes them; no text search; and section 4, designed for Postgres, needs reworking feature by feature |
 | Images | Cloud Storage for Firebase. Needs the pay-as-you-go Blaze plan |
 | Videos | Stay as YouTube links. Hosting video means transcoding, download costs and harder moderation |
 

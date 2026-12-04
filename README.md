@@ -145,7 +145,10 @@ one document read, and then loads again only the storylines that did.
 
 Tested on 4 December 2026 against the local Firestore emulator: the storage tests
 (`pnpm test:firestore`), the tree and account tests with the whole API on it, and the
-site itself. **It has not been run against a real Firebase project yet.**
+site itself. The same day the storylines were written to a real project's Firestore
+and the site was served from it. An account made by signing in was stored there and
+was still there after the API restarted. **Renaming a handle has not been tried on the
+real database.**
 
 1. In the Firebase console, open Firestore Database and create a database. Choose
    **production mode**: it closes the database to browsers, and only the API reads and
