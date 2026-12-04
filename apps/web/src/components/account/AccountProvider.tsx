@@ -78,6 +78,13 @@ function explain(error: unknown): Error {
   }
   const code =
     error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+  // Google's wording for a refused key becomes the code itself, full stops and
+  // all ("auth/api-key-not-valid.-please-pass-a-valid-api-key."), so match its start.
+  if (code.startsWith('auth/api-key-not-valid') || code === 'auth/invalid-api-key') {
+    return new Error(
+      'Sign-in is set up wrongly on this copy of the site: Google rejected its Firebase API key.',
+    );
+  }
   return new Error(SIGN_IN_MESSAGES[code] ?? 'Something went wrong. Try again.');
 }
 
