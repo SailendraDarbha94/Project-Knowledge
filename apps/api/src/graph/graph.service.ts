@@ -1,12 +1,8 @@
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type {
   BranchDetail,
   BranchNodesQuery,
+  BranchRef,
   BranchSort,
   NodeDetail,
   NodeSummary,
@@ -15,20 +11,10 @@ import type {
   TagBranchesQuery,
   TreeSnapshot,
 } from '@yggdrasil/shared';
-import { and, asc, desc, eq, gt, inArray, lt, lte, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import type { Database } from '../db/database.js';
-import { DB } from '../db/db.module.js';
-import {
-  branches,
-  branchTags,
-  influences,
-  nodes,
-  nodeTags,
-  questions,
-  tags,
-  users,
-} from '../db/schema.js';
+import { ascending, descending, type ContentIndex } from '../db/content-index.js';
+import type { ContentNode, Storyline } from '../db/content.js';
+import { ContentService } from '../db/content.service.js';
 
 /** The landing scene is capped so its payload and draw calls stay bounded however large the graph grows. */
 const TREE_BRANCHES = 24;
@@ -37,28 +23,6 @@ const TREE_NODES_PER_BRANCH = 8;
 const TREE_TAGS = 12;
 const NODE_QUESTIONS = 5;
 const INFLUENCE_POINTS = 3;
-
-type BranchRow = typeof branches.$inferSelect;
-
-const nodeSummaryColumns = {
-  id: nodes.id,
-  seq: nodes.seq,
-  headline: nodes.headline,
-  occurredOn: nodes.occurredOn,
-};
-
-const branchRefColumns = {
-  id: branches.id,
-  slug: branches.slug,
-  title: branches.title,
-  color: branches.color,
-};
-
-const SORT_COLUMNS = {
-  activity: branches.updates7d,
-  entries: branches.nodeCount,
-  watchers: branches.watcherCount,
-} satisfies Record<BranchSort, unknown>;
 
 const cursorSchema = z.tuple([z.number().int(), z.uuid()]);
 
@@ -76,9 +40,53 @@ function decodeCursor(cursor: string): [number, string] {
   }
 }
 
+const head = (storyline: Storyline) => storyline.nodes.at(-1)!;
+
+const summary = (node: ContentNode): NodeSummary => ({
+  id: node.id,
+  seq: node.seq,
+  headline: node.headline,
+  occurredOn: node.occurredOn,
+});
+
+const ref = (storyline: Storyline): BranchRef => ({
+  id: storyline.id,
+  slug: storyline.slug,
+  title: storyline.title,
+  color: storyline.color,
+});
+
+/** The newest few nodes of a storyline, newest first. */
+const recent = (storyline: Storyline) =>
+  storyline.nodes.slice(-TREE_NODES_PER_BRANCH).reverse();
+
+function sortValue(storyline: Storyline, sort: BranchSort): number {
+  if (sort === 'entries') return storyline.nodes.length;
+  if (sort === 'watchers') return storyline.watcherCount;
+  return storyline.updates7d;
+}
+
+function stats(index: ContentIndex, storyline: Storyline) {
+  return {
+    ...ref(storyline),
+    status: storyline.status,
+    tags: index.tagsOf(storyline),
+    nodeCount: storyline.nodes.length,
+    watcherCount: storyline.watcherCount,
+    updates7d: storyline.updates7d,
+    lastActivityAt: storyline.lastActivityAt,
+    headNodeId: head(storyline).id,
+  };
+}
+
+/**
+ * Every public read. Each is worked out from the content held in memory, so
+ * none of them touches the database; the methods are async only because the
+ * callers should not have to care.
+ */
 @Injectable()
 export class GraphService {
-  constructor(@Inject(DB) private readonly db: Database) {}
+  constructor(private readonly content: ContentService) {}
 
   /**
    * The landing scene: the most recently active storylines, running or
@@ -86,371 +94,167 @@ export class GraphService {
    * links between them and the top tags.
    */
   async getTree(): Promise<TreeSnapshot> {
-    const active = await this.db
-      .select()
-      .from(branches)
-      .where(ne(branches.status, 'merged'))
-      .orderBy(desc(branches.lastActivityAt), desc(branches.id))
-      .limit(TREE_BRANCHES);
-    const activeNodes = await this.recentNodes(active.map((b) => b.id));
+    const index = this.content.current();
 
-    const twigRows = activeNodes.length
-      ? await this.db
-          .select({ branch: branches, attachToNodeId: influences.toNodeId })
-          .from(branches)
-          .innerJoin(influences, eq(influences.fromNodeId, branches.headNodeId))
-          .where(
-            and(
-              eq(branches.status, 'merged'),
-              inArray(
-                influences.toNodeId,
-                activeNodes.map((n) => n.id),
-              ),
-            ),
-          )
-          .orderBy(desc(influences.weight), desc(branches.id))
-          .limit(TREE_TWIGS)
-      : [];
+    const listed = index.storylines
+      .filter((storyline) => storyline.status !== 'merged')
+      .sort(
+        (a, b) => descending(a.lastActivityAt, b.lastActivityAt) || descending(a.id, b.id),
+      )
+      .slice(0, TREE_BRANCHES);
+    const shown = new Map<string, ContentNode>();
+    for (const storyline of listed) {
+      for (const node of recent(storyline)) shown.set(node.id, node);
+    }
+
+    // A merged thread hangs off the node its last entry fed into.
+    const links = index.storylines
+      .filter((storyline) => storyline.status === 'merged')
+      .flatMap((storyline) =>
+        index
+          .outgoing(head(storyline).id)
+          .filter((influence) => shown.has(influence.toNodeId))
+          .map((influence) => ({ storyline, influence })),
+      )
+      .sort(
+        (a, b) =>
+          b.influence.weight - a.influence.weight || descending(a.storyline.id, b.storyline.id),
+      )
+      .slice(0, TREE_TWIGS);
     // A thread that feeds several nodes is drawn once, at its strongest link.
-    const twigs = [
-      ...new Map(twigRows.map((row) => [row.branch.id, row])).values(),
-    ];
-    const twigNodes = await this.recentNodes(twigs.map((t) => t.branch.id));
+    const twigs = new Map<string, { storyline: Storyline; attachToNodeId: string }>();
+    for (const { storyline, influence } of links) {
+      if (!twigs.has(storyline.id)) {
+        twigs.set(storyline.id, { storyline, attachToNodeId: influence.toNodeId });
+      }
+    }
+    for (const { storyline } of twigs.values()) {
+      for (const node of recent(storyline)) shown.set(node.id, node);
+    }
 
     const placed = [
-      ...active.map((branch) => ({ branch, attachToNodeId: null })),
-      ...twigs,
+      ...listed.map((storyline) => ({ storyline, attachToNodeId: null })),
+      ...twigs.values(),
     ];
-    const nodeRows = [...activeNodes, ...twigNodes];
-    const nodeIds = nodeRows.map((n) => n.id);
-
-    const [tagsByBranch, influenceRows, topTags, provenanceRows] = await Promise.all([
-      this.tagSlugsByBranch(placed.map((p) => p.branch.id)),
-      nodeIds.length
-        ? this.db
-            .select({
-              id: influences.id,
-              fromNodeId: influences.fromNodeId,
-              toNodeId: influences.toNodeId,
-              weight: influences.weight,
-              summary: influences.summary,
-            })
-            .from(influences)
-            .where(
-              and(
-                inArray(influences.fromNodeId, nodeIds),
-                inArray(influences.toNodeId, nodeIds),
-              ),
-            )
-        : [],
-      this.listTags(),
-      nodeIds.length
-        ? this.db
-            .selectDistinct({ provenance: nodes.provenance })
-            .from(nodes)
-            .where(inArray(nodes.id, nodeIds))
-        : [],
-    ]);
-
-    const nodesByBranch = new Map<string, NodeSummary[]>();
-    for (const { branchId, ...node } of nodeRows) {
-      const list = nodesByBranch.get(branchId) ?? [];
-      list.push(node);
-      nodesByBranch.set(branchId, list);
-    }
 
     return {
       generatedAt: new Date().toISOString(),
-      branches: placed.map(({ branch, attachToNodeId }) => ({
-        ...toBranchStats(branch, tagsByBranch.get(branch.id) ?? []),
+      branches: placed.map(({ storyline, attachToNodeId }) => ({
+        ...stats(index, storyline),
         attachToNodeId,
-        nodes: nodesByBranch.get(branch.id) ?? [],
+        nodes: recent(storyline).map(summary),
       })),
-      influences: influenceRows,
-      tags: topTags,
-      provenance: provenanceRows.map((row) => row.provenance).sort(),
+      influences: index.influences
+        .filter((influence) => shown.has(influence.fromNodeId) && shown.has(influence.toNodeId))
+        .map(({ id, fromNodeId, toNodeId, weight, summary: text }) => ({
+          id,
+          fromNodeId,
+          toNodeId,
+          weight,
+          summary: text,
+        })),
+      tags: index.topTags(TREE_TAGS),
+      provenance: [...new Set([...shown.values()].map((node) => node.provenance))].sort(),
     };
   }
 
   async getBranch(slug: string, query: BranchNodesQuery): Promise<BranchDetail> {
-    const [branch] = await this.db
-      .select()
-      .from(branches)
-      .where(eq(branches.slug, slug))
-      .limit(1);
-    if (!branch) throw new NotFoundException(`No branch "${slug}"`);
+    const index = this.content.current();
+    const storyline = index.storyline(slug);
+    if (!storyline) throw new NotFoundException(`No branch "${slug}"`);
 
-    const [rows, tagsByBranch] = await Promise.all([
-      this.db
-        .select(nodeSummaryColumns)
-        .from(nodes)
-        .where(
-          and(
-            eq(nodes.branchId, branch.id),
-            query.before ? lt(nodes.seq, query.before) : undefined,
-          ),
-        )
-        .orderBy(desc(nodes.seq))
-        .limit(query.limit + 1),
-      this.tagSlugsByBranch([branch.id]),
-    ]);
-    const page = rows.slice(0, query.limit);
+    const { before, limit } = query;
+    const older = before ? storyline.nodes.filter((node) => node.seq < before) : storyline.nodes;
+    // One more than asked for, to learn whether there is a further page.
+    const rows = older.slice(-(limit + 1)).reverse();
+    const page = rows.slice(0, limit);
 
     return {
-      ...toBranchStats(branch, tagsByBranch.get(branch.id) ?? []),
-      nodes: page,
-      nextBefore: rows.length > query.limit ? page.at(-1)!.seq : null,
+      ...stats(index, storyline),
+      nodes: page.map(summary),
+      nextBefore: rows.length > limit ? page.at(-1)!.seq : null,
     };
   }
 
   async getNode(id: string): Promise<NodeDetail> {
-    const [row] = await this.db
-      .select({ node: nodes, branch: branches })
-      .from(nodes)
-      .innerJoin(branches, eq(nodes.branchId, branches.id))
-      .where(eq(nodes.id, id))
-      .limit(1);
-    if (!row) throw new NotFoundException(`No node "${id}"`);
-    const { node, branch } = row;
-
-    const neighbour = (direction: 'older' | 'newer') =>
-      this.db
-        .select({ id: nodes.id })
-        .from(nodes)
-        .where(
-          and(
-            eq(nodes.branchId, node.branchId),
-            direction === 'older'
-              ? lt(nodes.seq, node.seq)
-              : gt(nodes.seq, node.seq),
-          ),
-        )
-        .orderBy(direction === 'older' ? desc(nodes.seq) : asc(nodes.seq))
-        .limit(1);
-
-    const [tagRows, questionRows, incoming, outgoing, older, newer] =
-      await Promise.all([
-        this.db
-          .select({ slug: tags.slug, name: tags.name })
-          .from(nodeTags)
-          .innerJoin(tags, eq(nodeTags.tagId, tags.id))
-          .where(eq(nodeTags.nodeId, id))
-          .orderBy(asc(tags.name)),
-        this.db
-          .select({
-            id: questions.id,
-            body: questions.body,
-            authorHandle: users.handle,
-            upvotes: questions.upvotes,
-            answerCount: questions.answerCount,
-            createdAt: questions.createdAt,
-          })
-          .from(questions)
-          .innerJoin(users, eq(questions.authorId, users.id))
-          .where(eq(questions.nodeId, id))
-          .orderBy(desc(questions.upvotes), desc(questions.id))
-          .limit(NODE_QUESTIONS),
-        this.db
-          .select({
-            id: influences.id,
-            weight: influences.weight,
-            summary: influences.summary,
-            fromBranch: branchRefColumns,
-            fromNode: { ...nodeSummaryColumns, points: nodes.points },
-          })
-          .from(influences)
-          .innerJoin(nodes, eq(influences.fromNodeId, nodes.id))
-          .innerJoin(branches, eq(nodes.branchId, branches.id))
-          .where(eq(influences.toNodeId, id))
-          .orderBy(desc(influences.weight), desc(influences.id)),
-        this.db
-          .select({
-            id: influences.id,
-            toBranch: branchRefColumns,
-            toNode: nodeSummaryColumns,
-          })
-          .from(influences)
-          .innerJoin(nodes, eq(influences.toNodeId, nodes.id))
-          .innerJoin(branches, eq(nodes.branchId, branches.id))
-          .where(eq(influences.fromNodeId, id))
-          .orderBy(desc(influences.weight), desc(influences.id)),
-        neighbour('older'),
-        neighbour('newer'),
-      ]);
+    const index = this.content.current();
+    const located = index.locate(id);
+    if (!located) throw new NotFoundException(`No node "${id}"`);
+    const { storyline, node } = located;
 
     return {
-      id: node.id,
-      seq: node.seq,
-      headline: node.headline,
-      occurredOn: node.occurredOn,
+      ...summary(node),
       occurredUntil: node.occurredUntil,
-      updatedAt: node.updatedAt.toISOString(),
+      updatedAt: node.updatedAt,
       provenance: node.provenance,
-      branch: {
-        id: branch.id,
-        slug: branch.slug,
-        title: branch.title,
-        color: branch.color,
-      },
-      isHead: branch.status === 'active' && branch.headNodeId === node.id,
+      branch: ref(storyline),
+      isHead: storyline.status === 'active' && head(storyline).id === node.id,
       points: node.points,
       media: node.media,
-      tags: tagRows,
+      tags: node.tags
+        .map((slug) => ({ slug, name: index.tag(slug)?.name ?? slug }))
+        .sort((a, b) => ascending(a.name, b.name)),
       upvotes: node.upvotes,
-      questionCount: node.questionCount,
-      questions: questionRows.map((question) => ({
-        ...question,
-        createdAt: question.createdAt.toISOString(),
-      })),
-      incoming: incoming.map((influence) => ({
-        ...influence,
-        fromNode: {
-          ...influence.fromNode,
-          points: influence.fromNode.points.slice(0, INFLUENCE_POINTS),
-        },
-      })),
-      outgoing,
-      olderNodeId: older[0]?.id ?? null,
-      newerNodeId: newer[0]?.id ?? null,
+      questionCount: node.questions.length,
+      questions: [...node.questions]
+        .sort((a, b) => b.upvotes - a.upvotes || descending(a.id, b.id))
+        .slice(0, NODE_QUESTIONS),
+      incoming: index.incoming(id).map((influence) => {
+        const from = index.locate(influence.fromNodeId)!;
+        return {
+          id: influence.id,
+          weight: influence.weight,
+          summary: influence.summary,
+          fromBranch: ref(from.storyline),
+          fromNode: {
+            ...summary(from.node),
+            points: from.node.points.slice(0, INFLUENCE_POINTS),
+          },
+        };
+      }),
+      outgoing: index.outgoing(id).map((influence) => {
+        const to = index.locate(influence.toNodeId)!;
+        return { id: influence.id, toBranch: ref(to.storyline), toNode: summary(to.node) };
+      }),
+      // Nodes are numbered from 1 without gaps, so a node's neighbours sit beside it.
+      olderNodeId: storyline.nodes[node.seq - 2]?.id ?? null,
+      newerNodeId: storyline.nodes[node.seq]?.id ?? null,
     };
   }
 
-  listTags(): Promise<Tag[]> {
-    return this.db
-      .select({
-        slug: tags.slug,
-        name: tags.name,
-        branchCount: tags.branchCount,
-      })
-      .from(tags)
-      .where(gt(tags.branchCount, 0))
-      .orderBy(desc(tags.branchCount), asc(tags.slug))
-      .limit(TREE_TAGS);
+  async listTags(): Promise<Tag[]> {
+    return this.content.current().topTags(TREE_TAGS);
   }
 
-  /** Storylines under a tag, running or concluded, keyset-paginated on the chosen counter. */
-  async getTagBranches(
-    slug: string,
-    query: TagBranchesQuery,
-  ): Promise<TagBranches> {
-    const [tag] = await this.db
-      .select()
-      .from(tags)
-      .where(eq(tags.slug, slug))
-      .limit(1);
+  /** Storylines under a tag, running or concluded, paged on the chosen counter. */
+  async getTagBranches(slug: string, query: TagBranchesQuery): Promise<TagBranches> {
+    const index = this.content.current();
+    const tag = index.tag(slug);
     if (!tag) throw new NotFoundException(`No tag "${slug}"`);
 
-    const sortColumn = SORT_COLUMNS[query.sort];
+    const value = (storyline: Storyline) => sortValue(storyline, query.sort);
     const after = query.cursor ? decodeCursor(query.cursor) : null;
-
-    const rows = await this.db
-      .select({ branch: branches, headNode: nodeSummaryColumns })
-      .from(branchTags)
-      .innerJoin(branches, eq(branchTags.branchId, branches.id))
-      .innerJoin(nodes, eq(nodes.id, branches.headNodeId))
-      .where(
-        and(
-          eq(branchTags.tagId, tag.id),
-          ne(branches.status, 'merged'),
-          after
-            ? or(
-                lt(sortColumn, after[0]),
-                and(eq(sortColumn, after[0]), lt(branches.id, after[1])),
-              )
-            : undefined,
-        ),
-      )
-      .orderBy(desc(sortColumn), desc(branches.id))
-      .limit(query.limit + 1);
+    const rows = [...index.storylinesTagged(slug)]
+      .sort((a, b) => value(b) - value(a) || descending(a.id, b.id))
+      // The cursor names the last storyline already sent: carry on after it.
+      .filter(
+        (storyline) =>
+          !after ||
+          value(storyline) < after[0] ||
+          (value(storyline) === after[0] && storyline.id < after[1]),
+      );
     const page = rows.slice(0, query.limit);
-    const tagsByBranch = await this.tagSlugsByBranch(
-      page.map((row) => row.branch.id),
-    );
     const last = page.at(-1);
 
     return {
-      tag: { slug: tag.slug, name: tag.name, branchCount: tag.branchCount },
+      tag: { ...tag },
       sort: query.sort,
-      items: page.map(({ branch, headNode }) => ({
-        ...toBranchStats(branch, tagsByBranch.get(branch.id) ?? []),
-        headNode,
+      items: page.map((storyline) => ({
+        ...stats(index, storyline),
+        headNode: summary(head(storyline)),
       })),
       nextCursor:
-        rows.length > query.limit && last
-          ? encodeCursor(sortValue(last.branch, query.sort), last.branch.id)
-          : null,
+        rows.length > query.limit && last ? encodeCursor(value(last), last.id) : null,
     };
   }
-
-  /** The newest few nodes of each branch, newest first. */
-  private async recentNodes(branchIds: string[]) {
-    if (branchIds.length === 0) return [];
-    const ranked = this.db
-      .select({
-        ...nodeSummaryColumns,
-        branchId: nodes.branchId,
-        rn: sql<number>`row_number() over (partition by ${nodes.branchId} order by ${nodes.seq} desc)`.as(
-          'rn',
-        ),
-      })
-      .from(nodes)
-      .where(inArray(nodes.branchId, branchIds))
-      .as('ranked');
-
-    return this.db
-      .select({
-        id: ranked.id,
-        seq: ranked.seq,
-        headline: ranked.headline,
-        occurredOn: ranked.occurredOn,
-        branchId: ranked.branchId,
-      })
-      .from(ranked)
-      .where(lte(ranked.rn, TREE_NODES_PER_BRANCH))
-      .orderBy(asc(ranked.branchId), desc(ranked.seq));
-  }
-
-  private async tagSlugsByBranch(
-    branchIds: string[],
-  ): Promise<Map<string, string[]>> {
-    const bySlug = new Map<string, string[]>();
-    if (branchIds.length === 0) return bySlug;
-    const rows = await this.db
-      .select({ branchId: branchTags.branchId, slug: tags.slug })
-      .from(branchTags)
-      .innerJoin(tags, eq(branchTags.tagId, tags.id))
-      .where(inArray(branchTags.branchId, branchIds))
-      .orderBy(asc(tags.slug));
-    for (const row of rows) {
-      const list = bySlug.get(row.branchId) ?? [];
-      list.push(row.slug);
-      bySlug.set(row.branchId, list);
-    }
-    return bySlug;
-  }
-}
-
-function sortValue(branch: BranchRow, sort: BranchSort): number {
-  if (sort === 'entries') return branch.nodeCount;
-  if (sort === 'watchers') return branch.watcherCount;
-  return branch.updates7d;
-}
-
-function toBranchStats(branch: BranchRow, tagSlugs: string[]) {
-  if (!branch.headNodeId) {
-    throw new Error(`Branch ${branch.slug} has no head node`);
-  }
-  return {
-    id: branch.id,
-    slug: branch.slug,
-    title: branch.title,
-    color: branch.color,
-    status: branch.status,
-    tags: tagSlugs,
-    nodeCount: branch.nodeCount,
-    watcherCount: branch.watcherCount,
-    updates7d: branch.updates7d,
-    lastActivityAt: branch.lastActivityAt.toISOString(),
-    headNodeId: branch.headNodeId,
-  };
 }

@@ -1,46 +1,28 @@
-import {
-  Global,
-  Inject,
-  Logger,
-  Module,
-  type OnApplicationShutdown,
-} from '@nestjs/common';
+import { Global, Logger, Module } from '@nestjs/common';
+import { AccountStore } from '../accounts/account-store.js';
 import { loadEnv } from '../config.js';
-import { openDatabase, type DatabaseHandle } from './database.js';
+import { ContentStore } from './content-store.js';
+import { ContentService } from './content.service.js';
+import { openStores, type Stores } from './stores.js';
 
-/** Injection token for the Drizzle database: `@Inject(DB) db: Database`. */
-export const DB = Symbol('DB');
-const DB_HANDLE = Symbol('DB_HANDLE');
+const STORES = Symbol('STORES');
 
+/** Where the data lives. Features ask for `ContentService` or `AccountStore`, never for Firestore itself. */
 @Global()
 @Module({
   providers: [
     {
-      provide: DB_HANDLE,
-      useFactory: async (): Promise<DatabaseHandle> => {
-        const handle = await openDatabase(loadEnv());
-        new Logger('Database').log(
-          handle.embedded
-            ? `Using the embedded in-memory Postgres with ${
-                handle.content === 'ai_draft' ? 'the AI-drafted storylines' : 'demo data'
-              } (set DATABASE_URL for a real one)`
-            : 'Connected to Postgres',
-        );
-        return handle;
+      provide: STORES,
+      useFactory: async (): Promise<Stores> => {
+        const stores = await openStores(loadEnv());
+        new Logger('Database').log(`Keeping data in ${stores.description}`);
+        return stores;
       },
     },
-    {
-      provide: DB,
-      useFactory: (handle: DatabaseHandle) => handle.db,
-      inject: [DB_HANDLE],
-    },
+    { provide: ContentStore, useFactory: (stores: Stores) => stores.content, inject: [STORES] },
+    { provide: AccountStore, useFactory: (stores: Stores) => stores.accounts, inject: [STORES] },
+    ContentService,
   ],
-  exports: [DB],
+  exports: [ContentService, AccountStore],
 })
-export class DbModule implements OnApplicationShutdown {
-  constructor(@Inject(DB_HANDLE) private readonly handle: DatabaseHandle) {}
-
-  async onApplicationShutdown(): Promise<void> {
-    await this.handle.close();
-  }
-}
+export class DbModule {}

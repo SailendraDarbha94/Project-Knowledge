@@ -11,7 +11,8 @@
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "emulators": "firebase emulators:start --only auth --project demo-yggdrasil"
+    "emulators": "firebase emulators:start --only auth --project demo-yggdrasil",
+    "test:firestore": "firebase emulators:exec --only firestore --project demo-yggdrasil \"pnpm --filter @yggdrasil/api test\""
   },
   "devDependencies": {
     "firebase-tools": "^15.38.0",

@@ -13,7 +13,7 @@ recommendations and designs that are **not built yet**.
 | Split overlay when another storyline flows in (50/50, 60/40, 75/25) | Built |
 | Tag view with horizontal strip and three sort orders | Built |
 | Read API, versioned, validated, cache headers, keyset paging | Built, 8 tests |
-| Accounts: sign up, sign in, email confirmation, password reset, choosing a handle | Built, 8 tests. Tried in the browser against the Firebase Auth emulator only, never against a real Firebase project |
+| Accounts: sign up, sign in, email confirmation, password reset, choosing a handle | Built, 8 tests. Signing up, the confirmation email and choosing a handle were also tried once against the real Firebase project (3 December 2026). Password reset has only been tried against the Auth emulator |
 | Content: 13 storylines drafted by AI research agents (104 nodes, 486 points, each with a source) | Built. **Not reviewed by a person.** Labelled "AI-drafted, not yet reviewed" on the site. Where an agent could not open a page it relied on search-result text, and the search allowance ran out partway, so coverage is uneven |
 | Concluded storylines (wars that ended), shown without a "where things stand" | Built |
 | Sources shown as a link on every point | Built |
@@ -22,13 +22,14 @@ recommendations and designs that are **not built yet**.
 | Demo fixture | Kept for the tests only (`CONTENT_SET=demo`) |
 | Asking and answering, proposals, votes, watchers, bookmarks, trust changes, AI checks, the "Add new info" form | **Not built.** The button is a disabled stub. An account can exist but cannot do anything yet |
 | Rate limits | **Not built**, including on sign-in routes |
-| Real Postgres path (`DATABASE_URL`, `db:seed`) | Written, never run against a real server |
+| Storage: in memory, or in Firestore (`DATABASE`) | Built. In memory: 20 tests. Firestore: 16 tests that run against its local emulator (`pnpm test:firestore`, which needs Java). On 4 December 2026 the tree and account tests also passed with the whole API on the emulator, and a storyline changed in the emulator showed on the running site about a minute later with no restart. **Not yet run against a real Firebase project.** Postgres, which this replaced that day, is gone |
 
 ### How a request flows
 
 ```
-browser ── HTML/RSC ──> Next.js (apps/web) ── JSON ──> NestJS (apps/api) ──> Postgres
+browser ── HTML/RSC ──> Next.js (apps/web) ── JSON ──> NestJS (apps/api) ··> Firestore
    │                        'use cache', 1 min             s-maxage=30, SWR=300
+   │                                                       content held in memory
    └── WebGL scene loads after the text, stays mounted across navigations
 ```
 
@@ -40,9 +41,11 @@ browser ── HTML/RSC ──> Next.js (apps/web) ── JSON ──> NestJS (a
 - Sign-in is Firebase Authentication. The browser signs in with Firebase and sends
   the resulting ID token as `Authorization: Bearer` to `/api/v1/me` on the site's own
   origin, which Next forwards to the API. The API verifies the token against Google's
-  public keys (it holds no Firebase secret) and creates the `users` row on the first
-  request. Firebase keeps the email address and password; the API never sees them.
+  public keys (that needs no Firebase secret) and creates the account record on the
+  first request. Firebase keeps the email address and password; the API never sees them.
 - With no Firebase project configured, sign-in is off and everything else works.
+- The API answers public reads from content it holds in memory, not from the database.
+  "How it is stored" in section 2 says how that stays current.
 - Tree layout is computed in the browser by a pure, deterministic function
   (`layout.ts`), so the same data always draws the same tree.
 
@@ -50,13 +53,13 @@ browser ── HTML/RSC ──> Next.js (apps/web) ── JSON ──> NestJS (a
 
 | Concept | Meaning |
 | --- | --- |
-| **Storyline** (`branches`) | One story. `active` ones are still developing and `concluded` ones are over; both rise from the trunk. `merged` ones ended by flowing into another storyline and are drawn as twigs |
-| **Provenance** (`nodes.provenance`) | Where a node's content came from: `demo` (invented), `ai_draft` (written by AI, unreviewed) or `reviewed`. The site tells readers which they are looking at |
-| **Node** (`nodes`) | One moment in a storyline. `seq` 1 is the oldest; the highest is the head, which is the live edge only while the storyline is `active` |
-| **Influence** (`influences`) | "This node in storyline A shaped that node in storyline B", with a weight from 0 to 1 and a one-line summary |
-| **Tag** (`tags`) | A root of the tree. Clicking it lists the storylines under it |
+| **Storyline** (called a branch in the API's addresses) | One story. `active` ones are still developing and `concluded` ones are over; both rise from the trunk. `merged` ones ended by flowing into another storyline and are drawn as twigs |
+| **Provenance** (a field on each node) | Where a node's content came from: `demo` (invented), `ai_draft` (written by AI, unreviewed) or `reviewed`. The site tells readers which they are looking at |
+| **Node** | One moment in a storyline. `seq` 1 is the oldest; the highest is the head, which is the live edge only while the storyline is `active` |
+| **Influence** | "This node in storyline A shaped that node in storyline B", with a weight from 0 to 1 and a one-line summary |
+| **Tag** | A root of the tree. Clicking it lists the storylines under it |
 
-Rules the schema enforces or the service assumes:
+Rules the loader enforces (`toContent`) or the service assumes:
 
 - An influence must point forward in time. That makes the graph acyclic by
   construction, so no cycle detection is needed at read time.
@@ -66,8 +69,47 @@ Rules the schema enforces or the service assumes:
   characters, 6 media items, 5 tags. This is my proposed answer to "how much can an
   overlay hold": at these limits everything fits the 75% overlay on a laptop without the
   page itself scrolling. More than that is a sign the node should be split.
-- Counters (`node_count`, `watcher_count`, `updates_7d`, `upvotes`, `question_count`)
-  are stored on the row, never counted at read time.
+- Counters that depend on what other people do (`watcherCount`, `updates7d`,
+  `upvotes`) are stored, never counted at read time. Counts of what the content itself
+  holds (a storyline's nodes, the storylines under a tag) are worked out once, when the
+  content is loaded.
+
+### How it is stored
+
+In Firestore, or in memory during development (`DATABASE`). The layout is the same
+idea in both:
+
+| Path in Firestore | Holds |
+| --- | --- |
+| `meta/content` | Every storyline's revision (a fingerprint of its content), the tag names and all the influences. The one document that says whether anything changed |
+| `storylines/{slug}` | A storyline's own fields |
+| `storylines/{slug}/nodes/{0001}` | One node: headline, dates, points with their sources, media, tags, provenance |
+| `users/{firebase uid}` | An account: handle, trust points, "email confirmed" |
+| `handles/{handle}` | Who holds a handle. Firestore has no "must be unique" rule; a handle is unique because claiming it means creating this document, in a transaction that first checks it is not there |
+
+The API reads all content into memory when it starts and answers every public read
+from there. About once a minute, on the next request, it reads `meta/content`; where a
+revision has changed it loads that storyline again, and nothing else. So the number of
+database reads follows how often content changes, not how many people are reading.
+Accounts are different: they are read from the store on every signed-in request.
+
+`firestore.rules` refuses every browser and app. Only the API reads and writes,
+through the Admin SDK, which the rules do not apply to.
+
+What this choice costs:
+
+- **No joins and no ad-hoc queries.** Anything shown in two places, and every count,
+  is kept right by the code that writes it. Section 4 was designed for Postgres and
+  each feature there needs this worked out before it is built.
+- **Content must fit in the API's memory** and change far less often than it is read.
+  That holds for tens of thousands of nodes. Votes, questions and anything else that
+  changes with every click must not be put in the content; they need their own
+  collections, read directly.
+- **All influences sit in one document**, which Firestore caps at 1 MiB: roughly
+  3,000 links.
+- **Two API instances can disagree for up to a minute** after a change.
+- **No text search.**
+- **Local testing of the Firestore code needs Java**, for the emulator.
 
 ## 3. Where I changed or would change your plan
 
@@ -84,23 +126,27 @@ Rules the schema enforces or the service assumes:
 
 ## 4. Community features: proposed design
 
-### Tables to add
+### Collections to add
 
-| Table | Purpose |
+This list was drawn up as Postgres tables. In Firestore each becomes a collection.
+Where the old design leaned on a unique index or a join, the entry says what stands in
+for it; the rest still needs that thought before it is built.
+
+| Collection | Purpose |
 | --- | --- |
-| `users` (built) | One row per account, keyed by `firebase_uid`. Holds the handle, the trust balance and a copy of "email confirmed". Firebase Authentication holds identities and sessions, so there are no tables for them |
-| `answers` | Replies to `questions` |
-| `votes` (`user_id`, `subject_type`, `subject_id`, `value`) | One row per user per subject, unique. Counters updated asynchronously |
-| `watches` (`user_id`, `branch_id`) | Watch list, capped per user |
-| `bookmarks` (`user_id`, `node_id`) | Saved nodes |
-| `node_revisions` | Immutable snapshot of a node's content after every accepted change. `nodes` holds the current one and a `revision` number |
+| `users`, `handles` (built) | One document per account, named by its Firebase uid. Holds the handle, the trust balance and a copy of "email confirmed". Firebase Authentication holds identities and sessions, so nothing is stored for them |
+| `questions`, `answers` | Questions on a node and the replies to them. Today the demo fixture carries a few questions inside its nodes; real ones must not live there |
+| `votes` | One document per user per subject, named from both (`{uid}_{subject}`), so voting twice overwrites the first vote. Counters updated asynchronously |
+| `watches` | Watch list, capped per user. One document per user per storyline, named from both |
+| `bookmarks` | Saved nodes, named the same way |
+| `node_revisions` | Immutable snapshot of a node's content after every accepted change. The node's own document holds the current one and a `revision` number |
 | `proposals` | A suggested change: edit node, add node, split node, merge nodes, add or reweight an influence, retag. Carries `base_revision` and a JSON patch |
 | `proposal_reviews` | Approve or request changes, with the reviewer's trust at that moment |
 | `flags` | Raised by AI or users: subject, claim, verdict, confidence, sources, status |
 | `trust_ledger` | Append-only: user, delta, reason, linked flag or proposal, who decided |
 | `branch_moderators` | Who can merge and resolve flags on a storyline |
 | `node_redirects` | Old node id → new node id after a split or merge, so links never break |
-| `outbox` | Events written in the same transaction as the change they describe |
+| `outbox` | Events written in the same transaction as the change they describe. A Firestore transaction can span documents, so this carries over |
 
 ### Proposals, GitHub style
 
@@ -109,14 +155,17 @@ Rules the schema enforces or the service assumes:
    and attaches findings. It never blocks or merges.
 3. Reviewers approve. The threshold is trust-weighted and higher on protected
    storylines.
-4. Merge is one transaction: check `nodes.revision = base_revision`, write the new
-   content, insert a `node_revisions` row, bump the revision, write an outbox event.
-   If the revision moved, the proposal is marked conflicted and must be rebased.
+4. Merge is one Firestore transaction: check the node's `revision` is still
+   `base_revision`, write the new content, add a `node_revisions` document, set the
+   storyline's new revision in `meta/content` (which is how the API learns of the
+   change), write an outbox event. If the revision moved, the proposal is marked
+   conflicted and must be rebased.
 5. A worker reads the outbox: purges caches, updates counters, notifies watchers.
 
-Splitting a node needs later nodes renumbered because `(branch_id, seq)` is unique.
-Do it in the merge transaction, or replace `seq` with a sparse sort key before this
-feature ships. Decide before writing the proposals code.
+Splitting a node needs later nodes renumbered: nodes are numbered by position without
+gaps, each node's document is named by its number, and the API finds a node's
+neighbours by that number. Do it in the merge transaction, or replace `seq` with a
+sparse sort key before this feature ships. Decide before writing the proposals code.
 
 ### "Add new info"
 
@@ -136,7 +185,7 @@ unreviewed, or to find and recheck what one bad run produced.
 What is built is the first half of that. Sonnet research agents each drafted one
 storyline to the brief in `apps/api/content/README.md`. Drafts are files in the
 repository, not proposals, because proposals do not exist yet; the API loads them into
-an empty database. Every point has a source, every node is stored as `ai_draft`, and
+memory, and `db:seed` writes them to Firestore. Every point has a source, every node is stored as `ai_draft`, and
 the site says so on the header and on each node. No votes, watchers or questions are
 invented for them. A second set of agents then checked every point against its cited page (the brief is
 in the same file) and corrected about three in ten, mostly dates, figures and who
@@ -161,25 +210,34 @@ head. Personal data is never rendered into shared HTML.
 
 ## 5. Scale and reliability
 
-- **Reads are public and cacheable.** Three layers absorb them before Postgres: the
-  CDN, Next's data cache (1 minute), and the API's `s-maxage=30,
-  stale-while-revalidate=300`. A traffic spike on a breaking story mostly never
-  reaches the database.
-- **Writes go to one Postgres primary.** Side effects go through the transactional
-  outbox and a queue, so a slow AI call or a notification burst cannot fail or slow a
-  merge.
+- **Reads are public and cacheable, and never reach the database.** The CDN, Next's
+  data cache (1 minute) and the API's `s-maxage=30, stale-while-revalidate=300` absorb
+  most of them, and the API answers the rest from memory. A traffic spike on a
+  breaking story costs no Firestore reads.
+- **Writes go to Firestore in transactions.** Side effects go through an outbox
+  document written in the same transaction, and a queue, so a slow AI call or a
+  notification burst cannot fail or slow a merge.
+- **The free allowance** is 50,000 document reads and 20,000 writes a day without
+  billing. Reads go on starting the API (every storyline and node once, about 120
+  today), the once-a-minute check, and one per signed-in request. Restarting the API
+  in a loop against the real database is the quickest way to use it up, which is why
+  development keeps data in memory unless told otherwise.
 - **Counters** are updated in batches by a worker and reconciled nightly against the
   source rows.
 - **Paging is keyset everywhere**, never `OFFSET`. Cursors are opaque.
-- **The tree snapshot** is one query set today. When it gets expensive, precompute it
-  on change and store it, and move layout to the server so every client, including
-  the native apps, gets positions instead of computing them.
-- **Search**: Postgres full-text first. A dedicated engine only when that hurts.
+- **The tree snapshot** is worked out from memory on every request the caches let
+  through. When that gets expensive, work it out once per change of content, and move
+  layout to the server so every client, including the native apps, gets positions
+  instead of computing them.
+- **Search**: Firestore has none. While the content fits in the API's memory, search
+  can run there. Past that it needs a dedicated engine.
 - **Abuse**: per-user and per-IP rate limits at the edge, slow mode and protection
   levels per storyline for breaking news, and a moderation queue.
 - **Operations**: OpenTelemetry traces across web → API → database, structured logs,
-  `/health` already checks the database, point-in-time recovery on the database, and
-  expand-then-contract migrations so deploys never need downtime.
+  `/health` says the content is loaded (it does not call the database, because a probe
+  every few seconds would use up the daily reads), backups of Firestore (not set up),
+  and changes to a document's shape made in two steps, readers first, so deploys never
+  need downtime.
 - **Security**: all input validated by the shared schemas, node text stored as plain
   text (no HTML), media limited to an allowlist of hosts, a strict CSP, and any
   server-side fetching of user-supplied URLs protected against SSRF.
@@ -239,8 +297,8 @@ multi-region writes are the most expensive thing to get right.
 | Layer | Start with | Add when needed |
 | --- | --- | --- |
 | Web | A host that runs Next natively at the edge, or containers running `next start` behind a CDN | Origins in 2–3 regions |
-| API | Containers in the same region as the database | Instances in each region reading from the nearest replica |
-| Database | Firebase's Postgres (SQL Connect, on Cloud SQL) with point-in-time recovery, reached through `DATABASE_URL` | Read replicas per region. Writes still go to the one primary |
+| API | Containers in the same region as the Firestore database | Instances in more regions. Each holds the content in memory, so only writes and signed-in requests travel to the database |
+| Database | Firestore in one location. The location is fixed when the database is created | A multi-region location has to be chosen at creation. Changing later means copying everything to a new database |
 | Sign-in | Firebase Authentication | |
 | Cache and queue | Managed Redis: Next cache handler, rate limits, job queue | |
 | Media | Cloud Storage for Firebase behind the CDN | |
@@ -251,8 +309,9 @@ different versions of a page, a fixed `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`, and 
 `deploymentId` for version-skew protection. The CDN must keep the `_rsc` query
 parameter in its cache key and forward the `rsc` header, or client navigation breaks.
 
-After a write, a reader in a far region may hit a replica that is behind. Route that
-user's reads to the primary for a few seconds after their own write.
+After a write, each API instance picks the change up within about a minute, and the
+caches in front add their own delay. Show a person who just changed something their
+own version straight away, from the answer to their write, not from a cached page.
 
 ### Measure, then tune
 
@@ -287,7 +346,7 @@ Decided on 3 December 2026:
 | Build order | Accounts first, then AI-drafted content |
 | Who drafts the AI content | Sonnet sub-agents |
 | Sign-in | Firebase Authentication, email and password with email verification |
-| Database | Postgres, hosted by Firebase (SQL Connect, which runs on Cloud SQL). The API connects to it directly with `DATABASE_URL`; SQL Connect's own query layer is not used. Firestore was considered and set aside: the model is relational, and its direct-from-client strengths go unused behind an API |
+| Database | Firestore, decided on 4 December 2026. It replaced the decision of the day before (Postgres hosted by Firebase), because Firestore is free at this size with no billing account, has nothing to run or connect, and sits in the console already in use. Firebase's Postgres is free for three months and then costs from about $9 a month. Accepted in exchange: no joins or ad-hoc queries, so counts and anything shown in two places are kept right by the code that writes them; no text search; and section 4, designed for Postgres, needs reworking feature by feature |
 | Images | Cloud Storage for Firebase. Needs the pay-as-you-go Blaze plan |
 | Videos | Stay as YouTube links. Hosting video means transcoding, download costs and harder moderation |
 

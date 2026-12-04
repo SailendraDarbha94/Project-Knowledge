@@ -3,12 +3,10 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth, type Auth } from 'firebase-admin/auth';
 import { loadEnv } from '../config.js';
+import { firebaseApp } from '../firebase.js';
 import { TokenVerifier, type Identity } from './token-verifier.js';
-
-const APP_NAME = 'yggdrasil-api';
 
 /**
  * Accepts ID tokens issued by Firebase Authentication for one project.
@@ -30,10 +28,7 @@ export class FirebaseTokenVerifier extends TokenVerifier {
       );
       return;
     }
-    const app =
-      getApps().find((existing) => existing.name === APP_NAME) ??
-      initializeApp({ projectId: env.FIREBASE_PROJECT_ID }, APP_NAME);
-    this.auth = getAuth(app);
+    this.auth = getAuth(firebaseApp(env.FIREBASE_PROJECT_ID));
     this.logger.log(
       env.FIREBASE_AUTH_EMULATOR_HOST
         ? `Accepting accounts from the Firebase Auth emulator at ${env.FIREBASE_AUTH_EMULATOR_HOST}`

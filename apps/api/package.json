@@ -9,19 +9,14 @@
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
     "db:seed": "node dist/db/seed.cli.js"
   },
   "dependencies": {
-    "@electric-sql/pglite": "^0.6.1",
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
     "@nestjs/platform-fastify": "^12.6.3",
     "@yggdrasil/shared": "workspace:*",
-    "drizzle-orm": "^0.45.4",
     "firebase-admin": "^14.5.1",
-    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "uuid": "^14.0.3",
@@ -32,8 +27,6 @@
     "@nestjs/schematics": "^12.0.17",
     "@nestjs/testing": "^12.6.3",
     "@types/node": "^22.0.0",
-    "@types/pg": "^8.11.0",
-    "drizzle-kit": "^0.31.11",
     "typescript": "^6.0.3",
     "vite": "^8.0.0",
     "vitest": "^4.1.2"

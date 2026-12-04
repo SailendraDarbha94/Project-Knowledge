@@ -1,21 +1,27 @@
 /**
- * Fills the empty Postgres at DATABASE_URL:
+ * Makes Firestore hold the storylines written in this repository:
  *   pnpm --filter @yggdrasil/api build && pnpm --filter @yggdrasil/api db:seed
  *
- * Loads the AI-drafted storylines under `apps/api/content`. With
- * `CONTENT_SET=demo` it loads the invented demo fixture instead, which is
- * refused in production.
+ * Needs `DATABASE=firestore`. Loads the AI-drafted storylines under
+ * `apps/api/content`; with `CONTENT_SET=demo` it loads the invented demo
+ * fixture instead, which is refused in production.
+ *
+ * Safe to run again: storylines that have not changed are left alone. It
+ * also REMOVES any storyline in Firestore that is not in the files, so once
+ * the site itself can change content, this command must stop being the way
+ * content gets there.
  */
-import { loadEnv } from '../config.js';
-import { chooseContent, openDatabase } from './database.js';
-import { seed } from './seed.js';
+import { loadEnv, loadEnvFile } from '../config.js';
+import { toContent } from './content.js';
+import { chooseGraph, openStores } from './stores.js';
 
+loadEnvFile();
 const env = loadEnv();
-if (!env.DATABASE_URL) {
-  throw new Error('Set DATABASE_URL: the embedded database fills itself.');
+if (env.DATABASE !== 'firestore') {
+  throw new Error('Set DATABASE=firestore: kept in memory, the content loads itself on every start.');
 }
-const content = chooseContent(env);
-if (content.provenance === 'demo' && env.NODE_ENV === 'production') {
+const graph = chooseGraph(env);
+if (graph.provenance === 'demo' && env.NODE_ENV === 'production') {
   throw new Error(
     env.CONTENT_SET === 'demo'
       ? 'Refusing to load demo data into a production database.'
@@ -23,14 +29,17 @@ if (content.provenance === 'demo' && env.NODE_ENV === 'production') {
   );
 }
 
-const handle = await openDatabase(env);
+const stores = await openStores(env);
 try {
-  await seed(handle.db, content);
+  const content = toContent(graph);
+  const report = await stores.content.replace(content);
+  await stores.accounts.reserveHandles(content.authors);
+  const kind = graph.provenance === 'ai_draft' ? 'AI-drafted storylines' : 'demo storylines';
   console.log(
-    content.provenance === 'ai_draft'
-      ? `Loaded ${content.branches.length} AI-drafted storylines.`
-      : 'Demo graph loaded.',
+    `${stores.description}: wrote ${report.written.length} ${kind}, ` +
+      `left ${report.unchanged.length} unchanged, removed ${report.removed.length}.`,
   );
+  if (report.removed.length > 0) console.log(`Removed: ${report.removed.join(', ')}`);
 } finally {
-  await handle.close();
+  await stores.close();
 }

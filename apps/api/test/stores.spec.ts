@@ -1,0 +1,262 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { deleteApp, initializeApp, type App } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import {
+  MemoryAccountStore,
+  type Account,
+  type AccountStore,
+} from '../src/accounts/account-store.js';
+import { FirestoreAccountStore } from '../src/accounts/firestore-account-store.js';
+import { ContentIndex } from '../src/db/content-index.js';
+import { MemoryContentStore, type ContentStore } from '../src/db/content-store.js';
+import { toContent, type Content, type Storyline } from '../src/db/content.js';
+import { ContentService } from '../src/db/content.service.js';
+import { FirestoreContentStore } from '../src/db/firestore-content-store.js';
+import { demoGraph } from '../src/db/seed-data.js';
+
+/*
+ * The same expectations for both kinds of store. The in-memory ones always
+ * run. The Firestore ones need its emulator, which needs Java, so they run
+ * only under `pnpm test:firestore` and are reported as skipped otherwise.
+ */
+const emulator = process.env.FIRESTORE_EMULATOR_HOST;
+
+/** A Firestore that no other test has written to: the emulator keeps each project apart. */
+function freshFirestore() {
+  const app = initializeApp(
+    { projectId: `demo-test-${randomBytes(6).toString('hex')}` },
+    randomUUID(),
+  );
+  return { app, db: getFirestore(app) };
+}
+
+const bySlug = (storylines: readonly Storyline[]) =>
+  [...storylines].sort((a, b) => (a.slug < b.slug ? -1 : 1));
+
+const content = toContent(demoGraph);
+const [first, second] = bySlug(content.storylines);
+
+const withStorylines = (change: (storylines: Storyline[]) => Storyline[]): Content => ({
+  ...content,
+  storylines: change([...content.storylines]),
+});
+
+function contentStoreContract(open: () => Promise<ContentStore>) {
+  let store: ContentStore;
+
+  beforeEach(async () => {
+    store = await open();
+    await store.replace(content);
+  });
+
+  it('hands back exactly what was stored', async () => {
+    const loaded = await store.load();
+    expect(bySlug(loaded.content.storylines)).toEqual(bySlug(content.storylines));
+    expect(loaded.content.tags).toEqual(content.tags);
+    expect(loaded.content.influences).toEqual(content.influences);
+    expect(loaded.content.authors).toEqual(content.authors);
+    expect([...loaded.revisions.keys()].sort()).toEqual(
+      content.storylines.map((s) => s.slug).sort(),
+    );
+  });
+
+  it('answers with the same object while nothing has changed', async () => {
+    const loaded = await store.load();
+    expect(await store.load(loaded)).toBe(loaded);
+  });
+
+  it('leaves identical storylines alone when asked to store them again', async () => {
+    const report = await store.replace(content);
+    expect(report.written).toEqual([]);
+    expect(report.removed).toEqual([]);
+    expect(report.unchanged).toHaveLength(content.storylines.length);
+  });
+
+  it('reads again only the storyline that changed', async () => {
+    const before = await store.load();
+    const report = await store.replace(
+      withStorylines((all) =>
+        all.map((s) => (s.slug === first.slug ? { ...s, title: 'A new title' } : s)),
+      ),
+    );
+    expect(report.written).toEqual([first.slug]);
+
+    const after = await store.load(before);
+    expect(after).not.toBe(before);
+    expect(after.version).not.toBe(before.version);
+    const find = (loaded: typeof after, slug: string) =>
+      loaded.content.storylines.find((s) => s.slug === slug);
+    expect(find(after, first.slug)?.title).toBe('A new title');
+    // An untouched storyline is the very object from before: it was not read again.
+    expect(find(after, second.slug)).toBe(find(before, second.slug));
+  });
+
+  it('drops the nodes a storyline no longer has', async () => {
+    const shorter = { ...first, nodes: first.nodes.slice(0, -1) };
+    await store.replace(
+      withStorylines((all) => all.map((s) => (s.slug === first.slug ? shorter : s))),
+    );
+    const loaded = await store.load();
+    expect(loaded.content.storylines.find((s) => s.slug === first.slug)?.nodes).toEqual(
+      shorter.nodes,
+    );
+  });
+
+  it('removes storylines that are no longer wanted', async () => {
+    const report = await store.replace(
+      withStorylines((all) => all.filter((s) => s.slug !== first.slug)),
+    );
+    expect(report.removed).toEqual([first.slug]);
+
+    const loaded = await store.load();
+    expect(loaded.content.storylines.map((s) => s.slug)).not.toContain(first.slug);
+    expect(loaded.content.storylines).toHaveLength(content.storylines.length - 1);
+  });
+
+  it('lets the API pick up a change without a restart', async () => {
+    const service = new ContentService(store);
+    await service.onModuleInit();
+    expect(service.current().storyline(first.slug)?.title).toBe(first.title);
+
+    await store.replace(
+      withStorylines((all) =>
+        all.map((s) => (s.slug === first.slug ? { ...s, title: 'Changed' } : s)),
+      ),
+    );
+    await service.refresh();
+    expect(service.current().storyline(first.slug)?.title).toBe('Changed');
+  });
+}
+
+function accountStoreContract(open: () => Promise<AccountStore>) {
+  let store: AccountStore;
+  let counter = 0;
+
+  const account = (uid: string, handle: string): Account => ({
+    id: randomUUID(),
+    firebaseUid: uid,
+    handle,
+    emailVerified: false,
+    trustPoints: 100,
+    // Whole milliseconds, as an ISO date keeps them.
+    createdAt: new Date(1_800_000_000_000 + counter++),
+  });
+
+  beforeEach(async () => {
+    store = await open();
+  });
+
+  it('finds an account it stored and nothing else', async () => {
+    const ada = account('uid-ada', 'ada');
+    expect(await store.create(ada)).toEqual(ada);
+    expect(await store.findByUid('uid-ada')).toEqual(ada);
+    expect(await store.findByUid('uid-nobody')).toBeNull();
+  });
+
+  it('keeps the first account when the same sign-in is stored twice', async () => {
+    const ada = account('uid-ada', 'ada');
+    await store.create(ada);
+    expect(await store.create(account('uid-ada', 'another'))).toEqual(ada);
+    // The handle offered the second time was not used up.
+    expect(await store.create(account('uid-grace', 'another'))).not.toBeNull();
+  });
+
+  it('creates one account when the first requests arrive together', async () => {
+    const results = await Promise.all(
+      Array.from({ length: 5 }, (_, n) => store.create(account('uid-linus', `linus_${n}`))),
+    );
+    expect(new Set(results.map((result) => result?.id)).size).toBe(1);
+    expect((await store.findByUid('uid-linus'))?.id).toBe(results[0]?.id);
+  });
+
+  it('refuses a handle somebody holds', async () => {
+    await store.create(account('uid-ada', 'ada'));
+    expect(await store.create(account('uid-grace', 'ada'))).toBeNull();
+    expect(await store.findByUid('uid-grace')).toBeNull();
+  });
+
+  it('renames, and frees the handle that was given up', async () => {
+    await store.create(account('uid-ada', 'ada'));
+    await store.create(account('uid-grace', 'grace'));
+
+    expect((await store.rename('uid-ada', 'countess'))?.handle).toBe('countess');
+    expect((await store.findByUid('uid-ada'))?.handle).toBe('countess');
+    // Keeping the handle you have is not a conflict; taking someone else's is.
+    expect((await store.rename('uid-ada', 'countess'))?.handle).toBe('countess');
+    expect(await store.rename('uid-grace', 'countess')).toBeNull();
+    expect((await store.rename('uid-grace', 'ada'))?.handle).toBe('ada');
+  });
+
+  it('lets only one of two people win the same handle', async () => {
+    await store.create(account('uid-ada', 'ada'));
+    await store.create(account('uid-grace', 'grace'));
+    const results = await Promise.all([
+      store.rename('uid-ada', 'wanted'),
+      store.rename('uid-grace', 'wanted'),
+    ]);
+    expect(results.filter(Boolean)).toHaveLength(1);
+  });
+
+  it('keeps reserved handles from being claimed, without taking one from its holder', async () => {
+    await store.create(account('uid-ada', 'ada'));
+    await store.reserveHandles(['mimir', 'ada']);
+
+    expect(await store.create(account('uid-grace', 'mimir'))).toBeNull();
+    expect(await store.rename('uid-ada', 'mimir')).toBeNull();
+    expect((await store.findByUid('uid-ada'))?.handle).toBe('ada');
+  });
+
+  it('records that an email address was confirmed', async () => {
+    const ada = account('uid-ada', 'ada');
+    await store.create(ada);
+    expect(await store.setEmailVerified('uid-ada', true)).toEqual({ ...ada, emailVerified: true });
+    expect((await store.findByUid('uid-ada'))?.emailVerified).toBe(true);
+  });
+}
+
+describe('content kept in memory', () => {
+  contentStoreContract(async () => new MemoryContentStore({ ...content, storylines: [] }));
+});
+
+describe('accounts kept in memory', () => {
+  accountStoreContract(async () => new MemoryAccountStore());
+});
+
+describe.skipIf(!emulator)('content kept in Firestore', () => {
+  const apps: App[] = [];
+  afterAll(() => Promise.all(apps.map((app) => deleteApp(app))));
+
+  contentStoreContract(async () => {
+    const { app, db } = freshFirestore();
+    apps.push(app);
+    return new FirestoreContentStore(db);
+  });
+
+  it('serves the other storylines when one of them is damaged', async () => {
+    const { app, db } = freshFirestore();
+    apps.push(app);
+    const store = new FirestoreContentStore(db);
+    await store.replace(content);
+    // As if someone had edited the document by hand in the console.
+    await db.collection('storylines').doc(first.slug).update({ status: 'paused' });
+
+    const loaded = await store.load();
+    expect(loaded.content.storylines.map((s) => s.slug)).not.toContain(first.slug);
+    expect(loaded.content.storylines).toHaveLength(content.storylines.length - 1);
+    // The index copes with links into the storyline that could not be read.
+    expect(() => new ContentIndex(loaded.content)).not.toThrow();
+    // And the next check tries again instead of settling for the gap.
+    expect(await store.load(loaded)).not.toBe(loaded);
+  });
+});
+
+describe.skipIf(!emulator)('accounts kept in Firestore', () => {
+  const apps: App[] = [];
+  afterAll(() => Promise.all(apps.map((app) => deleteApp(app))));
+
+  accountStoreContract(async () => {
+    const { app, db } = freshFirestore();
+    apps.push(app);
+    return new FirestoreAccountStore(db);
+  });
+});

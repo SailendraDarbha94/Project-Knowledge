@@ -17,8 +17,9 @@ coverage/
 .env.*
 !.env.example
 
-# local database
-.data/
+# Google service-account keys: each one is a password to a whole Firebase project
+*service-account*.json
+*-firebase-adminsdk-*.json
 
 # misc
 .DS_Store

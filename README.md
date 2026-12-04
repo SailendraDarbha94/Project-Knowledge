@@ -19,8 +19,9 @@ pnpm dev
 - Web: http://localhost:3000 (Next picks the next free port if 3000 is taken)
 - API: http://localhost:4000 (`/health`, `/v1/tree`)
 
-No database to install. With `DATABASE_URL` unset, the API starts an in-memory Postgres
-(PGlite), applies the migrations and loads the storylines under `apps/api/content`.
+No database to install. Unless told otherwise the API keeps everything in memory: it
+loads the storylines under `apps/api/content` on start and forgets accounts when it
+stops. [Database](#database) explains how to keep data in Firestore instead.
 **Those storylines were researched and written by AI agents and have not been reviewed
 by a person.** Every point links to its source, and the UI labels them "AI-drafted, not
 yet reviewed".
@@ -31,7 +32,8 @@ Other commands, all from the repo root:
 
 | Command | What it does |
 | --- | --- |
-| `pnpm test` | API tests (boot the app in-process against the embedded database) |
+| `pnpm test` | API tests (boot the app in-process, with data kept in memory) |
+| `pnpm test:firestore` | The same, plus the storage tests run against a local Firestore emulator. Needs Java |
 | `pnpm typecheck` | Type-check every package |
 | `pnpm build` | Production builds. The web build calls the API, so the API must be running |
 | `pnpm emulators` | Starts a local Firebase Auth emulator on port 9099 |
@@ -59,7 +61,8 @@ this way disappear when the emulator stops.
 
 ### Connect a real Firebase project
 
-This path is written but has only been tried against the emulator.
+Tried once, on 3 December 2026: signing up, the confirmation email and choosing a
+handle worked. Resetting a password has only been tried against the emulator.
 
 1. In the Firebase console, create a project. Under Authentication, enable the
    Email/Password sign-in method.
@@ -71,8 +74,9 @@ This path is written but has only been tried against the emulator.
 4. When the site has a real domain, add it under Authentication > Settings >
    Authorized domains.
 
-The web values are public by design: every visitor's browser receives them. The API
-needs no Firebase key at all.
+The web values are public by design: every visitor's browser receives them. For
+sign-in the API needs no Firebase key at all. Keeping data in Firestore does need one:
+see [Database](#database).
 
 ## Content
 
@@ -91,12 +95,13 @@ set of AI agents, which corrected about three in ten. No person has reviewed any
 ## Layout
 
 ```
-apps/api         NestJS 12 on Fastify. Postgres via Drizzle. Serves /v1/*
+apps/api         NestJS 12 on Fastify. Data in memory or Firestore. Serves /v1/*
 apps/api/content The AI-drafted storylines, their brief and their checks
 apps/web         Next.js 16 (App Router, Cache Components) + three.js scene
 packages/shared  The API contract: Zod schemas, types and content limits
 docs/            Architecture, scaling, deployment, open questions
 firebase.json    Local emulator settings
+firestore.rules  Closes Firestore to browsers; only the API reads and writes
 ```
 
 `packages/shared` is the single source of truth for what the API returns. The API builds
@@ -112,9 +117,10 @@ The API reads `apps/api/.env` if it exists; the website reads `apps/web/.env.loc
 
 | Variable | Used by | Default | Meaning |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | api | unset | Postgres connection string. Unset means an embedded in-memory database. Required when `NODE_ENV=production` |
-| `DB_POOL_MAX` | api | `10` | Connection pool size per API instance |
-| `CONTENT_SET` | api | `drafts` | What an empty database is filled with: `drafts` for the AI-drafted storylines, `demo` for the invented fixture the tests use |
+| `DATABASE` | api | `memory` | Where content and accounts are kept: `memory` or `firestore`. `firestore` is required when `NODE_ENV=production`, and needs `FIREBASE_PROJECT_ID` |
+| `GOOGLE_APPLICATION_CREDENTIALS` | api | unset | Path to a service-account key file, for reaching Firestore from a machine that is not on Google's hosting. Read by Google's library, not by this code |
+| `FIRESTORE_EMULATOR_HOST` | api | unset | Address of a local Firestore emulator, such as `127.0.0.1:8080`. Refused in production |
+| `CONTENT_SET` | api | `drafts` | What is held in memory, and what `db:seed` writes to Firestore: `drafts` for the AI-drafted storylines, `demo` for the invented fixture the tests use |
 | `PORT`, `HOST` | api | `4000`, `0.0.0.0` | Listen address |
 | `WEB_ORIGINS` | api | empty | Comma-separated origins allowed to call the API directly from a browser. Empty allows any localhost port in development and none in production. The website itself needs no entry |
 | `FIREBASE_PROJECT_ID` | api | unset | Firebase project whose sign-in tokens are accepted. Unset turns sign-in off |
@@ -123,13 +129,58 @@ The API reads `apps/api/.env` if it exists; the website reads `apps/web/.env.loc
 | `NEXT_PUBLIC_FIREBASE_API_KEY`, `..._AUTH_DOMAIN`, `..._PROJECT_ID`, `..._APP_ID` | web | unset | The Firebase web app's public config. Unset turns sign-in off. Read at build time |
 | `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL` | web | unset | Address of the local Auth emulator, such as `http://127.0.0.1:9099` |
 
-Against a real Postgres:
+## Database
 
-```bash
-pnpm --filter @yggdrasil/api db:migrate   # apply migrations
-pnpm --filter @yggdrasil/api build
-pnpm --filter @yggdrasil/api db:seed      # loads the drafted storylines into the empty database
-```
+The API keeps its data in one of two places, chosen with `DATABASE`:
 
-This path is written but has not been run against a real server yet. See
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for what is and is not built.
+- `memory`, the default. The storylines are loaded from `apps/api/content` on every
+  start, and accounts are forgotten on every stop. Nothing to set up.
+- `firestore`. Content and accounts live in the Firebase project's Firestore.
+
+Either way the API holds the content in memory and answers every public read from
+there. With Firestore it asks about once a minute whether anything changed, which costs
+one document read, and then loads again only the storylines that did.
+
+### Keep data in Firestore
+
+Tested on 4 December 2026 against the local Firestore emulator: the storage tests
+(`pnpm test:firestore`), the tree and account tests with the whole API on it, and the
+site itself. **It has not been run against a real Firebase project yet.**
+
+1. In the Firebase console, open Firestore Database and create a database. Choose
+   **production mode**: it closes the database to browsers, and only the API reads and
+   writes. The location you pick cannot be changed afterwards.
+2. Under Project settings > Service accounts, generate a new private key. The file
+   that downloads is a password to the whole Firebase project. Save it as
+   `apps/api/service-account.json`, which git ignores, and do not paste its contents
+   anywhere.
+3. In `apps/api/.env`, set `FIREBASE_PROJECT_ID` to the project id and add:
+
+   ```
+   DATABASE=firestore
+   GOOGLE_APPLICATION_CREDENTIALS=./service-account.json
+   ```
+
+4. Write the storylines to Firestore:
+
+   ```bash
+   pnpm --filter @yggdrasil/api build
+   pnpm --filter @yggdrasil/api db:seed
+   ```
+
+5. Start the site with `pnpm dev`. The API logs
+   `Keeping data in Firestore in project "..."`.
+
+`db:seed` makes Firestore match the files. It writes storylines that are new or
+different, leaves identical ones alone, and **removes any storyline that is not in the
+files**. That is right while the files are the only way content is written. Once the
+site itself can change content, it must stop being how content gets there.
+
+On Google's own hosting (Cloud Run, Firebase App Hosting) step 2 is not needed: the
+credentials are built in.
+
+Without billing, Firestore allows 50,000 document reads and 20,000 writes a day. A
+start of the API reads every storyline and node once (about 120 documents today), a signed-in
+request reads one, and `db:seed` writes only what changed.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for what is and is not built.

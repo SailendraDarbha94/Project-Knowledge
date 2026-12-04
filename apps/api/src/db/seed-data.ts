@@ -6,7 +6,7 @@
  * reporting and must never be loaded into a production database.
  */
 import type { Media } from '@yggdrasil/shared';
-import type { Graph } from './seed.js';
+import type { Graph } from './content.js';
 
 export interface SeedQuestion {
   by: string;

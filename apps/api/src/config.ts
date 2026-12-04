@@ -5,17 +5,15 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   HOST: z.string().default('0.0.0.0'),
   /**
-   * Postgres connection string. Left unset in development, the API runs on an
-   * embedded in-memory Postgres (PGlite) seeded with demo data.
+   * Where content and accounts are kept. `memory`: in this process, filled
+   * from the files in the repository and gone on restart. `firestore`: in the
+   * Firebase project's Firestore.
    */
-  DATABASE_URL: z
-    .string()
-    .optional()
-    .transform((value) => value || undefined),
-  DB_POOL_MAX: z.coerce.number().int().positive().default(10),
+  DATABASE: z.enum(['memory', 'firestore']).default('memory'),
   /**
-   * What an empty database is filled with. `drafts`: the AI-drafted storylines
-   * under `apps/api/content`. `demo`: the invented fixture the tests run against.
+   * What the in-memory store holds, and what `db:seed` writes to Firestore.
+   * `drafts`: the AI-drafted storylines under `apps/api/content`. `demo`: the
+   * invented fixture the tests run against.
    */
   CONTENT_SET: z.enum(['drafts', 'demo']).default('drafts'),
   /**
@@ -45,6 +43,14 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((value) => value || undefined),
+  /**
+   * Address of a local Firestore emulator, such as `127.0.0.1:8080`. The
+   * Firebase SDK reads this variable itself and then needs no credentials.
+   */
+  FIRESTORE_EMULATOR_HOST: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -56,5 +62,22 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       'FIREBASE_AUTH_EMULATOR_HOST must not be set in production: with it, anyone can forge a sign-in token.',
     );
   }
+  if (env.NODE_ENV === 'production' && env.FIRESTORE_EMULATOR_HOST) {
+    throw new Error(
+      'FIRESTORE_EMULATOR_HOST must not be set in production: data would go to an emulator and be lost.',
+    );
+  }
+  if (env.DATABASE === 'firestore' && !env.FIREBASE_PROJECT_ID) {
+    throw new Error('DATABASE=firestore needs FIREBASE_PROJECT_ID: the project whose Firestore to use.');
+  }
   return env;
+}
+
+/** Reads `apps/api/.env` when there is one; real deployments set variables directly. */
+export function loadEnvFile(): void {
+  try {
+    process.loadEnvFile();
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
 }

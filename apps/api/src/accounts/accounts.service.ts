@@ -1,14 +1,11 @@
 import { randomBytes } from 'node:crypto';
-import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import type { Me } from '@yggdrasil/shared';
-import { eq } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
-import type { Database } from '../db/database.js';
-import { DB } from '../db/db.module.js';
-import { users } from '../db/schema.js';
+import { AccountStore, type Account } from './account-store.js';
 import type { Identity } from './token-verifier.js';
 
-export type Account = typeof users.$inferSelect;
+export type { Account };
 
 /** Handles nobody may claim, because they read as the site or its staff speaking. */
 const RESERVED_HANDLES = new Set([
@@ -27,73 +24,54 @@ const RESERVED_HANDLES = new Set([
   'yggdrasil',
 ]);
 
+/** Firestore keeps names such as `__name__` for itself, and a handle is used as a document name. */
+const STORE_RESERVED = /^__.*__$/;
+
 const HANDLE_ATTEMPTS = 5;
+const STARTING_TRUST = 100;
 
 /** A placeholder name such as `reader_4f9a1c`; the person can change it. */
 function generatedHandle(): string {
   return `reader_${randomBytes(3).toString('hex')}`;
 }
 
-/** Postgres error 23505, whichever driver raised it and however it was wrapped. */
-function isUniqueViolation(error: unknown): boolean {
-  for (let cause = error; cause instanceof Error; cause = cause.cause) {
-    if ((cause as { code?: unknown }).code === '23505') return true;
-  }
-  return false;
-}
-
 @Injectable()
 export class AccountsService {
-  constructor(@Inject(DB) private readonly db: Database) {}
+  constructor(private readonly store: AccountStore) {}
 
   /**
    * The account behind a verified identity. It is created on that person's
    * first request, so signing up needs no separate call to this API.
    */
   async forIdentity(identity: Identity): Promise<Account> {
-    const existing = await this.findByUid(identity.uid);
+    const existing = await this.store.findByUid(identity.uid);
     if (existing) return this.syncVerified(existing, identity);
 
     for (let attempt = 0; attempt < HANDLE_ATTEMPTS; attempt++) {
-      const [created] = await this.db
-        .insert(users)
-        .values({
-          id: uuidv7(),
-          firebaseUid: identity.uid,
-          handle: generatedHandle(),
-          emailVerified: identity.emailVerified,
-        })
-        .onConflictDoNothing()
-        .returning();
-      if (created) return created;
-
-      // Nothing was inserted: either a parallel request created this account
-      // a moment ago, or the generated handle was already taken.
-      const raced = await this.findByUid(identity.uid);
-      if (raced) return this.syncVerified(raced, identity);
+      // Hands back the account a parallel request created a moment ago, if
+      // there is one; null means only that the generated handle was taken.
+      const account = await this.store.create({
+        id: uuidv7(),
+        firebaseUid: identity.uid,
+        handle: generatedHandle(),
+        emailVerified: identity.emailVerified,
+        trustPoints: STARTING_TRUST,
+        createdAt: new Date(),
+      });
+      if (account) return this.syncVerified(account, identity);
     }
     throw new Error('Could not find a free handle for a new account');
   }
 
   async rename(account: Account, handle: string): Promise<Account> {
     if (handle === account.handle) return account;
-    if (RESERVED_HANDLES.has(handle)) {
+    if (RESERVED_HANDLES.has(handle) || STORE_RESERVED.test(handle)) {
       throw new ConflictException('That handle is reserved');
     }
-    try {
-      const [renamed] = await this.db
-        .update(users)
-        .set({ handle })
-        .where(eq(users.id, account.id))
-        .returning();
-      return renamed;
-    } catch (error) {
-      // The unique index decides, so two people cannot win the same handle.
-      if (isUniqueViolation(error)) {
-        throw new ConflictException('That handle is taken');
-      }
-      throw error;
-    }
+    // The store decides, so two people cannot win the same handle.
+    const renamed = await this.store.rename(account.firebaseUid, handle);
+    if (!renamed) throw new ConflictException('That handle is taken');
+    return renamed;
   }
 
   toMe(account: Account): Me {
@@ -106,23 +84,9 @@ export class AccountsService {
     };
   }
 
-  private async findByUid(uid: string): Promise<Account | undefined> {
-    const [account] = await this.db
-      .select()
-      .from(users)
-      .where(eq(users.firebaseUid, uid))
-      .limit(1);
-    return account;
-  }
-
   /** Keeps our copy of "has confirmed their email" in step with the token. */
   private async syncVerified(account: Account, identity: Identity): Promise<Account> {
     if (account.emailVerified === identity.emailVerified) return account;
-    const [updated] = await this.db
-      .update(users)
-      .set({ emailVerified: identity.emailVerified })
-      .where(eq(users.id, account.id))
-      .returning();
-    return updated;
+    return this.store.setEmailVerified(account.firebaseUid, identity.emailVerified);
   }
 }

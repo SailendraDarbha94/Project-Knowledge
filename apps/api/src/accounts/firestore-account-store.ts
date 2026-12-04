@@ -1,0 +1,102 @@
+import type {
+  CollectionReference,
+  DocumentSnapshot,
+  Firestore,
+} from 'firebase-admin/firestore';
+import { z } from 'zod';
+import { AccountStore, type Account } from './account-store.js';
+
+/*
+ * How accounts are laid out in Firestore:
+ *
+ *   users/{firebase uid}   the account
+ *   handles/{handle}       who holds that handle (`uid: null` for a reserved one)
+ *
+ * Firestore has no "this field must be unique" rule. A handle is unique
+ * because claiming it means creating `handles/{handle}`, inside a transaction
+ * that first checks the document is not there.
+ */
+
+const accountDocSchema = z.object({
+  id: z.uuid(),
+  handle: z.string(),
+  emailVerified: z.boolean(),
+  trustPoints: z.number().int(),
+  createdAt: z.iso.datetime(),
+});
+
+export class FirestoreAccountStore extends AccountStore {
+  private readonly users: CollectionReference;
+  private readonly handles: CollectionReference;
+
+  constructor(private readonly db: Firestore) {
+    super();
+    this.users = db.collection('users');
+    this.handles = db.collection('handles');
+  }
+
+  async findByUid(uid: string): Promise<Account | null> {
+    const snapshot = await this.users.doc(uid).get();
+    return snapshot.exists ? fromDoc(snapshot) : null;
+  }
+
+  async create(account: Account): Promise<Account | null> {
+    const user = this.users.doc(account.firebaseUid);
+    const handle = this.handles.doc(account.handle);
+    return this.db.runTransaction(async (tx) => {
+      const [existing, taken] = await Promise.all([tx.get(user), tx.get(handle)]);
+      if (existing.exists) return fromDoc(existing);
+      if (taken.exists) return null;
+      tx.create(user, {
+        id: account.id,
+        handle: account.handle,
+        emailVerified: account.emailVerified,
+        trustPoints: account.trustPoints,
+        createdAt: account.createdAt.toISOString(),
+      });
+      tx.create(handle, { uid: account.firebaseUid });
+      return account;
+    });
+  }
+
+  async rename(uid: string, handle: string): Promise<Account | null> {
+    const user = this.users.doc(uid);
+    const wanted = this.handles.doc(handle);
+    return this.db.runTransaction(async (tx) => {
+      const [snapshot, taken] = await Promise.all([tx.get(user), tx.get(wanted)]);
+      if (!snapshot.exists) throw new Error(`No account for sign-in "${uid}"`);
+      const account = fromDoc(snapshot);
+      if (account.handle === handle) return account;
+      if (taken.exists) return null;
+      tx.create(wanted, { uid });
+      tx.delete(this.handles.doc(account.handle));
+      tx.update(user, { handle });
+      return { ...account, handle };
+    });
+  }
+
+  async setEmailVerified(uid: string, emailVerified: boolean): Promise<Account> {
+    const user = this.users.doc(uid);
+    return this.db.runTransaction(async (tx) => {
+      const snapshot = await tx.get(user);
+      if (!snapshot.exists) throw new Error(`No account for sign-in "${uid}"`);
+      tx.update(user, { emailVerified });
+      return { ...fromDoc(snapshot), emailVerified };
+    });
+  }
+
+  async reserveHandles(handles: string[]): Promise<void> {
+    for (const handle of handles) {
+      const ref = this.handles.doc(handle);
+      // Never takes a handle away from a person who already holds it.
+      await this.db.runTransaction(async (tx) => {
+        if (!(await tx.get(ref)).exists) tx.create(ref, { uid: null });
+      });
+    }
+  }
+}
+
+function fromDoc(snapshot: DocumentSnapshot): Account {
+  const doc = accountDocSchema.parse(snapshot.data());
+  return { ...doc, firebaseUid: snapshot.id, createdAt: new Date(doc.createdAt) };
+}

@@ -14,7 +14,7 @@ import {
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 
-/** Runs against the embedded Postgres and its demo graph. */
+/** Runs against the demo graph, kept in memory. */
 describe('graph API', () => {
   let app: NestFastifyApplication;
 

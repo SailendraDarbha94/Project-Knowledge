@@ -8,7 +8,7 @@ import {
   type StorylineDraft,
 } from '@yggdrasil/shared';
 import { z } from 'zod';
-import type { Graph } from './seed.js';
+import type { Graph } from './content.js';
 
 /** `content/` sits two levels above this file in both `src/db` and `dist/db`. */
 const CONTENT_DIR = fileURLToPath(new URL('../../content', import.meta.url));
