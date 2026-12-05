@@ -11,6 +11,9 @@ node apps/api/content/check.mjs            # all storylines and the influences
 node apps/api/content/check.mjs <slug>     # one storyline
 ```
 
+A person marks nodes reviewed with `review.mjs`; see "Reviewing content" in the
+repository README. Agents never add or edit a node's `review`.
+
 The rest of this file is the brief every drafting agent works from.
 
 ---

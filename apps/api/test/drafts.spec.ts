@@ -52,9 +52,10 @@ describe('drafted content', () => {
     expect(drafts?.branches.length).toBeGreaterThan(0);
   });
 
-  it('serves every drafted storyline on the tree, marked as an AI draft', async () => {
+  it('serves every drafted storyline on the tree, marked as AI-drafted or reviewed', async () => {
     const tree = treeSnapshotSchema.parse((await get('/v1/tree')).body);
-    expect(tree.provenance).toEqual(['ai_draft']);
+    expect(tree.provenance.length).toBeGreaterThan(0);
+    expect(tree.provenance.every((p) => p === 'ai_draft' || p === 'reviewed')).toBe(true);
     expect(tree.branches.map((b) => b.slug).sort()).toEqual(
       drafts!.branches.map((b) => b.slug).sort(),
     );
@@ -79,7 +80,8 @@ describe('drafted content', () => {
 
       for (const summary of branch.nodes) {
         const node = nodeDetailSchema.parse((await get(`/v1/nodes/${summary.id}`)).body);
-        expect(node.provenance).toBe('ai_draft');
+        // Reviewed only where a person signed the node off and it has not changed since.
+        expect(node.provenance).toBe(draft.nodes[summary.seq - 1].provenance ?? 'ai_draft');
         expect(node.points.length).toBeGreaterThanOrEqual(3);
         expect(node.points.every((point) => point.sourceUrl)).toBe(true);
         expect(node.upvotes).toBe(0);

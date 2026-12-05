@@ -39,6 +39,8 @@ export interface GraphNode {
   upvotes?: number;
   /** The day the content was last changed. Defaults to the newest point's date. */
   updatedOn?: string;
+  /** Overrides the graph's provenance for this node, such as one a person has reviewed. */
+  provenance?: 'reviewed';
 }
 
 export interface GraphBranch {
@@ -195,7 +197,7 @@ export function toContent(graph: Graph): Content {
           tags: node.tags,
           points: node.points,
           media: node.media ?? [],
-          provenance: graph.provenance,
+          provenance: node.provenance ?? graph.provenance,
           upvotes: node.upvotes ?? 0,
           questions: (node.questions ?? []).map((question, q) => ({
             id: id('question', `${ref}:${q}`),

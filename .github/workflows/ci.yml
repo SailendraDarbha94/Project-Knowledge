@@ -1,0 +1,46 @@
+# Runs on every pull request and every push to main: the type check, the
+# tests, and the content rules for the drafted storylines (including that no
+# reviewed node was changed after its review).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      # Takes the pnpm version from `packageManager` in package.json.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # check.mjs imports the shared package's built output.
+      - name: Build the shared contract
+        run: pnpm --filter @yggdrasil/shared build
+
+      - name: Check drafted content
+        run: node apps/api/content/check.mjs
+
+      - name: Type check
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test

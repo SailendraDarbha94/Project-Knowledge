@@ -234,6 +234,22 @@ const httpUrlSchema = z.url({ protocol: /^https?$/ });
 /** A drafted point must say where it comes from; a published point may predate that rule. */
 const draftPointSchema = pointSchema.extend({ sourceUrl: httpUrlSchema });
 
+/**
+ * A person's sign-off on one drafted node: they read every point against its
+ * source and found it holds. `fingerprint` is `draftNodeFingerprint` of the
+ * node as it was read, so any later edit to the node voids the review.
+ */
+export const draftReviewSchema = z.object({
+  /** The reviewer's handle on the site. */
+  by: z.string().regex(/^[a-z0-9_]{3,24}$/),
+  /** The day the review was done. */
+  on: dateSchema,
+  fingerprint: z.string().regex(/^[0-9a-f]{16}$/),
+  /** Anything the reviewer wants recorded, such as a point they could only partly confirm. */
+  note: z.string().min(1).max(500).optional(),
+});
+export type DraftReview = z.infer<typeof draftReviewSchema>;
+
 const draftNodeSchema = z.object({
   headline: z.string().min(1).max(NODE_LIMITS.headlineChars),
   /** The day this moment began. */
@@ -244,8 +260,43 @@ const draftNodeSchema = z.object({
   /** Oldest first. */
   points: z.array(draftPointSchema).min(3).max(NODE_LIMITS.points),
   media: z.array(mediaSchema.extend({ url: httpUrlSchema })).max(NODE_LIMITS.media),
+  /** Present once a person has reviewed the node. Absent: still an AI draft. */
+  review: draftReviewSchema.optional(),
 });
 export type DraftNode = z.infer<typeof draftNodeSchema>;
+
+/**
+ * A short fingerprint of what a reader sees in a drafted node: headline,
+ * dates, tags, points and media, but not its review. Used to tell whether a
+ * node changed after it was reviewed. Not a security measure: it catches
+ * edits, not forgeries, which code review on the content files is for.
+ */
+export function draftNodeFingerprint(node: Omit<DraftNode, 'review'>): string {
+  const text = JSON.stringify([
+    node.headline,
+    node.occurredOn,
+    node.occurredUntil,
+    node.tags,
+    node.points.map((p) => [p.date, p.text, p.sourceUrl]),
+    node.media.map((m) => [m.kind, m.url, m.title]),
+  ]);
+  // Two 32-bit FNV-1a passes with different offsets: no crypto library, so it
+  // runs the same in Node, the browser and plain scripts.
+  const fnv = (seed: number) => {
+    let hash = seed >>> 0;
+    for (let i = 0; i < text.length; i++) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    return hash.toString(16).padStart(8, '0');
+  };
+  return fnv(0x811c9dc5) + fnv(0x050c5d1f);
+}
+
+/** Whether a drafted node carries a review that still matches its content. */
+export function isReviewCurrent(node: DraftNode): boolean {
+  return node.review !== undefined && node.review.fingerprint === draftNodeFingerprint(node);
+}
 
 /** A link the drafter noticed between this storyline and another; resolved to node pairs later. */
 const draftLinkSchema = z.object({

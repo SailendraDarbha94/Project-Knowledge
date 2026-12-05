@@ -9,7 +9,7 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { influenceDraftSchema, storylineDraftSchema } from '@yggdrasil/shared';
+import { draftNodeFingerprint, influenceDraftSchema, storylineDraftSchema } from '@yggdrasil/shared';
 import { z } from 'zod';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -51,6 +51,7 @@ function checkStoryline(slug) {
   if (draft.slug !== slug) errors.push(`slug "${draft.slug}" must match the file name "${slug}"`);
 
   const urls = [];
+  let reviewed = 0;
   draft.nodes.forEach((node, n) => {
     const at = `nodes.${n}`;
     if (n > 0 && node.occurredOn < draft.nodes[n - 1].occurredOn) {
@@ -61,6 +62,16 @@ function checkStoryline(slug) {
       errors.push(`${at}.occurredUntil: is before occurredOn`);
     }
     if (new Set(node.tags).size !== node.tags.length) errors.push(`${at}.tags: repeats a tag`);
+    if (node.review) {
+      reviewed++;
+      if (node.review.fingerprint !== draftNodeFingerprint(node)) {
+        errors.push(
+          `${at}.review: the node changed after ${node.review.by} reviewed it. Review it again ` +
+            `(node apps/api/content/review.mjs ${slug} --node ${n + 1} --by <handle>) or remove the review ` +
+            `(node apps/api/content/review.mjs ${slug} --unmark ${n + 1})`,
+        );
+      }
+    }
 
     let previous = null;
     node.points.forEach((point, p) => {
@@ -100,7 +111,7 @@ function checkStoryline(slug) {
     if (days > 180) warnings.push(`the newest dated point is ${Math.round(days)} days before draftedOn: is the last node really where things stand?`);
   }
 
-  return { errors, warnings, draft, sites: sites.size, points: urls.length };
+  return { errors, warnings, draft, sites: sites.size, points: urls.length, reviewed };
 }
 
 function checkInfluences(drafts) {
@@ -156,7 +167,10 @@ for (const slug of slugs) {
     console.log(`FAIL ${slug}`);
     for (const error of result.errors) console.log(`  error   ${error}`);
   } else {
-    console.log(`ok   ${slug}: ${result.draft.nodes.length} nodes, ${result.points} points, ${result.sites} source websites`);
+    console.log(
+      `ok   ${slug}: ${result.draft.nodes.length} nodes, ${result.points} points, ${result.sites} source websites, ` +
+        `${result.reviewed} reviewed by a person`,
+    );
   }
   for (const warning of result.warnings) console.log(`  warning ${warning}`);
 }
