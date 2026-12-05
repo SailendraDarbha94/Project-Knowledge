@@ -1,5 +1,11 @@
 import { Body, Controller, Header, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
-import { newInfoSchema, type NewInfo, type Proposal } from '@yggdrasil/shared';
+import {
+  newInfoSchema,
+  nodeEditSchema,
+  type NewInfo,
+  type NodeEdit,
+  type Proposal,
+} from '@yggdrasil/shared';
 import { z } from 'zod';
 import { AuthGuard, CurrentAccount } from '../accounts/auth.guard.js';
 import type { Account } from '../accounts/account-store.js';
@@ -20,5 +26,17 @@ export class ProposalsController {
     @Body({ schema: newInfoSchema }) body: NewInfo,
   ): Promise<Proposal> {
     return this.proposals.submitNewInfo(account, nodeId, body);
+  }
+
+  /** "Suggest edit" on any entry. */
+  @Post('nodes/:id/edits')
+  @HttpCode(201)
+  @Header('Cache-Control', 'private, no-store')
+  submitEdit(
+    @CurrentAccount() account: Account,
+    @Param('id', { schema: z.uuid() }) nodeId: string,
+    @Body({ schema: nodeEditSchema }) body: NodeEdit,
+  ): Promise<Proposal> {
+    return this.proposals.submitEdit(account, nodeId, body);
   }
 }

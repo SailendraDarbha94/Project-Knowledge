@@ -19,6 +19,7 @@ import {
 } from 'react';
 import { formatCount, formatDay, formatPeriod } from '@/lib/format';
 import { NewInfoDialog } from './NewInfoDialog';
+import { SuggestEditDialog } from './SuggestEditDialog';
 
 /** Length of the closing animation in globals.css. */
 const LEAVE_MS = 190;
@@ -194,7 +195,7 @@ function IncomingPanel({
 export function NodeOverlay({ node }: { node: NodeDetail }) {
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
-  const [addingInfo, setAddingInfo] = useState(false);
+  const [proposing, setProposing] = useState<'new-info' | 'edit' | null>(null);
   const headlineId = useId();
 
   // Next keeps recently visited routes mounted but hidden, state included, so
@@ -202,7 +203,7 @@ export function NodeOverlay({ node }: { node: NodeDetail }) {
   useLayoutEffect(
     () => () => {
       setLeaving(false);
-      setAddingInfo(false);
+      setProposing(null);
     },
     [],
   );
@@ -309,29 +310,27 @@ export function NodeOverlay({ node }: { node: NodeDetail }) {
               ))}
             </ul>
             <span className="overlay__votes">▲ {formatCount(node.upvotes)}</span>
-            {node.isHead ? (
+            <div className="overlay__actions">
               <button
                 type="button"
-                className="add-info"
+                className="add-info add-info--quiet"
                 aria-haspopup="dialog"
-                onClick={() => setAddingInfo(true)}
+                onClick={() => setProposing('edit')}
               >
-                Add new info
+                Suggest edit
               </button>
-            ) : (
-              <button
-                type="button"
-                className="add-info"
-                disabled
-                title={
-                  node.newerNodeId
-                    ? 'New information goes on the newest entry. Use "Later" to get there.'
-                    : 'This storyline is over, so it takes no new information.'
-                }
-              >
-                Add new info
-              </button>
-            )}
+              {/* New information only ever goes on the newest entry of a running storyline. */}
+              {node.isHead && (
+                <button
+                  type="button"
+                  className="add-info"
+                  aria-haspopup="dialog"
+                  onClick={() => setProposing('new-info')}
+                >
+                  Add new info
+                </button>
+              )}
+            </div>
           </div>
           <button
             type="button"
@@ -364,10 +363,14 @@ export function NodeOverlay({ node }: { node: NodeDetail }) {
           )}
         </div>
       </article>
-      {addingInfo && (
+      {proposing && (
         // Outside the article, whose click handler would otherwise swallow the backdrop click.
         <div onClick={(event) => event.stopPropagation()}>
-          <NewInfoDialog node={node} onClose={() => setAddingInfo(false)} />
+          {proposing === 'new-info' ? (
+            <NewInfoDialog node={node} onClose={() => setProposing(null)} />
+          ) : (
+            <SuggestEditDialog node={node} onClose={() => setProposing(null)} />
+          )}
         </div>
       )}
     </div>
