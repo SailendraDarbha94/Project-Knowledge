@@ -18,6 +18,7 @@ import {
   type CSSProperties,
 } from 'react';
 import { formatCount, formatDay, formatPeriod } from '@/lib/format';
+import { NewInfoDialog } from './NewInfoDialog';
 
 /** Length of the closing animation in globals.css. */
 const LEAVE_MS = 190;
@@ -193,11 +194,18 @@ function IncomingPanel({
 export function NodeOverlay({ node }: { node: NodeDetail }) {
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
+  const [addingInfo, setAddingInfo] = useState(false);
   const headlineId = useId();
 
   // Next keeps recently visited routes mounted but hidden, state included, so
   // an overlay that was closed must be reopened before it is shown again.
-  useLayoutEffect(() => () => setLeaving(false), []);
+  useLayoutEffect(
+    () => () => {
+      setLeaving(false);
+      setAddingInfo(false);
+    },
+    [],
+  );
 
   /** Plays the closing animation, then moves on; the camera follows the new URL. */
   const open = useCallback(
@@ -301,14 +309,29 @@ export function NodeOverlay({ node }: { node: NodeDetail }) {
               ))}
             </ul>
             <span className="overlay__votes">▲ {formatCount(node.upvotes)}</span>
-            <button
-              type="button"
-              className="add-info"
-              disabled
-              title="Add the latest information with sources, for community review. The form is not built yet."
-            >
-              Add new info
-            </button>
+            {node.isHead ? (
+              <button
+                type="button"
+                className="add-info"
+                aria-haspopup="dialog"
+                onClick={() => setAddingInfo(true)}
+              >
+                Add new info
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="add-info"
+                disabled
+                title={
+                  node.newerNodeId
+                    ? 'New information goes on the newest entry. Use "Later" to get there.'
+                    : 'This storyline is over, so it takes no new information.'
+                }
+              >
+                Add new info
+              </button>
+            )}
           </div>
           <button
             type="button"
@@ -341,6 +364,12 @@ export function NodeOverlay({ node }: { node: NodeDetail }) {
           )}
         </div>
       </article>
+      {addingInfo && (
+        // Outside the article, whose click handler would otherwise swallow the backdrop click.
+        <div onClick={(event) => event.stopPropagation()}>
+          <NewInfoDialog node={node} onClose={() => setAddingInfo(false)} />
+        </div>
+      )}
     </div>
   );
 }

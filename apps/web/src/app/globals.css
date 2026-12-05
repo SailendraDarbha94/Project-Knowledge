@@ -1250,6 +1250,94 @@ button {
   animation: overlay-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.account--wide {
+  width: min(600px, calc(100vw - 24px));
+}
+
+.account textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--color-ink);
+  resize: vertical;
+}
+
+.account textarea:focus-visible {
+  border-color: rgba(255, 207, 122, 0.7);
+  outline: none;
+}
+
+.account input[type='date'] {
+  color-scheme: dark;
+}
+
+.new-info__kind {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.account .new-info__kind label {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.account .new-info__kind label:has(input:checked) {
+  border-color: rgba(255, 207, 122, 0.6);
+  background: rgba(255, 207, 122, 0.06);
+}
+
+.account .new-info__kind label:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.account .new-info__kind input {
+  width: auto;
+  margin-top: 3px;
+  accent-color: rgb(255, 207, 122);
+}
+
+.new-info__kind span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.new-info__point {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+}
+
+.new-info__point legend {
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-mute);
+}
+
+.account .new-info__date input {
+  width: auto;
+}
+
 .account::backdrop {
   background: rgba(2, 3, 10, 0.62);
   backdrop-filter: blur(5px);

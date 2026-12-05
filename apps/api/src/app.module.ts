@@ -3,9 +3,10 @@ import { AccountsModule } from './accounts/accounts.module.js';
 import { DbModule } from './db/db.module.js';
 import { GraphModule } from './graph/graph.module.js';
 import { HealthController } from './health.controller.js';
+import { ProposalsModule } from './proposals/proposals.module.js';
 
 @Module({
-  imports: [DbModule, GraphModule, AccountsModule],
+  imports: [DbModule, GraphModule, AccountsModule, ProposalsModule],
   controllers: [HealthController],
 })
 export class AppModule {}

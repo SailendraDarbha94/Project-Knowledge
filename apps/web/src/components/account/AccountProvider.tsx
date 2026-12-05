@@ -43,6 +43,8 @@ interface AccountActions {
   /** Looks again at whether the email address has been confirmed, and says whether it is. */
   recheck(): Promise<boolean>;
   rename(handle: string): Promise<void>;
+  /** A fresh sign-in token for a call to the API. Fails when nobody is signed in. */
+  idToken(): Promise<string>;
 }
 
 const AccountContext = createContext<(AccountActions & { account: AccountState }) | null>(
@@ -145,7 +147,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         throw explain(error);
       }
     };
+    const idToken = (sdk: Sdk) => {
+      const user = sdk.currentUser();
+      if (!user) throw new Error('Signed out');
+      return user.getIdToken();
+    };
     return {
+      idToken: () => run(idToken),
       signIn: (email, password) => run((sdk) => sdk.signIn(email, password)),
       signUp: (email, password) => run((sdk) => sdk.signUp(email, password)),
       signOut: () => run((sdk) => sdk.signOut()),
@@ -159,9 +167,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         }),
       rename: (handle) =>
         run(async (sdk) => {
-          const user = sdk.currentUser();
-          if (!user) throw new Error('Signed out');
-          const me = await renameMe(await user.getIdToken(), handle);
+          const me = await renameMe(await idToken(sdk), handle);
           setAccount((previous) =>
             previous.status === 'signedIn' ? { ...previous, me, meFailed: false } : previous,
           );
