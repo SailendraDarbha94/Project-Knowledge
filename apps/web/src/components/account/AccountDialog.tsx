@@ -13,7 +13,7 @@ type Message = { kind: 'error' | 'info'; text: string } | null;
  * Runs one action at a time for a form: disables it while busy and reports the
  * outcome in words.
  */
-function useTask() {
+export function useTask() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
 
@@ -36,7 +36,7 @@ function useTask() {
   return { busy, message, run, clear: () => setMessage(null) };
 }
 
-function Note({ message }: { message: Message }) {
+export function Note({ message }: { message: Message }) {
   if (!message) return null;
   return (
     <p
@@ -49,7 +49,7 @@ function Note({ message }: { message: Message }) {
   );
 }
 
-function SignInForm() {
+export function SignInForm() {
   const { signIn, signUp, resetPassword } = useAccount();
   const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn');
   const [email, setEmail] = useState('');
@@ -203,7 +203,7 @@ function HandleRow({ handle }: { handle: string }) {
   );
 }
 
-function ConfirmEmail({ email }: { email: string }) {
+export function ConfirmEmail({ email }: { email: string }) {
   const { resendVerification, recheck } = useAccount();
   const task = useTask();
 

@@ -20,7 +20,8 @@ recommendations and designs that are **not built yet**.
 | Checks for drafted content: format and sourcing rules, and that cited addresses exist | Built. They do not check that a source says what the point claims |
 | AI fact-check of the drafts (3 December 2026) | Done once, in two passes, by Sonnet agents that opened each cited page. Claims about 2026: 131 points checked, 83 held, 46 corrected or given a better source, 2 unconfirmed. Earlier years: 397 points checked, 279 held, 113 corrected or given a better source, 5 unconfirmed. These counts include a fourteenth storyline, Return to the Moon, which was removed afterwards. Nothing was found to be invented; the usual faults were a wrong date or figure, a claim the source does not make, or a contested claim stated as fact. Some confirmations rest on search-result text where a page would not open. This is still not review by a person |
 | Demo fixture | Kept for the tests only (`CONTENT_SET=demo`) |
-| Asking and answering, proposals, votes, watchers, bookmarks, trust changes, AI checks, the "Add new info" form | **Not built.** The button is a disabled stub. An account can exist but cannot do anything yet |
+| "Add new info" form | Built, 9 tests, and tried in a browser against the Auth emulator (5 December 2026). On the newest entry of a running storyline, a signed-in account with a confirmed email adds dated, sourced points to that entry or proposes a new development. Each submission is stored as an open proposal (`proposals` collection) and changes nothing readers see. At most 5 open proposals per account. On older entries and ended storylines the button stays disabled |
+| Reviewing and merging proposals, asking and answering, votes, watchers, bookmarks, trust changes, AI checks | **Not built.** Proposals pile up as `open` until review exists |
 | Rate limits | **Not built**, including on sign-in routes |
 | Storage: in memory, or in Firestore (`DATABASE`) | Built. In memory: 20 tests. Firestore: 16 tests that run against its local emulator (`pnpm test:firestore`, which needs Java). On 4 December 2026 the tree and account tests also passed with the whole API on the emulator, and a storyline changed in the emulator showed on the running site about a minute later with no restart. The same day the 13 storylines were written to the real project's Firestore and the site was served from it. An account made by signing in was stored there and was still there after the API restarted. **Renaming a handle has not been tried on the real database.** Postgres, which this replaced that day, is gone |
 
@@ -86,6 +87,7 @@ idea in both:
 | `storylines/{slug}/nodes/{0001}` | One node: headline, dates, points with their sources, media, tags, provenance |
 | `users/{firebase uid}` | An account: handle, trust points, "email confirmed" |
 | `handles/{handle}` | Who holds a handle. Firestore has no "must be unique" rule; a handle is unique because claiming it means creating this document, in a transaction that first checks it is not there |
+| `proposals/{id}` | A suggested change from "Add new info": author, storyline, the head node and its `updatedAt` at the time, the change itself, status. Read directly, never put in the content |
 
 The API reads all content into memory when it starts and answers every public read
 from there. About once a minute, on the next request, it reads `meta/content`; where a
@@ -166,6 +168,13 @@ Splitting a node needs later nodes renumbered: nodes are numbered by position wi
 gaps, each node's document is named by its number, and the API finds a node's
 neighbours by that number. Do it in the merge transaction, or replace `seq` with a
 sparse sort key before this feature ships. Decide before writing the proposals code.
+
+Decided on 5 December 2026: for now, proposals never insert mid-storyline. "Add new
+info" only adds points to the head or proposes a new head, so nothing is renumbered.
+Renumbering against a sparse sort key is decided when splitting or inserting is built.
+Because a new head is appended, a merge must still check the base node is still the
+head (`baseNodeId`) and unchanged (`baseUpdatedAt`), and mark the proposal conflicted
+otherwise.
 
 ### "Add new info"
 
@@ -349,6 +358,7 @@ Decided on 3 December 2026:
 | Database | Firestore, decided on 4 December 2026, in Mumbai (`asia-south1`), which cannot be changed. It replaced the decision of the day before (Postgres hosted by Firebase), because Firestore is free at this size with no billing account, has nothing to run or connect, and sits in the console already in use. Firebase's Postgres is free for three months and then costs from about $9 a month. Accepted in exchange: no joins or ad-hoc queries, so counts and anything shown in two places are kept right by the code that writes them; no text search; and section 4, designed for Postgres, needs reworking feature by feature |
 | Images | Cloud Storage for Firebase. Needs the pay-as-you-go Blaze plan |
 | Videos | Stay as YouTube links. Hosting video means transcoding, download costs and harder moderation |
+| Where new information goes (5 December 2026) | Only onto the newest entry, or as a new newest entry. No inserting mid-storyline for now, so nodes are never renumbered |
 
 Still open:
 

@@ -322,3 +322,54 @@ export function incomingShare(weights: readonly number[]): 0.25 | 0.4 | 0.5 {
   if (total >= 0.325) return 0.4;
   return 0.25;
 }
+
+/*
+ * "Add new info": the latest information about a storyline, as dated points
+ * with sources, submitted as a proposal for review. It only ever lands at the
+ * head of a storyline that is still running, so nodes are never renumbered.
+ */
+
+/** One point a person adds. Unlike drafted or published points, both date and source are required. */
+export const newInfoPointSchema = z.object({
+  date: dateSchema,
+  text: z.string().trim().min(1).max(NODE_LIMITS.pointChars),
+  sourceUrl: httpUrlSchema.max(2000),
+});
+export type NewInfoPoint = z.infer<typeof newInfoPointSchema>;
+
+/**
+ * Body of `POST /v1/nodes/:id/new-info`, where `:id` is the head node.
+ * `add_to_head`: more points for where things stand now.
+ * `new_node`: a new development, which would become the new head.
+ */
+export const newInfoSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('add_to_head'),
+    points: z.array(newInfoPointSchema).min(1).max(NODE_LIMITS.points),
+  }),
+  z.object({
+    kind: z.literal('new_node'),
+    headline: z.string().trim().min(1).max(NODE_LIMITS.headlineChars),
+    occurredOn: dateSchema,
+    points: z.array(newInfoPointSchema).min(1).max(NODE_LIMITS.points),
+  }),
+]);
+export type NewInfo = z.infer<typeof newInfoSchema>;
+
+export const proposalStatusSchema = z.enum(['open', 'accepted', 'rejected', 'withdrawn', 'conflicted']);
+export type ProposalStatus = z.infer<typeof proposalStatusSchema>;
+
+/** A suggested change waiting for review, as the API returns it to its author. */
+export const proposalSchema = z.object({
+  id: idSchema,
+  status: proposalStatusSchema,
+  authorHandle: handleSchema,
+  branch: branchRefSchema,
+  /** The head node when the proposal was made. Review checks it is still the head. */
+  baseNodeId: idSchema,
+  /** The base node's `updatedAt` when the proposal was made, to spot edits made since. */
+  baseUpdatedAt: dateTimeSchema,
+  change: newInfoSchema,
+  createdAt: dateTimeSchema,
+});
+export type Proposal = z.infer<typeof proposalSchema>;

@@ -13,6 +13,12 @@ import { toContent, type Content, type Storyline } from '../src/db/content.js';
 import { ContentService } from '../src/db/content.service.js';
 import { FirestoreContentStore } from '../src/db/firestore-content-store.js';
 import { demoGraph } from '../src/db/seed-data.js';
+import { FirestoreProposalStore } from '../src/proposals/firestore-proposal-store.js';
+import {
+  MemoryProposalStore,
+  type ProposalStore,
+  type StoredProposal,
+} from '../src/proposals/proposal-store.js';
 
 /*
  * The same expectations for both kinds of store. The in-memory ones always
@@ -258,5 +264,58 @@ describe.skipIf(!emulator)('accounts kept in Firestore', () => {
     const { app, db } = freshFirestore();
     apps.push(app);
     return new FirestoreAccountStore(db);
+  });
+});
+
+function proposalStoreContract(open: () => Promise<ProposalStore>) {
+  let store: ProposalStore;
+  beforeEach(async () => {
+    store = await open();
+  });
+
+  const proposal = (authorId: string, status: StoredProposal['status'] = 'open'): StoredProposal => ({
+    id: randomUUID(),
+    status,
+    authorId,
+    authorHandle: 'ada',
+    storylineSlug: first.slug,
+    baseNodeId: first.nodes.at(-1)!.id,
+    baseUpdatedAt: first.nodes.at(-1)!.updatedAt,
+    change: {
+      kind: 'add_to_head',
+      points: [{ date: '2026-12-01', text: 'Something new.', sourceUrl: 'https://example.org/a' }],
+    },
+    createdAt: new Date().toISOString(),
+  });
+
+  it('counts only the open proposals of the author asked about', async () => {
+    const ada = randomUUID();
+    expect(await store.countOpenBy(ada)).toBe(0);
+    await store.create(proposal(ada));
+    await store.create(proposal(ada));
+    await store.create(proposal(ada, 'rejected'));
+    await store.create(proposal(randomUUID()));
+    expect(await store.countOpenBy(ada)).toBe(2);
+  });
+
+  it('never overwrites a proposal', async () => {
+    const one = proposal(randomUUID());
+    await store.create(one);
+    await expect(store.create(one)).rejects.toThrow();
+  });
+}
+
+describe('proposals kept in memory', () => {
+  proposalStoreContract(async () => new MemoryProposalStore());
+});
+
+describe.skipIf(!emulator)('proposals kept in Firestore', () => {
+  const apps: App[] = [];
+  afterAll(() => Promise.all(apps.map((app) => deleteApp(app))));
+
+  proposalStoreContract(async () => {
+    const { app, db } = freshFirestore();
+    apps.push(app);
+    return new FirestoreProposalStore(db);
   });
 });
