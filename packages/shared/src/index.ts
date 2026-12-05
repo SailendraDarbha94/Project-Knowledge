@@ -347,6 +347,18 @@ export const handleSchema = z
   .string()
   .regex(/^[a-z0-9_]{3,24}$/, '3 to 24 lower-case letters, digits or underscores');
 
+/**
+ * Which way time runs along a storyline's thread on the tree.
+ * `newest_at_trunk`: where things stand sits nearest the trunk and the past
+ * runs out to the tip. `newest_at_tip`: the thread grows outward, oldest at
+ * the trunk. A reader's own preference; the content is the same either way.
+ */
+export const NODE_ORDERS = ['newest_at_trunk', 'newest_at_tip'] as const;
+export const nodeOrderSchema = z.enum(NODE_ORDERS);
+export type NodeOrder = z.infer<typeof nodeOrderSchema>;
+/** What a reader sees before choosing, and when signed out. */
+export const DEFAULT_NODE_ORDER: NodeOrder = 'newest_at_trunk';
+
 /** The signed-in account, as `GET /v1/me` returns it. Personal, so never cached. */
 export const meSchema = z.object({
   id: idSchema,
@@ -354,12 +366,17 @@ export const meSchema = z.object({
   /** Reading never needs a confirmed email address; contributing will. */
   emailVerified: z.boolean(),
   trustPoints: z.number().int(),
+  nodeOrder: nodeOrderSchema,
   createdAt: dateTimeSchema,
 });
 export type Me = z.infer<typeof meSchema>;
 
-/** Body of `PATCH /v1/me`. */
-export const updateMeSchema = z.object({ handle: handleSchema });
+/** Body of `PATCH /v1/me`: any of the things a person may change about their account. */
+export const updateMeSchema = z
+  .object({ handle: handleSchema.optional(), nodeOrder: nodeOrderSchema.optional() })
+  .refine((body) => body.handle !== undefined || body.nodeOrder !== undefined, {
+    message: 'Nothing to change',
+  });
 export type UpdateMe = z.infer<typeof updateMeSchema>;
 
 /**

@@ -1,6 +1,11 @@
 'use client';
 
-import type { Me } from '@yggdrasil/shared';
+import {
+  DEFAULT_NODE_ORDER,
+  nodeOrderSchema,
+  type Me,
+  type NodeOrder,
+} from '@yggdrasil/shared';
 import {
   createContext,
   useCallback,
@@ -11,7 +16,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AccountApiError, fetchMe, renameMe } from '@/lib/account/api';
+import { AccountApiError, fetchMe, updateMe } from '@/lib/account/api';
 import { signInConfigured } from '@/lib/account/config';
 
 type Sdk = typeof import('@/lib/account/firebase');
@@ -43,13 +48,41 @@ interface AccountActions {
   /** Looks again at whether the email address has been confirmed, and says whether it is. */
   recheck(): Promise<boolean>;
   rename(handle: string): Promise<void>;
+  /** Saves which way this person wants threads to run on the tree. */
+  setNodeOrder(nodeOrder: NodeOrder): Promise<void>;
   /** A fresh sign-in token for a call to the API. Fails when nobody is signed in. */
   idToken(): Promise<string>;
 }
 
-const AccountContext = createContext<(AccountActions & { account: AccountState }) | null>(
-  null,
-);
+const AccountContext = createContext<
+  (AccountActions & { account: AccountState; nodeOrder: NodeOrder }) | null
+>(null);
+
+/**
+ * The signed-in reader's branch order is also kept in this browser, so the
+ * tree can be drawn their way at once on the next visit, before the server
+ * has answered. It is forgotten on signing out.
+ */
+const NODE_ORDER_KEY = 'yggdrasil:node-order';
+
+function rememberedNodeOrder(): NodeOrder | null {
+  try {
+    const parsed = nodeOrderSchema.safeParse(window.localStorage.getItem(NODE_ORDER_KEY));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    // Storage can be switched off; the preference still comes from the server.
+    return null;
+  }
+}
+
+function rememberNodeOrder(nodeOrder: NodeOrder | null): void {
+  try {
+    if (nodeOrder) window.localStorage.setItem(NODE_ORDER_KEY, nodeOrder);
+    else window.localStorage.removeItem(NODE_ORDER_KEY);
+  } catch {
+    // Nothing depends on this having worked.
+  }
+}
 
 const SIGN_IN_MESSAGES: Record<string, string> = {
   'auth/invalid-credential': 'That email and password do not match an account.',
@@ -167,7 +200,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         }),
       rename: (handle) =>
         run(async (sdk) => {
-          const me = await renameMe(await idToken(sdk), handle);
+          const me = await updateMe(await idToken(sdk), { handle });
+          setAccount((previous) =>
+            previous.status === 'signedIn' ? { ...previous, me, meFailed: false } : previous,
+          );
+        }),
+      setNodeOrder: (nodeOrder) =>
+        run(async (sdk) => {
+          const me = await updateMe(await idToken(sdk), { nodeOrder });
           setAccount((previous) =>
             previous.status === 'signedIn' ? { ...previous, me, meFailed: false } : previous,
           );
@@ -199,7 +239,27 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     };
   }, [awaitingConfirmation, recheck]);
 
-  const value = useMemo(() => ({ account, ...actions }), [account, actions]);
+  // Read after mounting, so the first render matches the server's HTML.
+  const [remembered, setRemembered] = useState<NodeOrder | null>(null);
+  useEffect(() => setRemembered(rememberedNodeOrder()), []);
+
+  const saved = account.status === 'signedIn' ? account.me?.nodeOrder : undefined;
+  const signedOut = account.status === 'signedOut';
+  useEffect(() => {
+    if (saved) rememberNodeOrder(saved);
+    else if (signedOut) rememberNodeOrder(null);
+    if (saved || signedOut) setRemembered(saved ?? null);
+  }, [saved, signedOut]);
+
+  // Signed out, everyone sees the default. While the account is still
+  // loading, what this browser remembers stands in for the server's answer.
+  const nodeOrder =
+    saved ?? (account.status === 'unconfigured' ? null : remembered) ?? DEFAULT_NODE_ORDER;
+
+  const value = useMemo(
+    () => ({ account, nodeOrder, ...actions }),
+    [account, nodeOrder, actions],
+  );
   return <AccountContext value={value}>{children}</AccountContext>;
 }
 
@@ -207,4 +267,9 @@ export function useAccount() {
   const context = useContext(AccountContext);
   if (!context) throw new Error('useAccount must be used inside <AccountProvider>');
   return context;
+}
+
+/** Which way threads run on the tree for whoever is reading. */
+export function useNodeOrder(): NodeOrder {
+  return useAccount().nodeOrder;
 }

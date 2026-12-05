@@ -5,15 +5,19 @@
  *
  * Reading the tree: all storylines rise from one point as a bundle of threads
  * (the trunk), then part ways. Along each thread the head node (the present)
- * sits nearest the trunk and older nodes follow toward the tip. Threads that
- * merged into a storyline sprout from the node they fed. Roots are tags.
+ * sits nearest the trunk and older nodes follow toward the tip, or the other
+ * way round when the reader prefers threads that grow outward (`NodeOrder`).
+ * Threads that merged into a storyline sprout from the node they fed, their
+ * last node nearest it in either order. Roots are tags.
  */
-import type {
-  BranchSummary,
-  Influence,
-  NodeSummary,
-  Tag,
-  TreeSnapshot,
+import {
+  DEFAULT_NODE_ORDER,
+  type BranchSummary,
+  type Influence,
+  type NodeOrder,
+  type NodeSummary,
+  type Tag,
+  type TreeSnapshot,
 } from '@yggdrasil/shared';
 import { Box3, CatmullRomCurve3, QuadraticBezierCurve3, Vector3 } from 'three';
 
@@ -133,16 +137,23 @@ function arcFraction(curve: CatmullRomCurve3, t: number): number {
   return lengths[Math.round(t * 200)] / lengths[200];
 }
 
+/**
+ * Spaces a thread's nodes between `uNear` (the trunk end) and `uFar` (the
+ * tip end). `headAtNear` says which end the newest node takes.
+ */
 function placeNodes(
   branch: BranchSummary,
   curve: CatmullRomCurve3,
-  uHead: number,
-  uTail: number,
+  uNear: number,
+  uFar: number,
+  headAtNear: boolean,
   mergeTargets: Set<string>,
 ): PlacedNode[] {
   const last = Math.max(branch.nodes.length - 1, 1);
   return branch.nodes.map((node, age) => {
-    const u = lerp(uHead, uTail, age / last);
+    // A lone node sits at the trunk end in both orders.
+    const along = branch.nodes.length === 1 || headAtNear ? age / last : 1 - age / last;
+    const u = lerp(uNear, uFar, along);
     return {
       node,
       branch,
@@ -175,6 +186,7 @@ function growBranch(
   slot: number,
   /** Scales the thread's length; see `LENGTH_STEPS`. */
   stagger: number,
+  order: NodeOrder,
   mergeTargets: Set<string>,
 ): PlacedBranch {
   const random = randomFor(branch.slug);
@@ -222,7 +234,7 @@ function growBranch(
     curve,
     radius: 0.026,
     uStart,
-    nodes: placeNodes(branch, curve, uStart + 0.05, 0.94, mergeTargets),
+    nodes: placeNodes(branch, curve, uStart + 0.05, 0.94, order === 'newest_at_trunk', mergeTargets),
     tip: curve.getPointAt(1),
     labelAt: beyondTip(curve, 0.3),
     parentSlug: null,
@@ -273,7 +285,9 @@ function growTwig(
     curve,
     radius: 0.014,
     uStart: 0,
-    nodes: placeNodes(branch, curve, 0.36, 0.92, mergeTargets),
+    // A merged storyline ends where it joins its parent, so its last node
+    // stays nearest that node whichever way the main threads run.
+    nodes: placeNodes(branch, curve, 0.36, 0.92, true, mergeTargets),
     tip: curve.getPointAt(1),
     labelAt: beyondTip(curve, 0.22),
     parentSlug: parent.branch.slug,
@@ -376,7 +390,10 @@ function growFilaments(): CatmullRomCurve3[] {
   return filaments;
 }
 
-export function layoutTree(tree: TreeSnapshot): TreeLayout {
+export function layoutTree(
+  tree: TreeSnapshot,
+  order: NodeOrder = DEFAULT_NODE_ORDER,
+): TreeLayout {
   const mergeTargets = new Set(tree.influences.map((i) => i.toNodeId));
   const mains = tree.branches.filter((b) => b.attachToNodeId === null);
   const twigs = tree.branches.filter((b) => b.attachToNodeId !== null);
@@ -395,7 +412,7 @@ export function layoutTree(tree: TreeSnapshot): TreeLayout {
   const slots = fan(mains.length, MAX_FAN);
   mains.forEach((branch, i) => {
     const { angle, slot } = slots[i];
-    register(growBranch(branch, angle, slot, LENGTH_STEPS[slot % LENGTH_STEPS.length], mergeTargets));
+    register(growBranch(branch, angle, slot, LENGTH_STEPS[slot % LENGTH_STEPS.length], order, mergeTargets));
   });
 
   const twigsPerNode = new Map<string, number>();

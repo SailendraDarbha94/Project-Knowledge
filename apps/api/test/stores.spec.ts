@@ -144,6 +144,7 @@ function accountStoreContract(open: () => Promise<AccountStore>) {
     handle,
     emailVerified: false,
     trustPoints: 100,
+    nodeOrder: 'newest_at_trunk',
     // Whole milliseconds, as an ISO date keeps them.
     createdAt: new Date(1_800_000_000_000 + counter++),
   });
@@ -218,6 +219,16 @@ function accountStoreContract(open: () => Promise<AccountStore>) {
     expect(await store.setEmailVerified('uid-ada', true)).toEqual({ ...ada, emailVerified: true });
     expect((await store.findByUid('uid-ada'))?.emailVerified).toBe(true);
   });
+
+  it('keeps the chosen branch order', async () => {
+    const ada = account('uid-ada', 'ada');
+    await store.create(ada);
+    expect(await store.setNodeOrder('uid-ada', 'newest_at_tip')).toEqual({
+      ...ada,
+      nodeOrder: 'newest_at_tip',
+    });
+    expect((await store.findByUid('uid-ada'))?.nodeOrder).toBe('newest_at_tip');
+  });
 }
 
 describe('content kept in memory', () => {
@@ -259,6 +270,21 @@ describe.skipIf(!emulator)('content kept in Firestore', () => {
 describe.skipIf(!emulator)('accounts kept in Firestore', () => {
   const apps: App[] = [];
   afterAll(() => Promise.all(apps.map((app) => deleteApp(app))));
+
+  it('reads an account stored before the branch order existed', async () => {
+    const { app, db } = freshFirestore();
+    apps.push(app);
+    await db.collection('users').doc('uid-old').set({
+      id: randomUUID(),
+      handle: 'old_timer',
+      emailVerified: true,
+      trustPoints: 100,
+      createdAt: new Date().toISOString(),
+    });
+    const store = new FirestoreAccountStore(db);
+    expect((await store.findByUid('uid-old'))?.nodeOrder).toBe('newest_at_trunk');
+    expect((await store.setNodeOrder('uid-old', 'newest_at_tip')).nodeOrder).toBe('newest_at_tip');
+  });
 
   accountStoreContract(async () => {
     const { app, db } = freshFirestore();

@@ -3,6 +3,7 @@ import type {
   DocumentSnapshot,
   Firestore,
 } from 'firebase-admin/firestore';
+import { DEFAULT_NODE_ORDER, nodeOrderSchema, type NodeOrder } from '@yggdrasil/shared';
 import { z } from 'zod';
 import { AccountStore, type Account } from './account-store.js';
 
@@ -22,6 +23,8 @@ const accountDocSchema = z.object({
   handle: z.string(),
   emailVerified: z.boolean(),
   trustPoints: z.number().int(),
+  // Accounts made before this preference existed have no such field.
+  nodeOrder: nodeOrderSchema.default(DEFAULT_NODE_ORDER),
   createdAt: z.iso.datetime(),
 });
 
@@ -52,6 +55,7 @@ export class FirestoreAccountStore extends AccountStore {
         handle: account.handle,
         emailVerified: account.emailVerified,
         trustPoints: account.trustPoints,
+        nodeOrder: account.nodeOrder,
         createdAt: account.createdAt.toISOString(),
       });
       tx.create(handle, { uid: account.firebaseUid });
@@ -82,6 +86,16 @@ export class FirestoreAccountStore extends AccountStore {
       if (!snapshot.exists) throw new Error(`No account for sign-in "${uid}"`);
       tx.update(user, { emailVerified });
       return { ...fromDoc(snapshot), emailVerified };
+    });
+  }
+
+  async setNodeOrder(uid: string, nodeOrder: NodeOrder): Promise<Account> {
+    const user = this.users.doc(uid);
+    return this.db.runTransaction(async (tx) => {
+      const snapshot = await tx.get(user);
+      if (!snapshot.exists) throw new Error(`No account for sign-in "${uid}"`);
+      tx.update(user, { nodeOrder });
+      return { ...fromDoc(snapshot), nodeOrder };
     });
   }
 

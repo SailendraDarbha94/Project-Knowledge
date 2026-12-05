@@ -1,5 +1,6 @@
 'use client';
 
+import { NODE_ORDERS, type NodeOrder } from '@yggdrasil/shared';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { authEmulatorUrl } from '@/lib/account/config';
 import { useAccount, type AccountState } from './AccountProvider';
@@ -203,6 +204,47 @@ function HandleRow({ handle }: { handle: string }) {
   );
 }
 
+const NODE_ORDER_LABELS: Record<NodeOrder, string> = {
+  newest_at_trunk: 'Newest at the trunk',
+  newest_at_tip: 'Newest at the tip',
+};
+
+function NodeOrderRow({ nodeOrder }: { nodeOrder: NodeOrder }) {
+  const { setNodeOrder } = useAccount();
+  const task = useTask();
+
+  return (
+    <div className="account__row account__row--editing">
+      <dt>Branches</dt>
+      <dd>
+        <label>
+          <span className="sr-only">Which way branches run</span>
+          <select
+            value={nodeOrder}
+            disabled={task.busy}
+            onChange={(event) => {
+              const next = event.target.value as NodeOrder;
+              void task.run(() => setNodeOrder(next));
+            }}
+          >
+            {NODE_ORDERS.map((order) => (
+              <option key={order} value={order}>
+                {NODE_ORDER_LABELS[order]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <small>
+          {nodeOrder === 'newest_at_tip'
+            ? 'Each storyline grows outward: the oldest entry by the trunk, the newest at the end.'
+            : 'Where things stand sits by the trunk, and the past runs out to the end.'}
+        </small>
+        <Note message={task.message} />
+      </dd>
+    </div>
+  );
+}
+
 export function ConfirmEmail({ email }: { email: string }) {
   const { resendVerification, recheck } = useAccount();
   const task = useTask();
@@ -278,6 +320,7 @@ function AccountView({ account }: { account: SignedIn }) {
             <dd>{account.me.trustPoints} points</dd>
           </div>
         )}
+        {account.me && <NodeOrderRow nodeOrder={account.me.nodeOrder} />}
       </dl>
       {account.meFailed && (
         <p className="account__note" data-kind="error" role="alert">
