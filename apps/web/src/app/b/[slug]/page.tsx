@@ -3,8 +3,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense, type CSSProperties } from 'react';
-import { getBranch } from '@/lib/api';
+import { TreeBackLink } from '@/components/universe/RealmNav';
+import { TreeAnchor } from '@/components/universe/TreeProvider';
+import { getBranch, getTreeOf } from '@/lib/api';
 import { formatCount, formatDay } from '@/lib/format';
+import { tagHref } from '@/lib/links';
 
 type Props = PageProps<'/b/[slug]'>;
 
@@ -32,15 +35,16 @@ async function BranchPanel({ params }: Pick<Props, 'params'>) {
   const { slug } = await params;
   const branch = await getBranch(slug);
   if (!branch) notFound();
+  // Shown on the tree already on screen when it has this storyline; otherwise on its realm's.
+  const tree = await getTreeOf(branch.realm);
 
   return (
     <aside
       className="branch-panel"
       style={{ '--branch': branch.color } as CSSProperties}
     >
-      <Link href="/" className="back">
-        ← World tree
-      </Link>
+      <TreeAnchor tree={tree} keep={{ branch: branch.slug }} />
+      <TreeBackLink />
       <div>
         <p className="eyebrow">
           {STATUS_LABELS[branch.status]}
@@ -64,7 +68,7 @@ async function BranchPanel({ params }: Pick<Props, 'params'>) {
       <ul className="chips">
         {branch.tags.map((tag) => (
           <li key={tag}>
-            <Link href={`/t/${tag}`} className="chip">
+            <Link href={tagHref(tag, branch.realm)} className="chip">
               #{tag}
             </Link>
           </li>

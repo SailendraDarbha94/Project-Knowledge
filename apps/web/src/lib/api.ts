@@ -11,6 +11,7 @@ import {
   type BranchDetail,
   type BranchSort,
   type NodeDetail,
+  type RealmSlug,
   type TagBranches,
   type TreeSnapshot,
 } from '@yggdrasil/shared';
@@ -31,11 +32,29 @@ async function read(path: string): Promise<unknown> {
   return response.json();
 }
 
+/** The "Now" tree: the most recently active storylines of every realm. */
 export async function getTree(): Promise<TreeSnapshot> {
   'use cache';
   cacheLife('minutes');
   cacheTag('tree');
   return treeSnapshotSchema.parse(await read('/tree'));
+}
+
+/** One realm's tree. Null when no storylines live in the realm. */
+export async function getRealmTree(realm: RealmSlug): Promise<TreeSnapshot | null> {
+  'use cache';
+  cacheLife('minutes');
+  cacheTag('tree', `realm:${realm}`);
+  const body = await read(`/realms/${realm}/tree`);
+  return body === null ? null : treeSnapshotSchema.parse(body);
+}
+
+/**
+ * The tree a storyline is at home on: its realm's, or the Now tree for a
+ * storyline that lives in none.
+ */
+export async function getTreeOf(realm: RealmSlug | null): Promise<TreeSnapshot> {
+  return (realm ? await getRealmTree(realm) : null) ?? getTree();
 }
 
 export async function getBranch(slug: string): Promise<BranchDetail | null> {
@@ -58,12 +77,15 @@ export async function getTagBranches(
   slug: string,
   sort: BranchSort,
   cursor?: string,
+  /** Lists this realm's storylines first. */
+  realm?: RealmSlug,
 ): Promise<TagBranches | null> {
   'use cache';
   cacheLife('minutes');
   cacheTag(`tag:${slug}`);
   const query = new URLSearchParams({ sort });
   if (cursor) query.set('cursor', cursor);
+  if (realm) query.set('realm', realm);
   const body = await read(
     `/tags/${encodeURIComponent(slug)}/branches?${query.toString()}`,
   );

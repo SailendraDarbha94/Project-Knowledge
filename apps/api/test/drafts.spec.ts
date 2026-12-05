@@ -52,22 +52,60 @@ describe('drafted content', () => {
     expect(drafts?.branches.length).toBeGreaterThan(0);
   });
 
-  it('serves every drafted storyline on the tree, marked as AI-drafted or reviewed', async () => {
-    const tree = treeSnapshotSchema.parse((await get('/v1/tree')).body);
-    expect(tree.provenance.length).toBeGreaterThan(0);
-    expect(tree.provenance.every((p) => p === 'ai_draft' || p === 'reviewed')).toBe(true);
-    expect(tree.branches.map((b) => b.slug).sort()).toEqual(
-      drafts!.branches.map((b) => b.slug).sort(),
+  it('serves every drafted storyline on its realm’s tree, marked as AI-drafted or reviewed', async () => {
+    const now = treeSnapshotSchema.parse((await get('/v1/tree')).body);
+    expect(now.realm).toBeNull();
+    // Every drafted storyline lives in a realm, and the realms' trees between them show all of them.
+    expect(now.realms.reduce((sum, realm) => sum + realm.branchCount, 0)).toBe(
+      drafts!.branches.length,
     );
-    // Drafted storylines all rise from the trunk; none is a twig.
-    expect(tree.branches.every((b) => b.attachToNodeId === null)).toBe(true);
 
-    // Every drafted link joins two nodes that are on the tree.
-    const nodeIds = new Set(tree.branches.flatMap((b) => b.nodes.map((n) => n.id)));
-    for (const influence of tree.influences) {
-      expect(nodeIds.has(influence.fromNodeId)).toBe(true);
-      expect(nodeIds.has(influence.toNodeId)).toBe(true);
+    const onRealmTrees: string[] = [];
+    for (const realm of now.realms) {
+      const tree = treeSnapshotSchema.parse((await get(`/v1/realms/${realm.slug}/tree`)).body);
+      expect(tree.realm).toBe(realm.slug);
+      expect(tree.branches).toHaveLength(realm.branchCount);
+      expect(tree.branches.every((b) => b.realm === realm.slug)).toBe(true);
+      expect(tree.provenance.length).toBeGreaterThan(0);
+      expect(tree.provenance.every((p) => p === 'ai_draft' || p === 'reviewed')).toBe(true);
+      // Drafted storylines all rise from the trunk; none is a twig.
+      expect(tree.branches.every((b) => b.attachToNodeId === null)).toBe(true);
+
+      const nodeIds = new Set(tree.branches.flatMap((b) => b.nodes.map((n) => n.id)));
+      // Every link drawn joins two nodes that are on the tree, and every
+      // link that leaves the realm is marked on a node that is.
+      for (const influence of tree.influences) {
+        expect(nodeIds.has(influence.fromNodeId)).toBe(true);
+        expect(nodeIds.has(influence.toNodeId)).toBe(true);
+      }
+      for (const crossing of tree.crossings) {
+        expect(nodeIds.has(crossing.nodeId)).toBe(true);
+        expect(crossing.realm).not.toBe(realm.slug);
+      }
+      // A root tells storylines apart, so none is carried by all of a realm big enough to compare.
+      for (const tag of tree.tags) {
+        const carriers = tree.branches.filter((b) => b.tags.includes(tag.slug));
+        expect(carriers.length).toBeGreaterThan(0);
+        if (tree.branches.length >= 3) expect(carriers.length).toBeLessThan(tree.branches.length);
+      }
+      onRealmTrees.push(...tree.branches.map((b) => b.slug));
     }
+    expect(onRealmTrees.sort()).toEqual(drafts!.branches.map((b) => b.slug).sort());
+  });
+
+  it('shows the most recently active storylines of every realm on the Now tree', async () => {
+    const now = treeSnapshotSchema.parse((await get('/v1/tree')).body);
+    const byActivity = drafts!.branches
+      .map((b) => ({ slug: b.slug, on: b.lastActivityOn! }))
+      .sort((a, b) => (a.on < b.on ? 1 : -1));
+    expect(now.branches.length).toBe(Math.min(12, drafts!.branches.length));
+    // Whatever is left off is no more recent than anything shown.
+    const shown = new Set(now.branches.map((b) => b.slug));
+    const oldestShown = byActivity.filter((b) => shown.has(b.slug)).at(-1)!.on;
+    for (const b of byActivity.filter((b) => !shown.has(b.slug))) {
+      expect(b.on <= oldestShown).toBe(true);
+    }
+    expect(new Set(now.branches.map((b) => b.realm)).size).toBeGreaterThan(1);
   });
 
   it('gives every point a source and invents no engagement', async () => {

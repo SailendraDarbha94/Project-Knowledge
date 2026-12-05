@@ -166,6 +166,17 @@ button {
   color: var(--color-ink);
 }
 
+/* Says what the ring around a node means: a link into another realm. */
+.node-label__crossing {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: color-mix(in oklab, var(--realm) 75%, white);
+}
+
+.node-label__crossing::before {
+  content: '◯ ';
+}
+
 .tag-label {
   position: absolute;
   pointer-events: auto;
@@ -279,6 +290,36 @@ button {
   text-shadow: none;
 }
 
+/* Moves between trees: Now, and one per realm. */
+.realm-nav {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(4, 6, 16, 0.6);
+}
+
+.realm-nav a {
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  color: var(--color-mute);
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+
+.realm-nav a:hover {
+  color: var(--color-ink);
+}
+
+.realm-nav a[aria-current='true'] {
+  background: color-mix(in oklab, var(--realm, #ffcf7a) 20%, transparent);
+  color: color-mix(in oklab, var(--realm, #ffcf7a) 35%, white);
+}
+
 .demo-badge {
   padding: 4px 11px;
   border: 1px solid var(--line);
@@ -299,6 +340,11 @@ button {
   color: var(--color-mute);
   pointer-events: none;
   animation: label-in 1.2s 1.6s both;
+}
+
+.hint strong {
+  font-weight: 500;
+  color: var(--color-ink);
 }
 
 .eyebrow {
@@ -1132,6 +1178,14 @@ button {
   box-shadow: 0 0 60px -18px var(--branch);
 }
 
+/* The realm a storyline lives in: a tag's page lists storylines from all of them. */
+.story-card__realm {
+  margin-top: -5px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: color-mix(in oklab, var(--realm) 70%, white);
+}
+
 .story-card h2 {
   font-family: var(--font-serif);
   font-size: 20px;
@@ -1619,7 +1673,24 @@ button {
 
 @media (max-width: 899px) {
   .hud {
+    flex-wrap: wrap;
     padding: 14px 16px;
+  }
+
+  /* The trees take a row of their own under the wordmark, and scroll sideways if they must. */
+  .realm-nav {
+    order: 3;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .realm-nav a {
+    padding: 5px 11px;
+  }
+
+  .hint {
+    padding-inline: 16px;
   }
 
   /* The wordmark, the badge and the button do not fit on one line. */

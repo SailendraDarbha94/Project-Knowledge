@@ -2,6 +2,7 @@
 
 import { Billboard, Sparkles } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
+import { REALMS } from '@yggdrasil/shared';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import {
   AdditiveBlending,
@@ -17,6 +18,7 @@ import {
   type Sprite,
   type Vector3,
 } from 'three';
+import { tagHref } from '@/lib/links';
 import type { Focus } from './focus';
 import type { PlacedBranch, PlacedNode, TreeLayout } from './layout';
 import { ROOT_REST_LEVEL, type Hover, type Lighting } from './lighting';
@@ -122,6 +124,7 @@ function Orb({ placed, level, emphasised, onHover, onSelect }: OrbProps) {
   const core = useRef<Mesh>(null);
   const halo = useRef<Sprite>(null);
   const ring = useRef<Mesh>(null);
+  const crossing = useRef<Mesh>(null);
   const brightness = useRef(0);
 
   const isTwig = placed.branch.attachToNodeId !== null;
@@ -170,6 +173,10 @@ function Orb({ placed, level, emphasised, onHover, onSelect }: OrbProps) {
       (ring.current.material as MeshBasicMaterial).opacity =
         0.75 * Math.min(brightness.current, 1);
     }
+    if (crossing.current) {
+      (crossing.current.material as MeshBasicMaterial).opacity =
+        0.9 * Math.min(brightness.current, 1);
+    }
   });
 
   return (
@@ -210,6 +217,22 @@ function Orb({ placed, level, emphasised, onHover, onSelect }: OrbProps) {
             <ringGeometry args={[size * 2.1, size * 2.4, 48]} />
             <meshBasicMaterial
               color={colors.core}
+              side={DoubleSide}
+              toneMapped={false}
+              transparent
+              opacity={0}
+            />
+          </mesh>
+        </Billboard>
+      )}
+      {placed.crossesTo && (
+        // A wider ring in another realm's colour: this node links to a
+        // storyline that lives there, which this tree has no thread for.
+        <Billboard>
+          <mesh ref={crossing}>
+            <ringGeometry args={[size * 3.1, size * 3.45, 48]} />
+            <meshBasicMaterial
+              color={REALMS[placed.crossesTo].color}
               side={DoubleSide}
               toneMapped={false}
               transparent
@@ -424,7 +447,7 @@ export function WorldTree({
             segments={64}
             hitCurve={placed.curve}
             onHover={(hovered) => onHover('root', slug, hovered)}
-            onSelect={() => onNavigate(`/t/${slug}`)}
+            onSelect={() => onNavigate(tagHref(slug, layout.realm))}
           />
         );
       })}

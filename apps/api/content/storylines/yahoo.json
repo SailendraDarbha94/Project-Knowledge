@@ -1,6 +1,7 @@
 {
   "slug": "yahoo",
   "title": "Yahoo",
+  "realm": "technology",
   "color": "#ff7eb6",
   "status": "active",
   "draftedOn": "2026-12-03",
@@ -10,9 +11,7 @@
       "occurredOn": "1994-01-01",
       "occurredUntil": "2001-09-26",
       "tags": [
-        "technology",
-        "business",
-        "history"
+        "business"
       ],
       "points": [
         {
@@ -38,7 +37,6 @@
       "occurredOn": "1998-01-01",
       "occurredUntil": "2002-12-31",
       "tags": [
-        "technology",
         "business"
       ],
       "points": [
@@ -66,7 +64,8 @@
       "occurredUntil": "2014-09-30",
       "tags": [
         "business",
-        "global-economy"
+        "global-economy",
+        "asia-pacific"
       ],
       "points": [
         {
@@ -92,8 +91,7 @@
       "occurredOn": "2008-02-01",
       "occurredUntil": "2009-07-29",
       "tags": [
-        "business",
-        "technology"
+        "business"
       ],
       "points": [
         {
@@ -130,8 +128,7 @@
       "occurredOn": "2012-07-16",
       "occurredUntil": "2017-06-13",
       "tags": [
-        "business",
-        "technology"
+        "business"
       ],
       "points": [
         {
@@ -157,7 +154,6 @@
       "occurredOn": "2016-07-25",
       "occurredUntil": "2017-10-03",
       "tags": [
-        "technology",
         "business"
       ],
       "points": [
@@ -230,7 +226,6 @@
       "occurredOn": "2025-03-21",
       "occurredUntil": null,
       "tags": [
-        "technology",
         "business",
         "ai"
       ],

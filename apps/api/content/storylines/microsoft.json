@@ -1,6 +1,7 @@
 {
   "slug": "microsoft",
   "title": "Microsoft",
+  "realm": "technology",
   "color": "#3df5e7",
   "status": "active",
   "draftedOn": "2026-12-03",
@@ -9,7 +10,7 @@
       "headline": "Bill Gates and Paul Allen found Microsoft and license MS-DOS to IBM",
       "occurredOn": "1975-04-04",
       "occurredUntil": "1982-12-31",
-      "tags": ["business", "technology", "history"],
+      "tags": ["business"],
       "points": [
         {
           "date": "1975-04-04",
@@ -45,7 +46,7 @@
       "headline": "Windows, a public listing and the Windows 95 launch build Microsoft's desktop position",
       "occurredOn": "1985-11-20",
       "occurredUntil": "1995-08-31",
-      "tags": ["business", "technology"],
+      "tags": ["business"],
       "points": [
         {
           "date": "1985-11-20",
@@ -79,7 +80,7 @@
       "headline": "A US court finds Microsoft a monopolist, orders a breakup, then drops it on appeal",
       "occurredOn": "2000-06-07",
       "occurredUntil": "2001-11-02",
-      "tags": ["business", "geopolitics", "history"],
+      "tags": ["business", "geopolitics", "antitrust"],
       "points": [
         {
           "date": "2000-06-07",
@@ -115,7 +116,7 @@
       "headline": "Microsoft launches Xbox, then falls behind in mobile and buys Nokia's phone business",
       "occurredOn": "2001-11-15",
       "occurredUntil": "2019-12-10",
-      "tags": ["business", "technology"],
+      "tags": ["business"],
       "points": [
         {
           "date": "2001-11-15",
@@ -149,7 +150,7 @@
       "headline": "Satya Nadella becomes chief executive and steers Microsoft toward the cloud",
       "occurredOn": "2014-02-04",
       "occurredUntil": null,
-      "tags": ["business", "technology"],
+      "tags": ["business"],
       "points": [
         {
           "date": "2014-02-04",
@@ -175,7 +176,7 @@
       "headline": "Microsoft buys LinkedIn, GitHub and Activision Blizzard",
       "occurredOn": "2016-06-13",
       "occurredUntil": "2023-10-13",
-      "tags": ["business", "technology"],
+      "tags": ["business"],
       "points": [
         {
           "date": "2016-06-13",
@@ -211,7 +212,7 @@
       "headline": "Microsoft invests in OpenAI and ties its AI plans to the lab, then renegotiates",
       "occurredOn": "2019-07-22",
       "occurredUntil": "2026-04-27",
-      "tags": ["ai", "business", "technology"],
+      "tags": ["ai", "business"],
       "points": [
         {
           "date": "2019-07-22",
@@ -242,7 +243,7 @@
       "headline": "Where Microsoft stands now: Azure above $100 billion a year and Copilot at the centre",
       "occurredOn": "2026-07-29",
       "occurredUntil": null,
-      "tags": ["ai", "business", "technology"],
+      "tags": ["ai", "business"],
       "points": [
         {
           "date": "2026-07-29",

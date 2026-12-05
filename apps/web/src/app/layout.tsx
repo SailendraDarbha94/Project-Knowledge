@@ -3,6 +3,8 @@ import { Cinzel, Geist, Newsreader } from 'next/font/google';
 import Link from 'next/link';
 import { AccountButton } from '@/components/account/AccountButton';
 import { AccountProvider } from '@/components/account/AccountProvider';
+import { RealmNav } from '@/components/universe/RealmNav';
+import { TreeProvider } from '@/components/universe/TreeProvider';
 import { Universe } from '@/components/universe/Universe';
 import { getTree } from '@/lib/api';
 import './globals.css';
@@ -31,7 +33,8 @@ export const viewport: Viewport = {
 
 /**
  * The 3D world lives here, above every route, so it stays mounted while pages
- * change underneath it. Pages render only the panels that float over it.
+ * change underneath it. Pages render only the panels that float over it, and
+ * name the tree that belongs behind them (`TreeAnchor`).
  */
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
   const tree = await getTree();
@@ -52,24 +55,27 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
       <body>
         {/* Who is signed in is found out in the browser, so this HTML stays the same for everyone and cacheable. */}
         <AccountProvider>
-          {/* Inside the provider: the tree is drawn the way the signed-in reader prefers. */}
-          <Universe tree={tree} />
-          <header className="hud">
-            <Link href="/" className="wordmark">
-              Yggdrasil
-              <span>the tree of what’s happening</span>
-            </Link>
-            <div className="hud__side">
-              {notice && (
-                <span className="demo-badge">
-                  {notice.label}
-                  <span> · {notice.detail}</span>
-                </span>
-              )}
-              <AccountButton />
-            </div>
-          </header>
-          <main>{children}</main>
+          <TreeProvider>
+            {/* Inside the account provider: the tree is drawn the way the signed-in reader prefers. */}
+            <Universe />
+            <header className="hud">
+              <Link href="/" className="wordmark">
+                Yggdrasil
+                <span>the tree of what’s happening</span>
+              </Link>
+              <RealmNav realms={tree.realms} />
+              <div className="hud__side">
+                {notice && (
+                  <span className="demo-badge">
+                    {notice.label}
+                    <span> · {notice.detail}</span>
+                  </span>
+                )}
+                <AccountButton />
+              </div>
+            </header>
+            <main>{children}</main>
+          </TreeProvider>
         </AccountProvider>
       </body>
     </html>

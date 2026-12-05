@@ -1,6 +1,7 @@
 {
   "slug": "vietnam-war",
   "title": "Vietnam War",
+  "realm": "war",
   "color": "#a3d977",
   "status": "concluded",
   "draftedOn": "2026-12-03",
@@ -9,7 +10,10 @@
       "headline": "France loses at Dien Bien Phu and the Geneva talks divide Vietnam at the 17th parallel",
       "occurredOn": "1954-04-26",
       "occurredUntil": "1954-07-21",
-      "tags": ["war", "geopolitics", "history"],
+      "tags": [
+        "geopolitics",
+        "asia-pacific"
+      ],
       "points": [
         {
           "date": "1954-04-26",
@@ -44,7 +48,10 @@
       "headline": "The United States sends more advisers to South Vietnam and the Diem government is overthrown",
       "occurredOn": "1961-12-14",
       "occurredUntil": "1963-11-02",
-      "tags": ["war", "geopolitics", "history"],
+      "tags": [
+        "geopolitics",
+        "asia-pacific"
+      ],
       "points": [
         {
           "date": "1961-12-14",
@@ -73,7 +80,10 @@
       "headline": "Reported attacks in the Gulf of Tonkin lead Congress to give President Johnson war powers",
       "occurredOn": "1964-08-02",
       "occurredUntil": "1964-08-07",
-      "tags": ["war", "geopolitics", "history"],
+      "tags": [
+        "geopolitics",
+        "asia-pacific"
+      ],
       "points": [
         {
           "date": "1964-08-02",
@@ -113,7 +123,10 @@
       "headline": "The United States begins sustained bombing of North Vietnam and sends combat troops",
       "occurredOn": "1965-02-13",
       "occurredUntil": "1968-10-31",
-      "tags": ["war", "geopolitics"],
+      "tags": [
+        "geopolitics",
+        "asia-pacific"
+      ],
       "points": [
         {
           "date": "1965-02-13",
@@ -153,7 +166,9 @@
       "headline": "The Tet Offensive of 1968 shakes American confidence that the war is being won",
       "occurredOn": "1968-01-21",
       "occurredUntil": "1968-03-31",
-      "tags": ["war", "history"],
+      "tags": [
+        "asia-pacific"
+      ],
       "points": [
         {
           "date": "1968-01-21",
@@ -193,7 +208,10 @@
       "headline": "Nixon begins Vietnamization and withdrawals while US protests against the war grow",
       "occurredOn": "1969-06-08",
       "occurredUntil": "1970-05-04",
-      "tags": ["war", "geopolitics", "history"],
+      "tags": [
+        "geopolitics",
+        "asia-pacific"
+      ],
       "points": [
         {
           "date": "1969-06-08",
@@ -238,7 +256,10 @@
       "headline": "Bombing, secret talks and the Paris Peace Accords end the US combat role in 1973",
       "occurredOn": "1972-05-04",
       "occurredUntil": "1973-03-29",
-      "tags": ["war", "geopolitics", "history"],
+      "tags": [
+        "geopolitics",
+        "asia-pacific"
+      ],
       "points": [
         {
           "date": "1972-05-04",
@@ -283,7 +304,10 @@
       "headline": "Saigon falls to North Vietnam on 30 April 1975 and Vietnam is reunified under communist rule",
       "occurredOn": "1975-04-29",
       "occurredUntil": "1976-07-02",
-      "tags": ["war", "geopolitics", "history"],
+      "tags": [
+        "geopolitics",
+        "asia-pacific"
+      ],
       "points": [
         {
           "date": "1975-04-29",

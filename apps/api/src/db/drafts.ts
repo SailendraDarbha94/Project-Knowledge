@@ -95,6 +95,7 @@ export function loadDrafts(directory = CONTENT_DIR): Graph | null {
       return {
         slug: draft.slug,
         title: draft.title,
+        realm: draft.realm,
         color: draft.color,
         status: draft.status,
         watchers: 0,

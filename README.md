@@ -5,6 +5,10 @@ storyline, every light on it is a moment, every root is a tag. Clicking a light 
 the camera to it and opens what happened there; where another storyline flowed in, the
 overlay splits to show both.
 
+Storylines are grouped into realms (War and conflict, Technology, Economy), each with a
+tree of its own at `/r/<realm>`. The landing page is the "Now" tree: the most recently
+active storylines of every realm.
+
 The name and the `@yggdrasil/*` package scope are placeholders.
 
 ## Run it
@@ -17,7 +21,7 @@ pnpm dev
 ```
 
 - Web: http://localhost:3000 (Next picks the next free port if 3000 is taken)
-- API: http://localhost:4000 (`/health`, `/v1/tree`)
+- API: http://localhost:4000 (`/health`, `/v1/tree`, `/v1/realms/war/tree`)
 
 No database to install. Unless told otherwise the API keeps everything in memory: it
 loads the storylines under `apps/api/content` on start and forgets accounts when it
@@ -91,6 +95,9 @@ AI research agents working from the brief in
 format. The rules a draft must meet are checked by `check.mjs`: every point has a source,
 at least four different websites per storyline, at most a quarter of the points from
 Wikipedia, dates in order.
+
+Each storyline file names the one realm it lives in (`realm`), from the list `REALMS` in
+`packages/shared`. Tags say what a node is about and never repeat a realm.
 
 Passing the check means a draft is well formed and its links exist. It does not mean
 the facts are right. Every point has been checked once against its cited page by a second
@@ -198,6 +205,10 @@ real database.**
 
 5. Start the site with `pnpm dev`. The API logs
    `Keeping data in Firestore in project "..."`.
+
+Run `db:seed` again whenever the storyline files change. That includes the change that
+gave every storyline a realm (5 December 2026): storylines stored before it have none,
+show only on the Now tree, and make the API log a warning until they are stored again.
 
 `db:seed` makes Firestore match the files. It writes storylines that are new or
 different, leaves identical ones alone, and **removes any storyline that is not in the

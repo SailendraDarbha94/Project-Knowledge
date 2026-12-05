@@ -1,6 +1,7 @@
 {
   "slug": "iran-war",
   "title": "Iran–Israel–US conflict",
+  "realm": "war",
   "color": "#ffc857",
   "status": "active",
   "draftedOn": "2026-12-03",
@@ -11,7 +12,9 @@
       "occurredUntil": "2019-07-08",
       "tags": [
         "geopolitics",
-        "history"
+        "middle-east",
+        "nuclear",
+        "sanctions"
       ],
       "points": [
         {
@@ -53,8 +56,8 @@
       "occurredOn": "2024-04-01",
       "occurredUntil": "2024-10-26",
       "tags": [
-        "war",
-        "geopolitics"
+        "geopolitics",
+        "middle-east"
       ],
       "points": [
         {
@@ -101,8 +104,9 @@
       "occurredOn": "2025-06-12",
       "occurredUntil": "2025-06-24",
       "tags": [
-        "war",
-        "geopolitics"
+        "geopolitics",
+        "middle-east",
+        "nuclear"
       ],
       "points": [
         {
@@ -150,7 +154,8 @@
       "occurredUntil": "2026-02-06",
       "tags": [
         "geopolitics",
-        "war"
+        "middle-east",
+        "nuclear"
       ],
       "points": [
         {
@@ -176,9 +181,9 @@
       "occurredOn": "2026-02-28",
       "occurredUntil": "2026-04-07",
       "tags": [
-        "war",
         "geopolitics",
-        "energy"
+        "energy",
+        "middle-east"
       ],
       "points": [
         {
@@ -220,9 +225,9 @@
       "occurredOn": "2026-04-12",
       "occurredUntil": "2026-06-17",
       "tags": [
-        "war",
         "geopolitics",
-        "energy"
+        "energy",
+        "middle-east"
       ],
       "points": [
         {
@@ -253,9 +258,9 @@
       "occurredOn": "2026-06-25",
       "occurredUntil": "2026-08-17",
       "tags": [
-        "war",
         "geopolitics",
-        "energy"
+        "energy",
+        "middle-east"
       ],
       "points": [
         {
@@ -286,9 +291,10 @@
       "occurredOn": "2026-10-11",
       "occurredUntil": null,
       "tags": [
-        "war",
         "geopolitics",
-        "energy"
+        "energy",
+        "middle-east",
+        "nuclear"
       ],
       "points": [
         {

@@ -62,6 +62,13 @@ export class ContentService implements OnModuleInit {
     if (index.dangling.length > 0) {
       this.logger.warn(`Ignoring ${index.dangling.length} links whose node is missing`);
     }
+    const homeless = index.storylines.filter((storyline) => index.realmOf(storyline) === null);
+    if (homeless.length > 0) {
+      this.logger.warn(
+        `${homeless.length} storylines live in no realm, so they show only on the Now tree and under their tags. ` +
+          'Content stored before realms existed needs `pnpm --filter @yggdrasil/api db:seed` run again.',
+      );
+    }
     if (this.loaded) this.logger.log(`Content changed: now ${index.storylines.length} storylines`);
     this.loaded = loaded;
     this.index = index;

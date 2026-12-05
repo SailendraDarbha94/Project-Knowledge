@@ -1,4 +1,4 @@
-import type { Tag } from '@yggdrasil/shared';
+import { REALMS, type Realm, type RealmSlug, type Tag } from '@yggdrasil/shared';
 import type {
   Content,
   ContentInfluence,
@@ -10,6 +10,13 @@ export interface Located {
   storyline: Storyline;
   node: ContentNode;
 }
+
+/** Whether a stored realm name is one the site knows. */
+export const isRealm = (value: string | null): value is RealmSlug =>
+  value !== null && Object.hasOwn(REALMS, value);
+
+/** A realm needs this many storylines before a tag they all carry is dropped from its roots. */
+const ROOTS_NEED_CONTRAST_FROM = 3;
 
 /** Ids and slugs sort the way the database used to sort them: by character code. */
 export const ascending = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -36,6 +43,7 @@ export class ContentIndex {
   private readonly tagSlugs = new Map<string, string[]>();
   private readonly tagged = new Map<string, Storyline[]>();
   private readonly tags = new Map<string, Tag>();
+  private readonly byRealm = new Map<RealmSlug, Storyline[]>();
   private readonly into = new Map<string, ContentInfluence[]>();
   private readonly outOf = new Map<string, ContentInfluence[]>();
 
@@ -52,6 +60,8 @@ export class ContentIndex {
       this.tagSlugs.set(storyline.id, slugs);
       // A merged thread is listed under the storyline it flowed into, not on its own.
       if (storyline.status === 'merged') continue;
+      const realm = this.realmOf(storyline);
+      if (realm) this.byRealm.set(realm, [...(this.byRealm.get(realm) ?? []), storyline]);
       for (const slug of slugs) {
         const tag = this.tags.get(slug) ?? { slug, name: slug, branchCount: 0 };
         tag.branchCount += 1;
@@ -103,6 +113,49 @@ export class ContentIndex {
       .sort((a, b) => b.branchCount - a.branchCount || ascending(a.slug, b.slug))
       .slice(0, limit)
       .map((tag) => ({ ...tag }));
+  }
+
+  /**
+   * The realm a storyline lives in. Null when it has none, or names one this
+   * version of the site does not know.
+   */
+  realmOf(storyline: Storyline): RealmSlug | null {
+    return isRealm(storyline.realm) ? storyline.realm : null;
+  }
+
+  /** The storylines that live in a realm, running or concluded. */
+  storylinesIn(realm: RealmSlug): readonly Storyline[] {
+    return this.byRealm.get(realm) ?? [];
+  }
+
+  /** Every realm that has storylines, in the order the site lists them. */
+  realms(): Realm[] {
+    return (Object.keys(REALMS) as RealmSlug[])
+      .filter((slug) => this.storylinesIn(slug).length > 0)
+      .map((slug) => ({ slug, ...REALMS[slug], branchCount: this.storylinesIn(slug).length }));
+  }
+
+  /**
+   * The roots of a realm's tree: the tags its storylines carry, most used in
+   * the realm first. A tag every storyline in the realm carries tells none of
+   * them apart, so it is left out once the realm is big enough for that to
+   * mean something. Each tag still reports its count across all realms,
+   * because its page lists them all.
+   */
+  roots(realm: RealmSlug, limit: number): Tag[] {
+    const storylines = this.storylinesIn(realm);
+    const uses = new Map<string, number>();
+    for (const storyline of storylines) {
+      for (const slug of this.tagsOf(storyline)) uses.set(slug, (uses.get(slug) ?? 0) + 1);
+    }
+    return [...uses]
+      .filter(
+        ([, count]) =>
+          storylines.length < ROOTS_NEED_CONTRAST_FROM || count < storylines.length,
+      )
+      .sort(([a, x], [b, y]) => y - x || ascending(a, b))
+      .slice(0, limit)
+      .map(([slug]) => ({ ...this.tags.get(slug)! }));
   }
 
   /** Storylines carrying a tag, running or concluded. */

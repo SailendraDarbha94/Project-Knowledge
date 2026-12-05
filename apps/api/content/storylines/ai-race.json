@@ -1,6 +1,7 @@
 {
   "slug": "ai-race",
   "title": "The AI race",
+  "realm": "technology",
   "color": "#c08bff",
   "status": "active",
   "draftedOn": "2026-12-03",
@@ -9,7 +10,7 @@
       "headline": "Deep learning wins the ImageNet contest and Google publishes the transformer",
       "occurredOn": "2012-09-30",
       "occurredUntil": "2017-08-31",
-      "tags": ["technology", "ai", "science"],
+      "tags": ["ai"],
       "points": [
         {
           "date": "2012-09-30",
@@ -40,7 +41,7 @@
       "headline": "The United States restricts exports of advanced AI chips to China",
       "occurredOn": "2022-10-07",
       "occurredUntil": "2023-10-17",
-      "tags": ["geopolitics", "technology", "trade"],
+      "tags": ["geopolitics", "trade", "chips", "asia-pacific"],
       "points": [
         {
           "date": "2022-10-07",
@@ -66,7 +67,7 @@
       "headline": "OpenAI releases ChatGPT, then GPT-4, and Microsoft deepens its partnership",
       "occurredOn": "2022-11-30",
       "occurredUntil": "2023-03-14",
-      "tags": ["ai", "technology", "business"],
+      "tags": ["ai", "business"],
       "points": [
         {
           "date": "2022-11-30",
@@ -92,7 +93,7 @@
       "headline": "Governments begin to set AI rules, from Bletchley Park to the EU AI Act changes",
       "occurredOn": "2023-11-01",
       "occurredUntil": "2026-07-27",
-      "tags": ["geopolitics", "ai", "global-economy"],
+      "tags": ["geopolitics", "ai", "global-economy", "europe"],
       "points": [
         {
           "date": "2023-11-01",
@@ -123,7 +124,7 @@
       "headline": "Stargate is announced and China's DeepSeek R1 triggers a stock sell-off",
       "occurredOn": "2025-01-21",
       "occurredUntil": "2025-01-27",
-      "tags": ["ai", "business", "geopolitics"],
+      "tags": ["ai", "business", "geopolitics", "asia-pacific"],
       "points": [
         {
           "date": "2025-01-21",
@@ -147,7 +148,7 @@
       "headline": "The US allows some Nvidia H200 sales to China and moves against state AI laws",
       "occurredOn": "2025-12-04",
       "occurredUntil": "2026-11-17",
-      "tags": ["geopolitics", "trade", "technology", "ai"],
+      "tags": ["geopolitics", "trade", "ai", "chips", "asia-pacific"],
       "points": [
         {
           "date": "2025-12-08",
@@ -178,7 +179,7 @@
       "headline": "Spending and fundraising climb: Nvidia, OpenAI and Anthropic",
       "occurredOn": "2026-02-25",
       "occurredUntil": "2026-10-26",
-      "tags": ["business", "ai", "global-economy"],
+      "tags": ["business", "ai", "global-economy", "chips"],
       "points": [
         {
           "date": "2026-02-25",
@@ -209,7 +210,7 @@
       "headline": "November 2026: new frontier models, an Anthropic listing and a change at Nvidia",
       "occurredOn": "2026-11-09",
       "occurredUntil": "2026-11-19",
-      "tags": ["ai", "business", "technology"],
+      "tags": ["ai", "business", "chips"],
       "points": [
         {
           "date": "2026-11-09",

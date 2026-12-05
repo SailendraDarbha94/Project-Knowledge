@@ -1,6 +1,7 @@
 {
   "slug": "apple",
   "title": "Apple",
+  "realm": "technology",
   "color": "#e8e8ee",
   "status": "active",
   "draftedOn": "2026-12-03",
@@ -10,9 +11,7 @@
       "occurredOn": "1976-04-01",
       "occurredUntil": "1984-01-24",
       "tags": [
-        "technology",
-        "business",
-        "history"
+        "business"
       ],
       "points": [
         {
@@ -49,9 +48,7 @@
       "occurredOn": "1985-09-17",
       "occurredUntil": "1997-08-06",
       "tags": [
-        "business",
-        "technology",
-        "history"
+        "business"
       ],
       "points": [
         {
@@ -93,7 +90,6 @@
       "occurredOn": "1998-05-06",
       "occurredUntil": null,
       "tags": [
-        "technology",
         "business"
       ],
       "points": [
@@ -131,7 +127,6 @@
       "occurredOn": "2007-01-09",
       "occurredUntil": "2010-01-27",
       "tags": [
-        "technology",
         "business"
       ],
       "points": [
@@ -175,7 +170,7 @@
       "occurredUntil": "2020-11-10",
       "tags": [
         "business",
-        "technology"
+        "chips"
       ],
       "points": [
         {
@@ -213,8 +208,9 @@
       "occurredUntil": null,
       "tags": [
         "business",
-        "technology",
-        "geopolitics"
+        "geopolitics",
+        "antitrust",
+        "europe"
       ],
       "points": [
         {
@@ -256,7 +252,6 @@
       "occurredUntil": null,
       "tags": [
         "ai",
-        "technology",
         "business"
       ],
       "points": [
@@ -294,7 +289,6 @@
       "occurredUntil": null,
       "tags": [
         "business",
-        "technology",
         "ai"
       ],
       "points": [

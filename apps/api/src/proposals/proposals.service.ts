@@ -177,6 +177,7 @@ export class ProposalsService {
         slug: storyline.slug,
         title: storyline.title,
         color: storyline.color,
+        realm: this.content.current().realmOf(storyline),
       },
       baseNodeId: proposal.baseNodeId,
       baseUpdatedAt: proposal.baseUpdatedAt,

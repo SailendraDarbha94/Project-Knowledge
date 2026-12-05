@@ -1,6 +1,7 @@
 {
   "slug": "world-war-ii",
   "title": "World War II",
+  "realm": "war",
   "color": "#ff6b6b",
   "status": "concluded",
   "draftedOn": "2026-12-03",
@@ -10,9 +11,9 @@
       "occurredOn": "1933-01-30",
       "occurredUntil": null,
       "tags": [
-        "history",
         "geopolitics",
-        "war"
+        "europe",
+        "asia-pacific"
       ],
       "points": [
         {
@@ -54,9 +55,8 @@
       "occurredOn": "1939-08-23",
       "occurredUntil": "1939-10-06",
       "tags": [
-        "war",
         "geopolitics",
-        "history"
+        "europe"
       ],
       "points": [
         {
@@ -98,8 +98,7 @@
       "occurredOn": "1940-05-26",
       "occurredUntil": "1940-10-31",
       "tags": [
-        "war",
-        "history"
+        "europe"
       ],
       "points": [
         {
@@ -141,9 +140,9 @@
       "occurredOn": "1941-06-22",
       "occurredUntil": "1941-12-11",
       "tags": [
-        "war",
         "geopolitics",
-        "history"
+        "europe",
+        "asia-pacific"
       ],
       "points": [
         {
@@ -185,8 +184,7 @@
       "occurredOn": "1941-06-22",
       "occurredUntil": "1945-05-08",
       "tags": [
-        "history",
-        "war"
+        "europe"
       ],
       "points": [
         {
@@ -223,8 +221,8 @@
       "occurredOn": "1942-06-04",
       "occurredUntil": "1943-02-02",
       "tags": [
-        "war",
-        "history"
+        "europe",
+        "asia-pacific"
       ],
       "points": [
         {
@@ -266,8 +264,7 @@
       "occurredOn": "1944-06-06",
       "occurredUntil": null,
       "tags": [
-        "war",
-        "history"
+        "europe"
       ],
       "points": [
         {
@@ -304,9 +301,10 @@
       "occurredOn": "1945-05-07",
       "occurredUntil": "1945-10-24",
       "tags": [
-        "war",
         "geopolitics",
-        "history"
+        "europe",
+        "asia-pacific",
+        "nuclear"
       ],
       "points": [
         {

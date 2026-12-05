@@ -8,7 +8,9 @@
  * sits nearest the trunk and older nodes follow toward the tip, or the other
  * way round when the reader prefers threads that grow outward (`NodeOrder`).
  * Threads that merged into a storyline sprout from the node they fed, their
- * last node nearest it in either order. Roots are tags.
+ * last node nearest it in either order. Roots are tags. A node with a link
+ * into a realm this tree does not show is marked, since that link has no
+ * thread to arc to.
  */
 import {
   DEFAULT_NODE_ORDER,
@@ -16,6 +18,7 @@ import {
   type Influence,
   type NodeOrder,
   type NodeSummary,
+  type RealmSlug,
   type Tag,
   type TreeSnapshot,
 } from '@yggdrasil/shared';
@@ -32,6 +35,8 @@ export interface PlacedNode {
   isHead: boolean;
   /** Another branch flows into this node. */
   isMerge: boolean;
+  /** The realm this node links into, when that link leaves the tree. */
+  crossesTo: RealmSlug | null;
 }
 
 export interface PlacedBranch {
@@ -69,6 +74,8 @@ export interface PlacedRoot {
 }
 
 export interface TreeLayout {
+  /** The realm this tree shows; null for the Now tree. */
+  realm: RealmSlug | null;
   branches: PlacedBranch[];
   links: PlacedLink[];
   roots: PlacedRoot[];
@@ -137,6 +144,14 @@ function arcFraction(curve: CatmullRomCurve3, t: number): number {
   return lengths[Math.round(t * 200)] / lengths[200];
 }
 
+/** What `placeNodes` needs to know about links, the same for every thread. */
+interface LinkMarks {
+  /** Nodes another storyline on this tree flows into. */
+  mergeTargets: ReadonlySet<string>;
+  /** Nodes with a link into a realm this tree does not show, and which realm. */
+  crossings: ReadonlyMap<string, RealmSlug>;
+}
+
 /**
  * Spaces a thread's nodes between `uNear` (the trunk end) and `uFar` (the
  * tip end). `headAtNear` says which end the newest node takes.
@@ -147,7 +162,7 @@ function placeNodes(
   uNear: number,
   uFar: number,
   headAtNear: boolean,
-  mergeTargets: Set<string>,
+  marks: LinkMarks,
 ): PlacedNode[] {
   const last = Math.max(branch.nodes.length - 1, 1);
   return branch.nodes.map((node, age) => {
@@ -162,7 +177,8 @@ function placeNodes(
       position: curve.getPointAt(u),
       // Only a storyline that is still running has a live edge.
       isHead: branch.status === 'active' && node.id === branch.headNodeId,
-      isMerge: mergeTargets.has(node.id),
+      isMerge: marks.mergeTargets.has(node.id),
+      crossesTo: marks.crossings.get(node.id) ?? null,
     };
   });
 }
@@ -187,7 +203,7 @@ function growBranch(
   /** Scales the thread's length; see `LENGTH_STEPS`. */
   stagger: number,
   order: NodeOrder,
-  mergeTargets: Set<string>,
+  marks: LinkMarks,
 ): PlacedBranch {
   const random = randomFor(branch.slug);
   const lean = Math.abs(angle) / MAX_FAN;
@@ -234,7 +250,7 @@ function growBranch(
     curve,
     radius: 0.026,
     uStart,
-    nodes: placeNodes(branch, curve, uStart + 0.05, 0.94, order === 'newest_at_trunk', mergeTargets),
+    nodes: placeNodes(branch, curve, uStart + 0.05, 0.94, order === 'newest_at_trunk', marks),
     tip: curve.getPointAt(1),
     labelAt: beyondTip(curve, 0.3),
     parentSlug: null,
@@ -247,7 +263,7 @@ function growTwig(
   parent: PlacedBranch,
   at: PlacedNode,
   ordinal: number,
-  mergeTargets: Set<string>,
+  marks: LinkMarks,
 ): PlacedBranch {
   const random = randomFor(branch.slug);
   const tangent = parent.curve.getTangentAt(at.u);
@@ -287,7 +303,7 @@ function growTwig(
     uStart: 0,
     // A merged storyline ends where it joins its parent, so its last node
     // stays nearest that node whichever way the main threads run.
-    nodes: placeNodes(branch, curve, 0.36, 0.92, true, mergeTargets),
+    nodes: placeNodes(branch, curve, 0.36, 0.92, true, marks),
     tip: curve.getPointAt(1),
     labelAt: beyondTip(curve, 0.22),
     parentSlug: parent.branch.slug,
@@ -394,7 +410,10 @@ export function layoutTree(
   tree: TreeSnapshot,
   order: NodeOrder = DEFAULT_NODE_ORDER,
 ): TreeLayout {
-  const mergeTargets = new Set(tree.influences.map((i) => i.toNodeId));
+  const marks: LinkMarks = {
+    mergeTargets: new Set(tree.influences.map((i) => i.toNodeId)),
+    crossings: new Map(tree.crossings.map((crossing) => [crossing.nodeId, crossing.realm])),
+  };
   const mains = tree.branches.filter((b) => b.attachToNodeId === null);
   const twigs = tree.branches.filter((b) => b.attachToNodeId !== null);
 
@@ -412,7 +431,7 @@ export function layoutTree(
   const slots = fan(mains.length, MAX_FAN);
   mains.forEach((branch, i) => {
     const { angle, slot } = slots[i];
-    register(growBranch(branch, angle, slot, LENGTH_STEPS[slot % LENGTH_STEPS.length], order, mergeTargets));
+    register(growBranch(branch, angle, slot, LENGTH_STEPS[slot % LENGTH_STEPS.length], order, marks));
   });
 
   const twigsPerNode = new Map<string, number>();
@@ -423,7 +442,7 @@ export function layoutTree(
     if (!at || !parent) continue;
     const ordinal = twigsPerNode.get(at.node.id) ?? 0;
     twigsPerNode.set(at.node.id, ordinal + 1);
-    const twig = growTwig(branch, parent, at, ordinal, mergeTargets);
+    const twig = growTwig(branch, parent, at, ordinal, marks);
     register(twig);
     parent.bounds.union(twig.bounds);
     drawnAsTwig.add(`${branch.headNodeId}>${at.node.id}`);
@@ -463,6 +482,7 @@ export function layoutTree(
   bounds.expandByPoint(new Vector3(0, 0, 0));
 
   return {
+    realm: tree.realm,
     branches,
     links,
     roots,

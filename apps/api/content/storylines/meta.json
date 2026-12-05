@@ -1,6 +1,7 @@
 {
   "slug": "meta",
   "title": "Meta",
+  "realm": "technology",
   "color": "#5b8cff",
   "status": "active",
   "draftedOn": "2026-12-03",
@@ -10,7 +11,6 @@
       "occurredOn": "2004-02-04",
       "occurredUntil": "2006-09-08",
       "tags": [
-        "technology",
         "business"
       ],
       "points": [
@@ -42,8 +42,7 @@
       "occurredOn": "2012-04-09",
       "occurredUntil": "2014-02-19",
       "tags": [
-        "business",
-        "technology"
+        "business"
       ],
       "points": [
         {
@@ -80,7 +79,6 @@
       "occurredOn": "2018-03-17",
       "occurredUntil": "2023-05-22",
       "tags": [
-        "technology",
         "business",
         "geopolitics"
       ],
@@ -125,7 +123,8 @@
       "occurredUntil": "2025-11-18",
       "tags": [
         "business",
-        "geopolitics"
+        "geopolitics",
+        "antitrust"
       ],
       "points": [
         {
@@ -157,7 +156,6 @@
       "occurredOn": "2021-10-28",
       "occurredUntil": null,
       "tags": [
-        "technology",
         "business"
       ],
       "points": [
@@ -195,8 +193,7 @@
       "occurredOn": "2022-02-02",
       "occurredUntil": "2023-03-14",
       "tags": [
-        "business",
-        "technology"
+        "business"
       ],
       "points": [
         {
@@ -228,7 +225,6 @@
       "occurredUntil": "2025-06-12",
       "tags": [
         "ai",
-        "technology",
         "business"
       ],
       "points": [
@@ -266,8 +262,7 @@
       "occurredUntil": null,
       "tags": [
         "ai",
-        "business",
-        "technology"
+        "business"
       ],
       "points": [
         {

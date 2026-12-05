@@ -1,6 +1,7 @@
 {
   "slug": "russia-ukraine-war",
   "title": "Russia–Ukraine war",
+  "realm": "war",
   "color": "#4cc9ff",
   "status": "active",
   "draftedOn": "2026-12-03",
@@ -11,8 +12,7 @@
       "occurredUntil": "2015-02-15",
       "tags": [
         "geopolitics",
-        "war",
-        "history"
+        "europe"
       ],
       "points": [
         {
@@ -49,8 +49,8 @@
       "occurredOn": "2022-02-24",
       "occurredUntil": "2022-04-03",
       "tags": [
-        "war",
-        "geopolitics"
+        "geopolitics",
+        "europe"
       ],
       "points": [
         {
@@ -84,7 +84,9 @@
       "tags": [
         "geopolitics",
         "global-economy",
-        "trade"
+        "trade",
+        "europe",
+        "sanctions"
       ],
       "points": [
         {
@@ -134,7 +136,7 @@
         "energy",
         "global-economy",
         "trade",
-        "war"
+        "europe"
       ],
       "points": [
         {
@@ -181,8 +183,8 @@
       "occurredOn": "2022-09-06",
       "occurredUntil": "2022-11-11",
       "tags": [
-        "war",
-        "geopolitics"
+        "geopolitics",
+        "europe"
       ],
       "points": [
         {
@@ -213,7 +215,7 @@
       "occurredOn": "2023-05-20",
       "occurredUntil": null,
       "tags": [
-        "war"
+        "europe"
       ],
       "points": [
         {
@@ -255,7 +257,7 @@
       "occurredUntil": "2026-09-06",
       "tags": [
         "geopolitics",
-        "war"
+        "europe"
       ],
       "points": [
         {
@@ -291,8 +293,8 @@
       "occurredOn": "2026-08-13",
       "occurredUntil": null,
       "tags": [
-        "war",
-        "geopolitics"
+        "geopolitics",
+        "europe"
       ],
       "points": [
         {

@@ -1,17 +1,18 @@
 # Architecture
 
-Status: December 2026. Sections 1–2 describe what is built. Sections 3–8 are
-recommendations and designs that are **not built yet**.
+Status: December 2026. Sections 1–2 describe what is built. Sections 3–8 and 10 are
+recommendations and designs that are **not built yet**, except where they say so.
 
 ## 1. What is built
 
 | Piece | State |
 | --- | --- |
 | World tree landing scene (space backdrop, trunk, branches, twigs, roots with tags) | Built |
+| Realms: every storyline lives in one realm, each realm has its own tree, and the landing page is a "Now" tree of the most recently active storylines of every realm | Built (5 December 2026), 9 tests, and tried in a browser against the drafted storylines. Three realms: War and conflict (6 storylines), Technology (6), Economy (1). A header switcher moves between trees. A node with a link into a realm its tree does not show carries a ring in that realm's colour. Section 10 has the design and what comes next. The storage tests pass against the Firestore emulator with the new field. **The real project's Firestore has not been seeded again**: the storylines stored there have no realm until `db:seed` is run, and until then they show only on the Now tree |
 | Camera that follows the URL: tree → storyline → node → tag | Built |
 | Node overlay, 75% × 75%, with heading, chronology, questions, media | Built |
 | Split overlay when another storyline flows in (50/50, 60/40, 75/25) | Built |
-| Tag view with horizontal strip and three sort orders | Built |
+| Tag view with horizontal strip and three sort orders | Built. A tag's page lists storylines from every realm; reached from a realm's tree, that realm's come first |
 | Read API, versioned, validated, cache headers, keyset paging | Built, 8 tests |
 | Accounts: sign up, sign in, email confirmation, password reset, choosing a handle | Built, 8 tests. Signing up, the confirmation email and choosing a handle were also tried once against the real Firebase project (3 December 2026). Password reset has only been tried against the Auth emulator |
 | Content: 13 storylines drafted by AI research agents (104 nodes, 486 points, each with a source) | Built. **Not reviewed by a person.** Labelled "AI-drafted, not yet reviewed" on the site. Where an agent could not open a page it relied on search-result text, and the search allowance ran out partway, so coverage is uneven |
@@ -38,10 +39,16 @@ browser ── HTML/RSC ──> Next.js (apps/web) ── JSON ──> NestJS (a
    └── WebGL scene loads after the text, stays mounted across navigations
 ```
 
-- Every screen is a real URL: `/`, `/b/[slug]`, `/n/[id]`, `/t/[slug]?sort=`. The 3D
-  canvas lives in the root layout and never unmounts; a navigation only changes the
-  camera pose. Links are shareable, the back button works, and the text is in the HTML
-  for search engines and screen readers.
+- Every screen is a real URL: `/` (the Now tree), `/r/[realm]`, `/b/[slug]`, `/n/[id]`,
+  `/t/[slug]?sort=&realm=`. The 3D canvas lives in the root layout and never unmounts; a
+  navigation only changes the camera pose, or the tree when the page belongs to another
+  one. Links are shareable, the back button works, and the text is in the HTML for
+  search engines and screen readers.
+- The canvas sits above every page, so a page cannot hand it a tree directly. Each page
+  names the tree that belongs behind it (`TreeAnchor`), and the tree on screen stays
+  when it already shows what the page is about: a storyline opened from the Now tree
+  stays on the Now tree, and its realm's tree takes over only when the one on screen
+  does not show it.
 - The API contract lives in `packages/shared` as Zod schemas. Both sides import it.
 - Sign-in is Firebase Authentication. The browser signs in with Firebase and sends
   the resulting ID token as `Authorization: Bearer` to `/api/v1/me` on the site's own
@@ -58,11 +65,12 @@ browser ── HTML/RSC ──> Next.js (apps/web) ── JSON ──> NestJS (a
 
 | Concept | Meaning |
 | --- | --- |
+| **Realm** | Where a storyline lives: War and conflict, Technology or Economy (`REALMS` in `packages/shared`, a fixed list). Each storyline has exactly one, and each realm draws its own tree. What a storyline touches in another realm is carried by influences, never by living in two |
 | **Storyline** (called a branch in the API's addresses) | One story. `active` ones are still developing and `concluded` ones are over; both rise from the trunk. `merged` ones ended by flowing into another storyline and are drawn as twigs |
 | **Provenance** (a field on each node) | Where a node's content came from: `demo` (invented), `ai_draft` (written by AI, unreviewed) or `reviewed`. The site tells readers which they are looking at |
 | **Node** | One moment in a storyline. `seq` 1 is the oldest; the highest is the head, which is the live edge only while the storyline is `active` |
 | **Influence** | "This node in storyline A shaped that node in storyline B", with a weight from 0 to 1 and a one-line summary |
-| **Tag** | A root of the tree. Clicking it lists the storylines under it |
+| **Tag** | What a storyline is about, and a root of the tree. Clicking it lists the storylines under it, in every realm. No tag repeats a realm; regions and themes tell storylines apart inside one |
 
 Rules the loader enforces (`toContent`) or the service assumes:
 
@@ -74,6 +82,13 @@ Rules the loader enforces (`toContent`) or the service assumes:
   characters, 6 media items, 5 tags. This is my proposed answer to "how much can an
   overlay hold": at these limits everything fits the 75% overlay on a laptop without the
   page itself scrolling. More than that is a sign the node should be split.
+- A realm's roots are the tags its own storylines carry, most used first, at most 12.
+  A tag that every storyline in the realm carries is left out once the realm has three
+  storylines, because it tells none of them apart (`ContentIndex.roots`). The Now tree
+  takes the most used tags of all content.
+- A tree draws a link only when both its ends are on it. A link whose other end lives
+  in another realm and is not on the tree is reported as a crossing on the node that
+  is, so the scene can mark it.
 - Counters that depend on what other people do (`watcherCount`, `updates7d`,
   `upvotes`) are stored, never counted at read time. Counts of what the content itself
   holds (a storyline's nodes, the storylines under a tag) are worked out once, when the
@@ -87,7 +102,7 @@ idea in both:
 | Path in Firestore | Holds |
 | --- | --- |
 | `meta/content` | Every storyline's revision (a fingerprint of its content), the tag names and all the influences. The one document that says whether anything changed |
-| `storylines/{slug}` | A storyline's own fields |
+| `storylines/{slug}` | A storyline's own fields, its realm among them. One stored before realms existed has none and is read as living in no realm |
 | `storylines/{slug}/nodes/{0001}` | One node: headline, dates, points with their sources, media, tags, provenance |
 | `users/{firebase uid}` | An account: handle, trust points, "email confirmed", branch order preference |
 | `handles/{handle}` | Who holds a handle. Firestore has no "must be unique" rule; a handle is unique because claiming it means creating this document, in a transaction that first checks it is not there |
@@ -126,7 +141,7 @@ What this choice costs:
 | Split ratio "based on how affected the tags are" | An explicit weight on each influence, set by the people proposing the link | Tag overlap is a poor proxy: two war stories share every tag and still barely affect each other. A stated weight is reviewable and disputable |
 | A branch "merging" into a node | Two separate things: an **influence** (both storylines continue, like Iran → inflation) and a **merge** (the incoming storyline ends there) | Your Iran example is the first kind. Treating it as a merge would end the Iran storyline |
 | Trust "rating of 1 with 100 points" | One integer balance per user plus an append-only ledger of every change with its reason | A ledger makes deductions explainable, reversible on appeal and auditable. Levels can be derived from the balance |
-| The whole tree on the landing page | A capped snapshot: 24 most active storylines, 8 newest nodes each, 12 tags | A tree with 5,000 branches is unreadable and unrenderable. Everything else is reachable through tags, search and paging |
+| The whole tree on the landing page | A capped snapshot: at first 24 most active storylines, 8 newest nodes each, 12 tags. Since realms: 12 storylines on the Now tree and 16 on a realm's | A tree with 5,000 branches is unreadable and unrenderable. Everything else is reachable through realms, tags, search and paging |
 | NestJS on Fastify | Kept as you asked | Nest 12's docs now favour its own Node adapter and claim a few percent more throughput. The database and cache decide this system's speed, not the HTTP adapter, so it is not worth deviating |
 | Current date on the head node | "As of" the date the node was last updated (decided, built) | Today's date on a node last edited a week ago implies freshness it does not have |
 
@@ -276,10 +291,14 @@ head. Personal data is never rendered into shared HTML.
 | Link rot, removed videos | Store an archive link with every source. Check links periodically |
 | Image rights | Images will be uploaded to Firebase storage (decided). That brings licensing, moderation and illegal-content scanning duties, so the rules need settling before uploads open. Videos stay as links |
 | Defamation and takedowns | A takedown path with an audit trail. Get legal advice before launch |
-| Tag sprawl (`war`, `wars`, `conflict`) | Curated tags with aliases and merges. No free-text tags |
+| Tag sprawl (`war`, `wars`, `conflict`) | Curated tags with aliases and merges. No free-text tags. A tag never repeats a realm: `war`, `technology`, `science` and `history` were retired when realms arrived |
 | Many incoming influences on one node | Show the strongest three, link to the rest. The UI currently shows all |
 | Storylines longer than 8 nodes | Only the newest 8 are drawn. The API pages back; the scene does not draw older ones yet. Drafted storylines are capped at 8 nodes for now |
-| Many storylines on the tree | Names show only for the thread being pointed at, so they cannot collide. With 13 the crown is full; past about 20 the tree needs paging or grouping |
+| Many storylines on the tree | Names show only for the thread being pointed at, so they cannot collide. With 13 the crown is full, which is why storylines are now grouped into realms with a tree each. A realm that outgrows 16 storylines shows its 16 most recently active; the rest are reached through its roots |
+| A storyline belongs in two realms | It gets one home and is linked from the other by influences. Living in two would draw it twice and bring the crowding back |
+| A link runs between two realms | Drawn as an arc on the Now tree when both storylines are on it. On a realm's tree the node carries a ring in the other realm's colour, and the overlay names the other realm |
+| A storyline stored without a realm | It loads, shows on the Now tree and under its tags, and the API logs a warning. Running `db:seed` again gives it its realm |
+| A realm with too few storylines | Economy has one, so its tree is a single thread. A realm is worth adding once it has about four |
 | A cited page disappears, or never existed | `check-links.mjs` finds addresses that answer 404. Two were found in the first drafts and the claims resting on them were removed. Sites that block automated visitors cannot be checked this way |
 | No WebGL, weak GPU | The text is server-rendered and readable, but there is no 2D fallback tree and no automatic quality reduction yet |
 | Colour-blind readers | Storylines are also labelled, but the split overlay leans on colour. Needs a second cue |
@@ -367,14 +386,106 @@ Decided on 3 December 2026:
 | Videos | Stay as YouTube links. Hosting video means transcoding, download costs and harder moderation |
 | Where new information goes (5 December 2026) | Only onto the newest entry, or as a new newest entry. No inserting mid-storyline for now, so nodes are never renumbered |
 
+Decided on 5 December 2026, with the realms design in section 10:
+
+| Question | Decision |
+| --- | --- |
+| Is History a realm? | No. The other realms say what a storyline is about; history says when. It becomes a filter on concluded storylines inside each realm (not built) |
+| Which realms launch, and what is the landing page? | War and conflict, Technology and Economy, behind a "Now" tree of the most recently active storylines of every realm. Politics, Science, and Arts and entertainment are added when each has about four storylines |
+| What are roots? | Tags, worked out per realm, with tag pages that list every realm. Roots as doorways to other realms can be added beside them later |
+| What may a personal tree hold? | First, public storylines only. Later, anything with a timeline that its owner writes, with sources optional while it is private |
+| Does the project stay on Firestore's free allowance? | Yes for now: 3 personal trees per account, and no AI drafting inside personal trees |
+| Does the community tab wait? | Yes, until rate limits, reporting, takedowns and legal advice exist |
+| How work is merged | Straight into `main` once checks pass, with no pull requests, while there is one developer |
+
 Still open:
 
 1. **May the AI ever remove content by itself?** I recommend only for spam and abuse.
 2. **Who reviews AI-drafted content before a community exists?** Until someone does,
    it is unreviewed and is labelled that way. This now applies to all 13 storylines.
 3. **Scope:** current affairs only, or any knowledge with a timeline? It changes date
-   precision and what "live" means.
+   precision and what "live" means. Decided for personal trees (anything with a
+   timeline); still open for the public realms.
 4. **Neutrality and sourcing rules for wars and politics**, and who the first
    moderators are. This is a policy and legal question more than a technical one.
 5. **Languages.** A global audience suggests translation, which multiplies content
    and moderation.
+
+## 10. Realms, personal trees and the community tab
+
+One tree stopped scaling at 13 storylines, so the public content is split into realms
+and people will later get trees of their own. Phase 1 is built; the rest is design.
+
+### Realms (built)
+
+- **One field.** `realm` on the storyline, in the draft file and in `storylines/{slug}`,
+  from the fixed list `REALMS`. Nodes have no realm.
+- **One content set.** The API still holds all content in memory. `GET /v1/realms/:slug/tree`
+  is the same snapshot as `GET /v1/tree`, filtered to one realm; `GET /v1/realms` lists
+  the realms that have storylines.
+- **Addresses.** `/r/[realm]` shows a realm's tree. `/b/[slug]` and `/n/[id]` did not
+  change, so no link broke.
+- **Links between realms.** Three of the 16 drafted links cross: the Russia–Ukraine
+  war, the Iran conflict and the AI race each feed the energy transition.
+- **Roots.** Section 2 has the rule. The tag list lost the four tags that became
+  realms and gained regions (`europe`, `middle-east`, `south-asia`, `asia-pacific`) and
+  themes (`nuclear`, `sanctions`, `antitrust`, `chips`). The 104 drafted nodes were
+  retagged by AI on 5 December 2026 from their headlines and points; like the rest of
+  the drafts, no person has reviewed that.
+
+Not built in phase 1: the History filter on concluded storylines; more Economy
+storylines; a scene that shows all realms at once; `meta/content` split per realm, which
+is needed when influences approach the 3,000 one document holds.
+
+### What the scene can carry
+
+Every thread is its own mesh and shader and every node is two drawn objects animated
+each frame, with no instancing. That is roughly 270 draw calls for 13 storylines and
+would be about 1,300 at the old caps of 72 threads and 576 nodes. These figures come
+from reading the code, not from measuring frame rates. Realms keep each tree near what
+is drawn today; drawing all node orbs as one instanced mesh and lowering quality on
+weak GPUs is the next step for phones.
+
+### Personal trees (designed)
+
+In two steps. First a tree of up to 16 pinned public storylines, which needs no editor
+and no moderation because everything in it is already public. Then storylines a person
+writes: the owner edits directly, nodes are ordered by date and not by `seq`, the
+provenance is a new value `personal`, and a personal storyline may link to a public node
+but never the other way round.
+
+| Path | Holds |
+| --- | --- |
+| `trees/{treeId}` | Owner, title, who it is shared with (up to 20 accounts, by uid), the pinned public slugs, and for written storylines everything the scene draws. One read draws the tree |
+| `trees/{treeId}/nodes/{nodeId}` | One written node's points, sources and media. One read per overlay opened |
+| `treeInvites/{id}` | An invitation sent to an email address not yet matched to an account |
+
+- Personal trees stay out of `meta/content`, the API's memory, Next's cache and the CDN.
+  The browser fetches one after the page paints, with the sign-in token, and the answer
+  is `private, no-store`. The API checks owner or listed account on every read.
+- Limits: 3 trees per account, 16 storylines per tree, 30 nodes per written storyline.
+- Sharing is by handle first (`handles/{handle}` gives the uid in one read) and
+  view-only. By email it must not look accounts up, which would tell the sender who has
+  one: the invitation is stored against the address and attached when someone signs in
+  with that confirmed address.
+- A report button from the first day on trees with written storylines.
+- Addresses `/y/[treeId]`; header tabs Realms, My trees, Shared trees.
+
+### Community tab (designed, gated)
+
+A submission is a frozen copy of a personal tree, public, with the author's handle and
+a "personal, not reviewed" label. Likes follow the `votes` design in section 4; comments
+are flat plain text. It waits for rate limits, a report queue someone reads, a takedown
+path with a record of each decision, and blocking an account.
+
+### Order of work
+
+1. Realms. **Built.**
+2. Lighter scene: instanced node orbs, lower quality on weak GPUs.
+3. Personal tree of pinned storylines: the `trees` collection, the private API path,
+   the My trees tab.
+4. Sharing by handle, then email invitations.
+5. Editor for written storylines. The same forms later serve review of public proposals.
+6. Safety groundwork: rate limits, report queue, takedowns, blocking. Rate limits are
+   overdue whatever else is built.
+7. Community tab.

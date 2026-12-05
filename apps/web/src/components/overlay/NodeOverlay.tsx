@@ -1,11 +1,13 @@
 'use client';
 
 import {
+  REALMS,
   incomingShare,
   type IncomingInfluence,
   type Media,
   type NodeDetail,
   type Point,
+  type RealmSlug,
 } from '@yggdrasil/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -18,6 +20,7 @@ import {
   type CSSProperties,
 } from 'react';
 import { formatCount, formatDay, formatPeriod } from '@/lib/format';
+import { tagHref } from '@/lib/links';
 import { NewInfoDialog } from './NewInfoDialog';
 import { SuggestEditDialog } from './SuggestEditDialog';
 
@@ -82,6 +85,9 @@ function Chronology({
               onClick={() => onOpen(`/n/${influence.toNode.id}`)}
             >
               {influence.toBranch.title}
+              {influence.toBranch.realm && influence.toBranch.realm !== node.branch.realm
+                ? ` · ${REALMS[influence.toBranch.realm].name}`
+                : ''}
             </button>
           ))}
         </div>
@@ -150,11 +156,17 @@ function MediaPanel({ media }: { media: Media[] }) {
 
 function IncomingPanel({
   influence,
+  home,
   onOpen,
 }: {
   influence: IncomingInfluence;
+  /** The realm of the node being read. */
+  home: RealmSlug | null;
   onOpen: (href: string) => void;
 }) {
+  // A cause that lives in another realm says so: following it changes trees.
+  const elsewhere =
+    influence.fromBranch.realm !== home ? influence.fromBranch.realm : null;
   return (
     <section
       className="panel panel--incoming"
@@ -172,6 +184,7 @@ function IncomingPanel({
         <Link href={`/b/${influence.fromBranch.slug}`}>
           {influence.fromBranch.title}
         </Link>
+        {elsewhere && ` · ${REALMS[elsewhere].name}`}
       </p>
       <h3>{influence.fromNode.headline}</h3>
       <p className="when">{formatDay(influence.fromNode.occurredOn)}</p>
@@ -303,7 +316,7 @@ export function NodeOverlay({ node }: { node: NodeDetail }) {
             <ul className="chips">
               {node.tags.map((tag) => (
                 <li key={tag.slug}>
-                  <Link href={`/t/${tag.slug}`} className="chip">
+                  <Link href={tagHref(tag.slug, node.branch.realm)} className="chip">
                     #{tag.slug}
                   </Link>
                 </li>
@@ -357,7 +370,12 @@ export function NodeOverlay({ node }: { node: NodeDetail }) {
           {split && (
             <div className="overlay__incoming">
               {node.incoming.map((influence) => (
-                <IncomingPanel key={influence.id} influence={influence} onOpen={open} />
+                <IncomingPanel
+                  key={influence.id}
+                  influence={influence}
+                  home={node.branch.realm}
+                  onOpen={open}
+                />
               ))}
             </div>
           )}

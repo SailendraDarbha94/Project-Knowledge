@@ -33,9 +33,46 @@ const dateTimeSchema = z.iso.datetime();
 const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/i);
 const countSchema = z.number().int().nonnegative();
 
+/**
+ * The realms. Every storyline lives in exactly one, and each realm draws its
+ * own tree, so no single tree has to carry everything. A fixed list: a realm
+ * is added here once it has storylines to show. `about` is the rule for what
+ * belongs in it, and `color` marks links that lead into it from another tree.
+ */
+export const REALMS = {
+  war: {
+    name: 'War and conflict',
+    about: 'Wars, armed conflicts and the diplomacy around them',
+    color: '#ff6b5e',
+  },
+  technology: {
+    name: 'Technology',
+    about: 'Technology companies, computing and AI',
+    color: '#6aa9ff',
+  },
+  economy: {
+    name: 'Economy',
+    about: 'Markets, energy, trade and economic policy',
+    color: '#5bd6a0',
+  },
+} as const;
+export type RealmSlug = keyof typeof REALMS;
+export const realmSlugSchema = z.enum(Object.keys(REALMS) as [RealmSlug, ...RealmSlug[]]);
+
+export const realmSchema = z.object({
+  slug: realmSlugSchema,
+  name: z.string(),
+  about: z.string(),
+  color: colorSchema,
+  /** Storylines that live in the realm, running or concluded. */
+  branchCount: countSchema,
+});
+export type Realm = z.infer<typeof realmSchema>;
+
 export const tagSchema = z.object({
   slug: slugSchema,
   name: z.string(),
+  /** Storylines carrying the tag, in every realm. */
   branchCount: countSchema,
 });
 export type Tag = z.infer<typeof tagSchema>;
@@ -69,6 +106,8 @@ const branchRefSchema = z.object({
   slug: slugSchema,
   title: z.string(),
   color: colorSchema,
+  /** The realm the storyline lives in. Null for one stored before realms existed. */
+  realm: realmSlugSchema.nullable(),
 });
 export type BranchRef = z.infer<typeof branchRefSchema>;
 
@@ -116,11 +155,27 @@ export const influenceSchema = z.object({
 });
 export type Influence = z.infer<typeof influenceSchema>;
 
-/** Everything the landing scene needs, in one cacheable payload. */
+/**
+ * A node on a tree whose strongest link to another realm ends on a storyline
+ * this tree does not show. The scene rings it in that realm's colour.
+ */
+export const crossingSchema = z.object({
+  nodeId: idSchema,
+  realm: realmSlugSchema,
+});
+export type Crossing = z.infer<typeof crossingSchema>;
+
+/** Everything one tree's scene needs, in one cacheable payload. */
 export const treeSnapshotSchema = z.object({
   generatedAt: dateTimeSchema,
+  /** The realm this tree shows. Null for the "Now" tree, which draws on every realm. */
+  realm: realmSlugSchema.nullable(),
+  /** Every realm that has storylines, for moving between trees. */
+  realms: z.array(realmSchema),
   branches: z.array(branchSummarySchema),
   influences: z.array(influenceSchema),
+  crossings: z.array(crossingSchema),
+  /** The roots. On a realm's tree: the tags that tell its storylines apart. */
   tags: z.array(tagSchema),
   /** Every kind of content in the tree, so the site can say what readers are looking at. */
   provenance: z.array(provenanceSchema),
@@ -187,6 +242,8 @@ export type TagBranch = z.infer<typeof tagBranchSchema>;
 
 export const tagBranchesSchema = z.object({
   tag: tagSchema,
+  /** The realm whose storylines are listed first, when one was asked for. */
+  realm: realmSlugSchema.nullable(),
   sort: branchSortSchema,
   items: z.array(tagBranchSchema),
   nextCursor: z.string().nullable(),
@@ -195,6 +252,8 @@ export type TagBranches = z.infer<typeof tagBranchesSchema>;
 
 /** Query string of `GET /v1/tags/:slug/branches`. */
 export const tagBranchesQuerySchema = z.object({
+  /** Lists this realm's storylines first, then the rest. */
+  realm: realmSlugSchema.optional(),
   sort: branchSortSchema.default('activity'),
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(12),
@@ -211,20 +270,31 @@ export type BranchNodesQuery = z.infer<typeof branchNodesQuerySchema>;
 /**
  * The tags a drafted storyline may use, and their display names. A fixed list:
  * free-text tags drift into near-duplicates (`war`, `wars`, `conflict`).
+ *
+ * A tag says what a storyline is about; its realm says where it lives. So no
+ * tag repeats a realm: `war`, `technology`, `science` and `history` were tags
+ * until realms took their place. Regions and themes tell storylines apart
+ * inside a realm, and a tag's page lists storylines from every realm.
  */
 export const DRAFT_TAGS = {
-  war: 'War',
   geopolitics: 'Geopolitics',
-  history: 'History',
-  technology: 'Technology',
   business: 'Business',
   ai: 'AI',
   energy: 'Energy',
   climate: 'Climate',
   space: 'Space',
-  science: 'Science',
   'global-economy': 'Global economy',
   trade: 'Trade',
+  // Regions.
+  europe: 'Europe',
+  'middle-east': 'Middle East',
+  'south-asia': 'South Asia',
+  'asia-pacific': 'Asia-Pacific',
+  // Themes.
+  nuclear: 'Nuclear',
+  sanctions: 'Sanctions',
+  antitrust: 'Antitrust',
+  chips: 'Chips',
 } as const;
 export type DraftTag = keyof typeof DRAFT_TAGS;
 const draftTagSchema = z.enum(Object.keys(DRAFT_TAGS) as [DraftTag, ...DraftTag[]]);
@@ -317,6 +387,8 @@ const draftLinkSchema = z.object({
 export const storylineDraftSchema = z.object({
   slug: slugSchema,
   title: z.string().min(1).max(60),
+  /** The one realm the storyline lives in. What it touches elsewhere is carried by links. */
+  realm: realmSlugSchema,
   color: colorSchema,
   /** `active`: still developing. `concluded`: over, with no "where things stand". */
   status: z.enum(['active', 'concluded']),

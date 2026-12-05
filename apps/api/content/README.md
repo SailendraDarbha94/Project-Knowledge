@@ -25,8 +25,8 @@ is a chain of dated **nodes** (moments). Each node holds a few dated **points**,
 point names its source. Readers will see your draft labelled "AI-drafted, not yet
 reviewed", so accuracy and sourcing matter more than coverage.
 
-Your task message gives you the storyline's `slug`, working title, colour, status and
-scope, and today's date.
+Your task message gives you the storyline's `slug`, working title, realm, colour, status
+and scope, and today's date.
 
 ### What to produce
 
@@ -43,6 +43,7 @@ scope, and today's date.
 {
   "slug": "<slug>",
   "title": "<title, at most 60 characters>",
+  "realm": "<realm from the task message>",
   "color": "<colour from the task message>",
   "status": "active or concluded",
   "draftedOn": "<today's date, YYYY-MM-DD>",
@@ -51,7 +52,7 @@ scope, and today's date.
       "headline": "A plain statement of what happened, at most 140 characters",
       "occurredOn": "YYYY-MM-DD, the day this moment began",
       "occurredUntil": "YYYY-MM-DD if it ran for a period, otherwise null",
-      "tags": ["1 to 4 tags from the list below"],
+      "tags": ["1 to 5 tags from the list below"],
       "points": [
         {
           "date": "YYYY-MM-DD, or null when the exact day is not known",
@@ -77,8 +78,14 @@ scope, and today's date.
 - **nodes**: 5 to 8, oldest first. Each is one turning point or phase. Together they
   should let someone new follow the storyline from its beginning to its end, or to today.
 - **points**: 3 to 6 per node, oldest first.
-- **tags**: only `war`, `geopolitics`, `history`, `technology`, `business`, `ai`,
-  `energy`, `climate`, `space`, `science`, `global-economy`, `trade`.
+- **realm**: the one realm the storyline lives in: `war`, `technology` or `economy`
+  (`REALMS` in `packages/shared`). A storyline that touches another realm still has one
+  home; say what it touches in `links`.
+- **tags**: what a node is about, never its realm. Only `geopolitics`, `business`, `ai`,
+  `energy`, `climate`, `space`, `global-economy`, `trade`; the regions `europe`,
+  `middle-east`, `south-asia`, `asia-pacific`; and the themes `nuclear`, `sanctions`,
+  `antitrust`, `chips`. Use a region or theme wherever one fits: they are what tells
+  storylines in the same realm apart.
 - **media**: 0 to 3 per node. Only pages or official videos you actually found. One
   authoritative overview or primary document per node is plenty. Leave it empty rather
   than guess.

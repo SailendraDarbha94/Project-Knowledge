@@ -1,6 +1,7 @@
 'use client';
 
 import { useFrame } from '@react-three/fiber';
+import { REALMS } from '@yggdrasil/shared';
 import Link from 'next/link';
 import {
   useCallback,
@@ -10,6 +11,7 @@ import {
 } from 'react';
 import { Vector3, type Group } from 'three';
 import { formatDay } from '@/lib/format';
+import { tagHref } from '@/lib/links';
 import type { Focus } from './focus';
 import type { PlacedNode, TreeLayout } from './layout';
 import {
@@ -92,6 +94,15 @@ function NodeCaption({ placed }: { placed: PlacedNode }) {
         {formatDay(placed.node.occurredOn)}
       </span>
       <span className="node-label__headline">{placed.node.headline}</span>
+      {placed.crossesTo && (
+        // Says what the ring around the node means.
+        <span
+          className="node-label__crossing"
+          style={{ '--realm': REALMS[placed.crossesTo].color } as CSSProperties}
+        >
+          Linked to {REALMS[placed.crossesTo].name}
+        </span>
+      )}
     </div>
   );
 }
@@ -184,7 +195,7 @@ export function Labels({ layout, focus, light, hover, registry }: LabelsProps) {
               registry={registry}
             >
               <Link
-                href={`/t/${slug}`}
+                href={tagHref(slug, layout.realm)}
                 className={`tag-label tag-label--${side}`}
                 data-hidden={(!hovered && !lit) || undefined}
                 data-state={

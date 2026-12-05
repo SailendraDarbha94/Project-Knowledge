@@ -1,10 +1,19 @@
-import { BRANCH_SORTS, branchSortSchema, type BranchSort } from '@yggdrasil/shared';
+import {
+  BRANCH_SORTS,
+  REALMS,
+  branchSortSchema,
+  realmSlugSchema,
+  type BranchSort,
+} from '@yggdrasil/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense, type CSSProperties } from 'react';
-import { getTagBranches } from '@/lib/api';
+import { TreeBackLink } from '@/components/universe/RealmNav';
+import { TreeAnchor } from '@/components/universe/TreeProvider';
+import { getTagBranches, getTreeOf } from '@/lib/api';
 import { formatCount, formatDay } from '@/lib/format';
+import { tagHref } from '@/lib/links';
 
 type Props = PageProps<'/t/[slug]'>;
 
@@ -31,7 +40,12 @@ async function TagSheet({ params, searchParams }: Props) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const sort = branchSortSchema.catch('activity').parse(query.sort);
   const cursor = typeof query.cursor === 'string' ? query.cursor : undefined;
-  const result = await getTagBranches(slug, sort, cursor);
+  // Reached from a realm's tree: that realm's storylines come first, and its tree stays behind.
+  const realm = realmSlugSchema.safeParse(query.realm).data ?? null;
+  const [result, tree] = await Promise.all([
+    getTagBranches(slug, sort, cursor, realm ?? undefined),
+    getTreeOf(realm),
+  ]);
   if (!result) notFound();
 
   const count = result.tag.branchCount;
@@ -40,19 +54,19 @@ async function TagSheet({ params, searchParams }: Props) {
     <section className="tag-sheet">
       <header className="tag-sheet__head">
         <div>
-          <Link href="/" className="back">
-            ← World tree
-          </Link>
+          <TreeAnchor tree={tree} keep={{ tag: slug }} />
+          <TreeBackLink />
           <h1>#{result.tag.slug}</h1>
           <p>
             {count} {count === 1 ? 'storyline' : 'storylines'} under this tag
+            {realm && count > 1 ? `, ${REALMS[realm].name} first` : ''}
           </p>
         </div>
         <nav className="sorts" aria-label="Sort storylines">
           {BRANCH_SORTS.map((option) => (
             <Link
               key={option}
-              href={`/t/${slug}?sort=${option}`}
+              href={tagHref(slug, realm, option)}
               aria-current={option === sort ? 'true' : undefined}
             >
               {SORT_LABELS[option]}
@@ -70,6 +84,14 @@ async function TagSheet({ params, searchParams }: Props) {
               style={{ '--branch': branch.color } as CSSProperties}
             >
               <p className="eyebrow">{branch.title}</p>
+              {branch.realm && (
+                <p
+                  className="story-card__realm"
+                  style={{ '--realm': REALMS[branch.realm].color } as CSSProperties}
+                >
+                  {REALMS[branch.realm].name}
+                </p>
+              )}
               <h2>{branch.headNode.headline}</h2>
               <time dateTime={branch.headNode.occurredOn}>
                 {branch.status === 'active' && <span className="live-dot" aria-hidden />}
@@ -95,7 +117,7 @@ async function TagSheet({ params, searchParams }: Props) {
         {result.nextCursor && (
           <li>
             <Link
-              href={`/t/${slug}?sort=${sort}&cursor=${result.nextCursor}`}
+              href={`${tagHref(slug, realm, sort)}&cursor=${result.nextCursor}`}
               className="more-card"
             >
               More storylines →

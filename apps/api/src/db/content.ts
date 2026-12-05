@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
+  REALMS,
   branchStatusSchema,
   mediaSchema,
   pointSchema,
@@ -46,6 +47,8 @@ export interface GraphNode {
 export interface GraphBranch {
   slug: string;
   title: string;
+  /** The realm the storyline lives in: a key of `REALMS`. Left out, it lives in none. */
+  realm?: string;
   color: string;
   status?: 'active' | 'merged' | 'concluded';
   watchers: number;
@@ -110,6 +113,12 @@ export const storylineSchema = z.object({
   id: z.uuid(),
   slug: z.string().min(1),
   title: z.string().min(1),
+  /**
+   * The one realm the storyline lives in. Null when it has none, which is
+   * also how a storyline stored before realms existed is read: it stays on the
+   * "Now" tree and under its tags until it is stored again with a realm.
+   */
+  realm: z.string().nullable().default(null),
   color: z.string(),
   status: branchStatusSchema,
   watcherCount: count,
@@ -171,11 +180,15 @@ export function toContent(graph: Graph): Content {
     slugs.add(branch.slug);
     const head = branch.nodes.at(-1);
     if (!head) throw new Error(`Storyline "${branch.slug}" has no nodes`);
+    if (branch.realm !== undefined && !Object.hasOwn(REALMS, branch.realm)) {
+      throw new Error(`Storyline "${branch.slug}" names the unknown realm "${branch.realm}"`);
+    }
 
     return {
       id: id('branch', branch.slug),
       slug: branch.slug,
       title: branch.title,
+      realm: branch.realm ?? null,
       color: branch.color,
       status: branch.status ?? 'active',
       watcherCount: branch.watchers,

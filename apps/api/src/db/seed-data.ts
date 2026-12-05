@@ -30,6 +30,8 @@ export interface SeedNode {
 export interface SeedBranch {
   slug: string;
   title: string;
+  /** Left out on a few storylines on purpose: content stored before realms existed has none. */
+  realm?: string;
   color: string;
   status?: 'active' | 'merged';
   watchers: number;
@@ -77,6 +79,7 @@ const videos = (query: string): Media => ({
 export const seedBranches: SeedBranch[] = [
   {
     slug: 'russia-ukraine-war',
+    realm: 'war',
     title: 'Russia–Ukraine war',
     color: '#4cc9ff',
     watchers: 18420,
@@ -160,6 +163,7 @@ export const seedBranches: SeedBranch[] = [
   },
   {
     slug: 'iran-war',
+    realm: 'war',
     title: 'Iran war',
     color: '#ffc857',
     watchers: 12960,
@@ -205,6 +209,7 @@ export const seedBranches: SeedBranch[] = [
   },
   {
     slug: 'energy-transition',
+    realm: 'economy',
     title: 'Energy transition',
     color: '#6dffa8',
     watchers: 9310,
@@ -249,6 +254,7 @@ export const seedBranches: SeedBranch[] = [
   },
   {
     slug: 'ai-race',
+    realm: 'technology',
     title: 'The AI race',
     color: '#c08bff',
     watchers: 15780,
@@ -398,6 +404,7 @@ export const seedBranches: SeedBranch[] = [
   // Threads that ended by flowing into another storyline. Drawn as twigs.
   {
     slug: 'black-sea-shipping',
+    realm: 'war',
     title: 'Black Sea shipping',
     color: '#3df5e7',
     status: 'merged',
@@ -428,6 +435,7 @@ export const seedBranches: SeedBranch[] = [
   },
   {
     slug: 'chip-supply-chain',
+    realm: 'technology',
     title: 'Chip supply chain',
     color: '#ff9a4d',
     status: 'merged',

@@ -1,6 +1,7 @@
 {
   "slug": "india-pakistan-wars",
   "title": "India–Pakistan wars",
+  "realm": "war",
   "color": "#ff9a4d",
   "status": "active",
   "draftedOn": "2026-12-03",
@@ -10,9 +11,8 @@
       "occurredOn": "1947-08-15",
       "occurredUntil": "1949-01-01",
       "tags": [
-        "war",
-        "history",
-        "geopolitics"
+        "geopolitics",
+        "south-asia"
       ],
       "points": [
         {
@@ -49,8 +49,7 @@
       "occurredOn": "1965-08-05",
       "occurredUntil": "1965-09-22",
       "tags": [
-        "war",
-        "history"
+        "south-asia"
       ],
       "points": [
         {
@@ -81,9 +80,8 @@
       "occurredOn": "1971-03-25",
       "occurredUntil": "1971-12-17",
       "tags": [
-        "war",
         "geopolitics",
-        "history"
+        "south-asia"
       ],
       "points": [
         {
@@ -125,8 +123,9 @@
       "occurredOn": "1998-05-11",
       "occurredUntil": "1999-07-26",
       "tags": [
-        "war",
-        "geopolitics"
+        "geopolitics",
+        "south-asia",
+        "nuclear"
       ],
       "points": [
         {
@@ -173,8 +172,8 @@
       "occurredOn": "2019-02-14",
       "occurredUntil": "2019-02-27",
       "tags": [
-        "war",
-        "geopolitics"
+        "geopolitics",
+        "south-asia"
       ],
       "points": [
         {
@@ -210,8 +209,8 @@
       "occurredOn": "2025-04-22",
       "occurredUntil": "2025-05-10",
       "tags": [
-        "war",
-        "geopolitics"
+        "geopolitics",
+        "south-asia"
       ],
       "points": [
         {
@@ -259,7 +258,7 @@
       "occurredUntil": "2026-09-01",
       "tags": [
         "geopolitics",
-        "war"
+        "south-asia"
       ],
       "points": [
         {
@@ -296,7 +295,7 @@
       "occurredUntil": null,
       "tags": [
         "geopolitics",
-        "war"
+        "south-asia"
       ],
       "points": [
         {

@@ -1,11 +1,14 @@
 import { Controller, Get, Header, Param, Query } from '@nestjs/common';
 import {
   branchNodesQuerySchema,
+  realmSlugSchema,
   slugSchema,
   tagBranchesQuerySchema,
   type BranchDetail,
   type BranchNodesQuery,
   type NodeDetail,
+  type Realm,
+  type RealmSlug,
   type Tag,
   type TagBranches,
   type TagBranchesQuery,
@@ -24,10 +27,25 @@ const PUBLIC_READ = 'public, max-age=0, s-maxage=30, stale-while-revalidate=300'
 export class GraphController {
   constructor(private readonly graph: GraphService) {}
 
+  /** The "Now" tree: the most recently active storylines of every realm. */
   @Get('tree')
   @Header('Cache-Control', PUBLIC_READ)
   getTree(): Promise<TreeSnapshot> {
     return this.graph.getTree();
+  }
+
+  @Get('realms')
+  @Header('Cache-Control', PUBLIC_READ)
+  listRealms(): Promise<Realm[]> {
+    return this.graph.listRealms();
+  }
+
+  @Get('realms/:slug/tree')
+  @Header('Cache-Control', PUBLIC_READ)
+  getRealmTree(
+    @Param('slug', { schema: realmSlugSchema }) slug: RealmSlug,
+  ): Promise<TreeSnapshot> {
+    return this.graph.getTree(slug);
   }
 
   @Get('branches/:slug')
