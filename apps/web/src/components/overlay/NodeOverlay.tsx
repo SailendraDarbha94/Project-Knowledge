@@ -284,6 +284,7 @@ export function NodeOverlay({ node }: { node: NodeDetail }) {
               Entry {node.seq}
               {node.isHead ? ' · where things stand' : ''}
               {node.provenance === 'ai_draft' ? ' · AI-drafted, not yet reviewed' : ''}
+              {node.provenance === 'reviewed' ? ' · Checked against its sources by a person' : ''}
             </span>
           </div>
           <h1 id={headlineId}>{node.headline}</h1>

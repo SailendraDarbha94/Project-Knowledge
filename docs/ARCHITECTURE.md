@@ -16,6 +16,8 @@ recommendations and designs that are **not built yet**.
 | Accounts: sign up, sign in, email confirmation, password reset, choosing a handle | Built, 8 tests. Signing up, the confirmation email and choosing a handle were also tried once against the real Firebase project (3 December 2026). Password reset has only been tried against the Auth emulator |
 | Content: 13 storylines drafted by AI research agents (104 nodes, 486 points, each with a source) | Built. **Not reviewed by a person.** Labelled "AI-drafted, not yet reviewed" on the site. Where an agent could not open a page it relied on search-result text, and the search allowance ran out partway, so coverage is uneven |
 | Concluded storylines (wars that ended), shown without a "where things stand" | Built |
+| Human review of drafted nodes: `review.mjs` walks a person through each node and records their sign-off in the file; the site shows reviewed nodes as checked by a person | Built, 4 tests. No node reviewed yet. Review happens in a terminal, not on the site |
+| CI: type check, tests and content check on every pull request and push to `main` | Built (`.github/workflows/ci.yml`). The Firestore emulator tests are not in it |
 | Sources shown as a link on every point | Built |
 | Checks for drafted content: format and sourcing rules, and that cited addresses exist | Built. They do not check that a source says what the point claims |
 | AI fact-check of the drafts (3 December 2026) | Done once, in two passes, by Sonnet agents that opened each cited page. Claims about 2026: 131 points checked, 83 held, 46 corrected or given a better source, 2 unconfirmed. Earlier years: 397 points checked, 279 held, 113 corrected or given a better source, 5 unconfirmed. These counts include a fourteenth storyline, Return to the Moon, which was removed afterwards. Nothing was found to be invented; the usual faults were a wrong date or figure, a claim the source does not make, or a contested claim stated as fact. Some confirmations rest on search-result text where a page would not open. This is still not review by a person |
@@ -198,8 +200,11 @@ memory, and `db:seed` writes them to Firestore. Every point has a source, every 
 the site says so on the header and on each node. No votes, watchers or questions are
 invented for them. A second set of agents then checked every point against its cited page (the brief is
 in the same file) and corrected about three in ten, mostly dates, figures and who
-said what. Still missing: a person reading each point against its source, a way to
-mark a node `reviewed`, and moving drafts into proposals once those exist.
+said what. A person can now mark a node `reviewed` with `apps/api/content/review.mjs`
+(see "Reviewing content" in the README): the review is stored in the draft file with a
+fingerprint of the node, so an edit voids it. Still missing: people actually doing that
+review, review from inside the site once there are reviewer roles, and moving drafts
+into proposals once those exist.
 
 ### Trust
 
