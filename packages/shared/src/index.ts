@@ -407,6 +407,35 @@ export const newInfoSchema = z.discriminatedUnion('kind', [
 ]);
 export type NewInfo = z.infer<typeof newInfoSchema>;
 
+/**
+ * "Suggest edit": corrections to an entry already published, on any entry of
+ * any storyline. Changes points in place or adds one; never moves or inserts
+ * entries, so nothing is renumbered.
+ */
+export const pointEditSchema = z.discriminatedUnion('op', [
+  z.object({
+    op: z.literal('change'),
+    /** Position of the point in the entry, from 0. */
+    index: z.number().int().min(0).max(NODE_LIMITS.points - 1),
+    point: newInfoPointSchema,
+  }),
+  z.object({ op: z.literal('add'), point: newInfoPointSchema }),
+]);
+export type PointEdit = z.infer<typeof pointEditSchema>;
+
+/** Body of `POST /v1/nodes/:id/edits`. */
+export const nodeEditSchema = z.object({
+  kind: z.literal('edit_node'),
+  /** Why the entry is wrong or incomplete, for the reviewer. */
+  reason: z.string().trim().min(1).max(500),
+  edits: z.array(pointEditSchema).min(1).max(NODE_LIMITS.points),
+});
+export type NodeEdit = z.infer<typeof nodeEditSchema>;
+
+/** Every kind of change a proposal can carry. */
+export const proposalChangeSchema = z.union([newInfoSchema, nodeEditSchema]);
+export type ProposalChange = z.infer<typeof proposalChangeSchema>;
+
 export const proposalStatusSchema = z.enum(['open', 'accepted', 'rejected', 'withdrawn', 'conflicted']);
 export type ProposalStatus = z.infer<typeof proposalStatusSchema>;
 
@@ -416,11 +445,14 @@ export const proposalSchema = z.object({
   status: proposalStatusSchema,
   authorHandle: handleSchema,
   branch: branchRefSchema,
-  /** The head node when the proposal was made. Review checks it is still the head. */
+  /**
+   * The node the proposal was made against. For new information, the head at
+   * the time; review checks it is still the head.
+   */
   baseNodeId: idSchema,
   /** The base node's `updatedAt` when the proposal was made, to spot edits made since. */
   baseUpdatedAt: dateTimeSchema,
-  change: newInfoSchema,
+  change: proposalChangeSchema,
   createdAt: dateTimeSchema,
 });
 export type Proposal = z.infer<typeof proposalSchema>;

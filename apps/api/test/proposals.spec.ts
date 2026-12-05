@@ -17,6 +17,8 @@ class FakeVerifier extends TokenVerifier {
     ['token-ada', { uid: 'uid-ada', emailVerified: true }],
     ['token-bob', { uid: 'uid-bob', emailVerified: false }],
     ['token-cy', { uid: 'uid-cy', emailVerified: true }],
+    ['token-dee', { uid: 'uid-dee', emailVerified: true }],
+    ['token-eve', { uid: 'uid-eve', emailVerified: true }],
   ]);
 
   async verify(token: string): Promise<Identity | null> {
@@ -31,6 +33,8 @@ const roomy = active.find((s) => s.nodes.at(-1)!.points.length < NODE_LIMITS.poi
 const head = roomy.nodes.at(-1)!;
 const older = roomy.nodes.at(-2)!;
 const ended = content.storylines.find((s) => s.status !== 'active')!;
+/** Any entry that is full, to check additions are refused. */
+const full = content.storylines.flatMap((s) => s.nodes).find((n) => n.points.length === NODE_LIMITS.points);
 
 const point = (date = head.occurredOn) => ({
   date,
@@ -83,7 +87,7 @@ describe('Add new info', () => {
     expect(proposal.baseNodeId).toBe(head.id);
     expect(proposal.baseUpdatedAt).toBe(head.updatedAt);
     expect(proposal.authorHandle).toMatch(/^reader_/);
-    expect(proposal.change.points[0]!.text).toBe('Trimmed.');
+    expect(proposal.change).toMatchObject({ points: [{ text: 'Trimmed.' }] });
   });
 
   it('records a new development', async () => {
@@ -162,5 +166,104 @@ describe('Add new info', () => {
       expect((await submit(head.id, body, 'token-cy')).status).toBe(201);
     }
     expect((await submit(head.id, body, 'token-cy')).status).toBe(429);
+  });
+});
+
+describe('Suggest edit', () => {
+  let app: NestFastifyApplication;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(TokenVerifier)
+      .useValue(new FakeVerifier())
+      .compile();
+    app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
+    configureApp(app, { WEB_ORIGINS: [], NODE_ENV: 'test' });
+    await app.init();
+    await app.getHttpAdapter().getInstance().ready();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  const edit = async (nodeId: string, payload: unknown, token?: string) => {
+    const response = await app.inject({
+      method: 'POST',
+      url: `/v1/nodes/${nodeId}/edits`,
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+      payload: payload as object,
+    });
+    return { status: response.statusCode, body: response.json(), headers: response.headers };
+  };
+
+  const fixed = (index: number) => ({
+    op: 'change',
+    index,
+    point: { ...point(older.occurredOn), text: 'A corrected version of this point.' },
+  });
+
+  it('records corrections to an older entry as an open proposal', async () => {
+    const result = await edit(
+      older.id,
+      { kind: 'edit_node', reason: '  The figure was wrong.  ', edits: [fixed(0), { op: 'add', point: point(older.occurredOn) }] },
+      'token-dee',
+    );
+    expect(result.status).toBe(201);
+    expect(result.headers['cache-control']).toBe('private, no-store');
+    const proposal = proposalSchema.parse(result.body);
+    expect(proposal.status).toBe('open');
+    expect(proposal.baseNodeId).toBe(older.id);
+    expect(proposal.baseUpdatedAt).toBe(older.updatedAt);
+    expect(proposal.change).toMatchObject({ kind: 'edit_node', reason: 'The figure was wrong.' });
+  });
+
+  it('takes corrections on the newest entry and on storylines that are over', async () => {
+    const body = { kind: 'edit_node', reason: 'Better source.', edits: [fixed(0)] };
+    expect((await edit(head.id, body, 'token-dee')).status).toBe(201);
+    expect((await edit(ended.nodes[0]!.id, body, 'token-dee')).status).toBe(201);
+  });
+
+  it('needs a signed-in account with a confirmed email address', async () => {
+    const body = { kind: 'edit_node', reason: 'Fix.', edits: [fixed(0)] };
+    expect((await edit(older.id, body)).status).toBe(401);
+    expect((await edit(older.id, body, 'token-bob')).status).toBe(403);
+    expect((await edit('00000000-0000-4000-8000-000000000000', body, 'token-eve')).status).toBe(404);
+  });
+
+  it('needs a reason, at least one edit and a sourced point', async () => {
+    const bad = [
+      { kind: 'edit_node', reason: '   ', edits: [fixed(0)] },
+      { kind: 'edit_node', reason: 'Fix.', edits: [] },
+      { kind: 'edit_node', reason: 'Fix.', edits: [{ ...fixed(0), point: { ...fixed(0).point, sourceUrl: null } }] },
+      { kind: 'edit_node', reason: 'Fix.', edits: [{ op: 'remove', index: 0 }] },
+    ];
+    for (const body of bad) expect((await edit(older.id, body, 'token-eve')).status).toBe(400);
+  });
+
+  it('refuses edits that do not fit the entry', async () => {
+    const current = older.points[0]!;
+    const same = { op: 'change', index: 0, point: { date: current.date, text: current.text, sourceUrl: current.sourceUrl } };
+    const cases: [unknown[], RegExp][] = [
+      [[{ ...fixed(0), index: older.points.length }], /no point/],
+      [[fixed(0), fixed(0)], /twice/],
+      [[{ ...fixed(0), point: { ...fixed(0).point, date: tomorrowPlus(3) } }], /future/],
+    ];
+    if (current.date && current.sourceUrl) cases.push([[same], /unchanged/]);
+    for (const [edits, message] of cases) {
+      const result = await edit(older.id, { kind: 'edit_node', reason: 'Fix.', edits }, 'token-eve');
+      expect(result.status).toBe(422);
+      expect(result.body.message).toMatch(message);
+    }
+    if (full) {
+      const result = await edit(full.id, { kind: 'edit_node', reason: 'More.', edits: [{ op: 'add', point: point(full.occurredOn) }] }, 'token-eve');
+      expect(result.status).toBe(422);
+      expect(result.body.message).toMatch(/full/);
+    }
+  });
+
+  it('does not change what readers see', async () => {
+    const response = await app.inject({ method: 'GET', url: `/v1/nodes/${older.id}` });
+    expect(response.json().points[0].text).toBe(older.points[0]!.text);
   });
 });

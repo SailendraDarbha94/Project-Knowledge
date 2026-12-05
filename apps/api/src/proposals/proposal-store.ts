@@ -1,4 +1,4 @@
-import type { NewInfo, ProposalStatus } from '@yggdrasil/shared';
+import type { ProposalChange, ProposalStatus } from '@yggdrasil/shared';
 
 /** A proposal as it is kept. Review and merging are not built yet, so nothing changes one after it is made. */
 export interface StoredProposal {
@@ -9,9 +9,10 @@ export interface StoredProposal {
   /** The handle when the proposal was made; a later rename does not follow it here. */
   authorHandle: string;
   storylineSlug: string;
+  /** The node it was made against: the head at the time for new information, the edited node for an edit. */
   baseNodeId: string;
   baseUpdatedAt: string;
-  change: NewInfo;
+  change: ProposalChange;
   createdAt: string;
 }
 

@@ -7,9 +7,16 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { NODE_LIMITS, type NewInfo, type Proposal } from '@yggdrasil/shared';
+import {
+  NODE_LIMITS,
+  type NewInfo,
+  type NodeEdit,
+  type Proposal,
+  type ProposalChange,
+} from '@yggdrasil/shared';
 import { v7 as uuidv7 } from 'uuid';
 import type { Account } from '../accounts/account-store.js';
+import type { Located } from '../db/content-index.js';
 import { ContentService } from '../db/content.service.js';
 import { ProposalStore, type StoredProposal } from './proposal-store.js';
 
@@ -26,6 +33,8 @@ function latestAllowedDay(now: Date): string {
   return new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
+const pointsWord = (n: number) => `${n} more ${n === 1 ? 'point' : 'points'}`;
+
 @Injectable()
 export class ProposalsService {
   constructor(
@@ -38,12 +47,7 @@ export class ProposalsService {
    * reviewed like any other change; nothing on the site changes until then.
    */
   async submitNewInfo(account: Account, nodeId: string, change: NewInfo): Promise<Proposal> {
-    if (!account.emailVerified) {
-      throw new ForbiddenException('Confirm your email address before adding information');
-    }
-
-    const located = this.content.current().locate(nodeId);
-    if (!located) throw new NotFoundException('No such entry');
+    const located = this.locate(account, nodeId);
     const { storyline, node } = located;
 
     if (storyline.status !== 'active') {
@@ -76,11 +80,74 @@ export class ProposalsService {
         throw new UnprocessableEntityException(
           room === 0
             ? 'This entry is full. Propose it as a new development instead'
-            : `This entry has room for ${room} more ${room === 1 ? 'point' : 'points'}. Propose the rest as a new development`,
+            : `This entry has room for ${pointsWord(room)}. Propose the rest as a new development`,
         );
       }
     }
 
+    return this.record(account, located, change);
+  }
+
+  /**
+   * Records corrections to an entry as an open proposal: points changed in
+   * place, or added where the entry has room. Any entry may be corrected,
+   * including those of storylines that are over.
+   */
+  async submitEdit(account: Account, nodeId: string, change: NodeEdit): Promise<Proposal> {
+    const located = this.locate(account, nodeId);
+    const { node } = located;
+
+    const changed = new Set<number>();
+    for (const edit of change.edits) {
+      if (edit.op !== 'change') continue;
+      const current = node.points[edit.index];
+      if (!current) {
+        throw new UnprocessableEntityException(`This entry has no point ${edit.index + 1}`);
+      }
+      if (changed.has(edit.index)) {
+        throw new UnprocessableEntityException(`Point ${edit.index + 1} is changed twice`);
+      }
+      changed.add(edit.index);
+      if (
+        current.date === edit.point.date &&
+        current.text === edit.point.text &&
+        current.sourceUrl === edit.point.sourceUrl
+      ) {
+        throw new UnprocessableEntityException(`Point ${edit.index + 1} is unchanged`);
+      }
+    }
+
+    const added = change.edits.filter((edit) => edit.op === 'add').length;
+    const room = NODE_LIMITS.points - node.points.length;
+    if (added > room) {
+      throw new UnprocessableEntityException(
+        room === 0 ? 'This entry is full, so no point can be added' : `This entry has room for ${pointsWord(room)}`,
+      );
+    }
+
+    const lastDay = latestAllowedDay(new Date());
+    if (change.edits.some((edit) => edit.point.date > lastDay)) {
+      throw new UnprocessableEntityException('A point is dated in the future');
+    }
+
+    return this.record(account, located, change);
+  }
+
+  /** The node a proposal is about, once the account may propose at all. */
+  private locate(account: Account, nodeId: string): Located {
+    if (!account.emailVerified) {
+      throw new ForbiddenException('Confirm your email address before proposing changes');
+    }
+    const located = this.content.current().locate(nodeId);
+    if (!located) throw new NotFoundException('No such entry');
+    return located;
+  }
+
+  private async record(
+    account: Account,
+    { storyline, node }: Located,
+    change: ProposalChange,
+  ): Promise<Proposal> {
     if ((await this.store.countOpenBy(account.id)) >= MAX_OPEN_PROPOSALS) {
       throw new HttpException(
         `You have ${MAX_OPEN_PROPOSALS} proposals waiting for review. Add more once some are reviewed`,
