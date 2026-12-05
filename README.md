@@ -39,6 +39,10 @@ Other commands, all from the repo root:
 | `pnpm emulators` | Starts a local Firebase Auth emulator on port 9099 |
 | `node apps/api/content/check.mjs` | Checks the drafted storylines against the content rules |
 | `node apps/api/content/check-links.mjs` | Asks every cited address whether it still exists |
+| `node apps/api/content/review.mjs` | Shows how many nodes a person has reviewed; with a storyline, walks you through reviewing it ([Reviewing content](#reviewing-content)) |
+
+The same type check, tests and content check run on every pull request and every push
+to `main` (`.github/workflows/ci.yml`).
 
 ## Sign-in
 
@@ -91,6 +95,27 @@ Wikipedia, dates in order.
 Passing the check means a draft is well formed and its links exist. It does not mean
 the facts are right. Every point has been checked once against its cited page by a second
 set of AI agents, which corrected about three in ten. No person has reviewed any of it.
+
+### Reviewing content
+
+A person reviews one node at a time: open every point's source, confirm it says what the
+point says, then mark the node reviewed. The site then shows it as checked by a person
+instead of "AI-drafted, not yet reviewed".
+
+```bash
+pnpm --filter @yggdrasil/shared build                          # once, so the script can load the rules
+node apps/api/content/review.mjs                               # how far review has got
+node apps/api/content/review.mjs ai-race --by <your-handle>    # review the nodes still to do
+node apps/api/content/review.mjs ai-race --by <your-handle> --node 3   # review one node again
+node apps/api/content/review.mjs ai-race --unmark 3            # take a review off
+```
+
+A point that does not hold: answer `n`, fix the file, and review the node again. The
+review is saved in the storyline's file with the reviewer's handle, the date and a
+fingerprint of the node. Editing a reviewed node voids its review: the site goes back
+to calling it AI-drafted, and `check.mjs` (and so CI) fails until someone reviews it
+again or takes the review off. Commit the file to publish a review; with Firestore, run
+`db:seed` afterwards.
 
 ## Layout
 

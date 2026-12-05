@@ -39,7 +39,9 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
   const notice = tree.provenance.includes('demo')
     ? { label: 'Demo data', detail: 'illustrative, not verified' }
     : tree.provenance.includes('ai_draft')
-      ? { label: 'AI-drafted', detail: 'not yet reviewed by people' }
+      ? tree.provenance.includes('reviewed')
+        ? { label: 'Partly reviewed', detail: 'entries not marked reviewed are AI-drafted' }
+        : { label: 'AI-drafted', detail: 'not yet reviewed by people' }
       : null;
 
   return (

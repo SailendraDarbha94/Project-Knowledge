@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import {
   DRAFT_TAGS,
   influenceDraftSchema,
+  isReviewCurrent,
   storylineDraftSchema,
   type StorylineDraft,
 } from '@yggdrasil/shared';
@@ -46,7 +47,8 @@ function recentPoints(draft: StorylineDraft): number {
 
 /**
  * The AI-drafted storylines under `apps/api/content`, as a graph ready to
- * load. Returns null when there are none, so a checkout without content
+ * load. Nodes a person has reviewed, and not changed since, load as
+ * `reviewed`; the rest as `ai_draft`. Returns null when there are none, so a checkout without content
  * still starts. Throws on a file that breaks the rules: wrong content must
  * not load quietly.
  */
@@ -105,7 +107,10 @@ export function loadDrafts(directory = CONTENT_DIR): Graph | null {
           tags: node.tags,
           points: node.points,
           media: node.media,
+          // A review counts only while the node is as the reviewer read it.
           updatedOn: draft.draftedOn,
+          // A review counts only while the node is as the reviewer read it.
+          ...(isReviewCurrent(node) && { provenance: 'reviewed' as const }),
         })),
       };
     }),
