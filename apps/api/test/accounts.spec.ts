@@ -139,6 +139,24 @@ describe('accounts API', () => {
 
     expect((await call('GET', 'token-grace')).body.handle).toMatch(/^reader_/);
   });
+
+  it('remembers which way a person wants branches to run', async () => {
+    const before = meSchema.parse((await call('GET', 'token-grace')).body);
+    expect(before.nodeOrder).toBe('newest_at_trunk');
+
+    const changed = await call('PATCH', 'token-grace', { nodeOrder: 'newest_at_tip' });
+    expect(changed.status).toBe(200);
+    expect(meSchema.parse(changed.body)).toEqual({ ...before, nodeOrder: 'newest_at_tip' });
+    expect((await call('GET', 'token-grace')).body.nodeOrder).toBe('newest_at_tip');
+    // One person's choice is theirs alone.
+    expect((await call('GET', 'token-ada')).body.nodeOrder).toBe('newest_at_trunk');
+
+    expect((await call('PATCH', 'token-grace', { nodeOrder: 'sideways' })).status).toBe(400);
+    // A refused handle leaves the rest of the request undone too.
+    const refused = await call('PATCH', 'token-grace', { handle: 'mimir', nodeOrder: 'newest_at_trunk' });
+    expect(refused.status).toBe(409);
+    expect((await call('GET', 'token-grace')).body.nodeOrder).toBe('newest_at_tip');
+  });
 });
 
 describe('accounts API without an identity provider', () => {

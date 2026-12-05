@@ -1,3 +1,5 @@
+import type { NodeOrder } from '@yggdrasil/shared';
+
 /**
  * An account. Firebase Authentication holds the email address and password;
  * this holds what the product itself knows about a person.
@@ -9,6 +11,8 @@ export interface Account {
   /** Copied from the sign-in token on each request, so jobs without a token can read it. */
   emailVerified: boolean;
   trustPoints: number;
+  /** Which way time runs along a thread on the tree, for this reader. */
+  nodeOrder: NodeOrder;
   createdAt: Date;
 }
 
@@ -29,6 +33,8 @@ export abstract class AccountStore {
   abstract rename(uid: string, handle: string): Promise<Account | null>;
 
   abstract setEmailVerified(uid: string, emailVerified: boolean): Promise<Account>;
+
+  abstract setNodeOrder(uid: string, nodeOrder: NodeOrder): Promise<Account>;
 
   /** Keeps these handles from ever being claimed, such as names the content gives its authors. */
   abstract reserveHandles(handles: string[]): Promise<void>;
@@ -63,6 +69,10 @@ export class MemoryAccountStore extends AccountStore {
 
   async setEmailVerified(uid: string, emailVerified: boolean): Promise<Account> {
     return this.put({ ...this.require(uid), emailVerified });
+  }
+
+  async setNodeOrder(uid: string, nodeOrder: NodeOrder): Promise<Account> {
+    return this.put({ ...this.require(uid), nodeOrder });
   }
 
   async reserveHandles(handles: string[]): Promise<void> {

@@ -1458,6 +1458,18 @@ button {
   color: var(--color-ink);
 }
 
+.account select {
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-ink);
+  color-scheme: dark;
+}
+
+.account select:focus-visible,
 .account input:focus-visible {
   border-color: rgba(255, 207, 122, 0.7);
   outline: none;

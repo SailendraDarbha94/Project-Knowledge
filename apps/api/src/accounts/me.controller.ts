@@ -23,6 +23,12 @@ export class MeController {
     @CurrentAccount() account: Account,
     @Body({ schema: updateMeSchema }) body: UpdateMe,
   ): Promise<Me> {
-    return this.accounts.toMe(await this.accounts.rename(account, body.handle));
+    // The handle first: it is the change that can be refused.
+    let changed = account;
+    if (body.handle !== undefined) changed = await this.accounts.rename(changed, body.handle);
+    if (body.nodeOrder !== undefined) {
+      changed = await this.accounts.setNodeOrder(changed, body.nodeOrder);
+    }
+    return this.accounts.toMe(changed);
   }
 }

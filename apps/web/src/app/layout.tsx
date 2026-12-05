@@ -50,9 +50,10 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
       className={`${geist.variable} ${newsreader.variable} ${cinzel.variable} antialiased`}
     >
       <body>
-        <Universe tree={tree} />
         {/* Who is signed in is found out in the browser, so this HTML stays the same for everyone and cacheable. */}
         <AccountProvider>
+          {/* Inside the provider: the tree is drawn the way the signed-in reader prefers. */}
+          <Universe tree={tree} />
           <header className="hud">
             <Link href="/" className="wordmark">
               Yggdrasil

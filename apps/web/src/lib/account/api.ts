@@ -4,7 +4,7 @@
  * cross-origin request. Personal data is fetched here, after the page has
  * painted, and never rendered into the shared, cached HTML.
  */
-import { meSchema, type Me } from '@yggdrasil/shared';
+import { meSchema, type Me, type UpdateMe } from '@yggdrasil/shared';
 
 export class AccountApiError extends Error {
   constructor(
@@ -40,6 +40,6 @@ export function fetchMe(token: string): Promise<Me> {
   return request(token);
 }
 
-export function renameMe(token: string, handle: string): Promise<Me> {
-  return request(token, { method: 'PATCH', body: JSON.stringify({ handle }) });
+export function updateMe(token: string, change: UpdateMe): Promise<Me> {
+  return request(token, { method: 'PATCH', body: JSON.stringify(change) });
 }
