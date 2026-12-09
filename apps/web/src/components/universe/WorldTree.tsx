@@ -294,6 +294,8 @@ interface WorldTreeProps {
   focus: Focus;
   light: Lighting;
   hover: Hover;
+  /** Whether the decorative motes of light drift around the crown. */
+  sparkles: boolean;
   onHover: (kind: NonNullable<Hover>['kind'], key: string, hovered: boolean) => void;
   onNavigate: (href: string) => void;
   /** Receives the group that sways, so labels can follow it. */
@@ -305,6 +307,7 @@ export function WorldTree({
   focus,
   light,
   hover,
+  sparkles,
   onHover,
   onNavigate,
   groupRef,
@@ -355,15 +358,17 @@ export function WorldTree({
         <sphereGeometry args={[0.07, 20, 20]} />
         <meshBasicMaterial color={baseColor} toneMapped={false} />
       </mesh>
-      <Sparkles
-        count={90}
-        scale={[9, 5.5, 4]}
-        position={[0, 3.1, 0]}
-        size={2.4}
-        speed={0.25}
-        opacity={0.5 * ambient}
-        color="#ffe6b0"
-      />
+      {sparkles && (
+        <Sparkles
+          count={90}
+          scale={[9, 5.5, 7]}
+          position={[0, 3.1, 0]}
+          size={2.4}
+          speed={0.25}
+          opacity={0.5 * ambient}
+          color="#ffe6b0"
+        />
+      )}
 
       {layout.filaments.map((curve, i) => (
         <Thread

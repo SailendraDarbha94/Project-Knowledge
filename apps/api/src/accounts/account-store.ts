@@ -13,6 +13,8 @@ export interface Account {
   trustPoints: number;
   /** Which way time runs along a thread on the tree, for this reader. */
   nodeOrder: NodeOrder;
+  /** Whether the decorative motes of light are drawn around the tree, for this reader. */
+  sparkles: boolean;
   createdAt: Date;
 }
 
@@ -35,6 +37,8 @@ export abstract class AccountStore {
   abstract setEmailVerified(uid: string, emailVerified: boolean): Promise<Account>;
 
   abstract setNodeOrder(uid: string, nodeOrder: NodeOrder): Promise<Account>;
+
+  abstract setSparkles(uid: string, sparkles: boolean): Promise<Account>;
 
   /** Keeps these handles from ever being claimed, such as names the content gives its authors. */
   abstract reserveHandles(handles: string[]): Promise<void>;
@@ -73,6 +77,10 @@ export class MemoryAccountStore extends AccountStore {
 
   async setNodeOrder(uid: string, nodeOrder: NodeOrder): Promise<Account> {
     return this.put({ ...this.require(uid), nodeOrder });
+  }
+
+  async setSparkles(uid: string, sparkles: boolean): Promise<Account> {
+    return this.put({ ...this.require(uid), sparkles });
   }
 
   async reserveHandles(handles: string[]): Promise<void> {

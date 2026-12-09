@@ -4,7 +4,9 @@
  * in the same place.
  *
  * Reading the tree: all storylines rise from one point as a bundle of threads
- * (the trunk), then part ways. Along each thread the head node (the present)
+ * (the trunk), then part ways. Seen from the front they fan out left to right;
+ * each also swings toward or away from the viewer, so the crown and the roots
+ * have depth and keep their shape when the tree is turned. Along each thread the head node (the present)
  * sits nearest the trunk and older nodes follow toward the tip, or the other
  * way round when the reader prefers threads that grow outward (`NodeOrder`).
  * Threads that merged into a storyline sprout from the node they fed, their
@@ -53,6 +55,10 @@ export interface PlacedBranch {
   parentSlug: string | null;
   /** Encloses the visible thread and the twigs hanging off it. */
   bounds: Box3;
+  /** Points along the visible thread and its twigs, for framing it in the camera. */
+  outline: Vector3[];
+  /** The camera angle around the trunk from which this thread is seen side-on. */
+  sideOn: number;
 }
 
 export interface PlacedLink {
@@ -85,12 +91,19 @@ export interface TreeLayout {
   branchBySlug: Map<string, PlacedBranch>;
   rootBySlug: Map<string, PlacedRoot>;
   bounds: Box3;
+  /** Points on every thread and root tip, for framing the whole tree. */
+  outline: Vector3[];
 }
 
 const UP = new Vector3(0, 1, 0);
 const TOWARD_VIEWER = new Vector3(0, 0, 1);
 const DEG = Math.PI / 180;
 const MAX_FAN = 74 * DEG;
+/** How far around the trunk a thread may swing out of the fan, toward or away from the viewer. */
+const MAX_SWING = 55 * DEG;
+/** Swinging barely moves a thread that stands upright, so those lean the same way instead. */
+const SWING_LEAN = 0.3;
+const GOLDEN = 0.618033988749895;
 const TRUNK_RADIUS = 0.11;
 
 /** Lengths a thread may take, as multiples of its natural length. */
@@ -129,6 +142,16 @@ function fan(count: number, maxSpread: number) {
     angle: -spread + (2 * spread * slot) / (count - 1),
     slot,
   })).sort((a, b) => Math.abs(a.angle) - Math.abs(b.angle) || b.angle - a.angle);
+}
+
+/**
+ * Where a slot sits between the back of the crown (-1) and its front (1).
+ * Steps of the golden ratio fill that range evenly however many slots there
+ * are, and never give two neighbours the same depth. A thread on its own
+ * stays in the middle.
+ */
+function swingOf(slot: number, count: number): number {
+  return count > 1 ? 2 * ((slot * GOLDEN) % 1) - 1 : 0;
 }
 
 /** A point on a strand spiralling up the trunk. */
@@ -188,18 +211,26 @@ function beyondTip(curve: CatmullRomCurve3, distance: number): Vector3 {
   return curve.getPointAt(1).addScaledVector(curve.getTangentAt(1), distance);
 }
 
-function boundsOf(curve: CatmullRomCurve3, from: number): Box3 {
-  const box = new Box3();
-  for (let i = 0; i <= 24; i++) {
-    box.expandByPoint(curve.getPointAt(lerp(from, 1, i / 24)));
-  }
-  return box;
+/** Evenly spaced points along a curve, from arc length `from` to its end. */
+function outlineOf(curve: CatmullRomCurve3, from: number): Vector3[] {
+  return Array.from({ length: 25 }, (_, i) => curve.getPointAt(lerp(from, 1, i / 24)));
+}
+
+/**
+ * The camera angle that looks across a thread instead of along it, so its
+ * nodes are spread over the view. Positive angles stand to the viewer's right.
+ */
+function sideOnAngle(from: Vector3, to: Vector3): number {
+  const x = to.x - from.x;
+  const z = to.z - from.z;
+  return Math.atan2(x >= 0 ? -z : z, Math.abs(x));
 }
 
 function growBranch(
   branch: BranchSummary,
   angle: number,
-  slot: number,
+  /** -1 swings the thread to the back of the crown, 1 to the front; see `swingOf`. */
+  swing: number,
   /** Scales the thread's length; see `LENGTH_STEPS`. */
   stagger: number,
   order: NodeOrder,
@@ -213,8 +244,15 @@ function growBranch(
     (2.3 + 0.32 * Math.min(branch.nodes.length, 8)) *
     (0.82 + 0.34 * Math.abs(Math.sin(angle))) *
     stagger;
-  const depth = (slot % 2 === 0 ? 1 : -1) * (0.12 + 0.2 * random());
-  const direction = new Vector3(Math.sin(angle), Math.cos(angle), depth).normalize();
+  // The thread keeps its tilt from the fan and is turned about the trunk, so
+  // it is as tall as before but points partly toward or away from the viewer.
+  const depth = Math.max(-1, Math.min(1, swing + 0.24 * (random() - 0.5)));
+  const direction = new Vector3(
+    Math.sin(angle) * Math.cos(depth * MAX_SWING),
+    Math.cos(angle),
+    Math.abs(Math.sin(angle)) * Math.sin(depth * MAX_SWING) +
+      depth * SWING_LEAN * Math.cos(angle),
+  ).normalize();
   const across = new Vector3(Math.cos(angle), -Math.sin(angle), 0);
   const phase = random() * Math.PI * 2;
   const twist = 1.6 + random() * 0.8;
@@ -244,6 +282,8 @@ function growBranch(
     'centripetal',
   );
   const uStart = arcFraction(curve, 3 / 7);
+  const outline = outlineOf(curve, uStart);
+  const tip = curve.getPointAt(1);
 
   return {
     branch,
@@ -251,10 +291,12 @@ function growBranch(
     radius: 0.026,
     uStart,
     nodes: placeNodes(branch, curve, uStart + 0.05, 0.94, order === 'newest_at_trunk', marks),
-    tip: curve.getPointAt(1),
+    tip,
     labelAt: beyondTip(curve, 0.3),
     parentSlug: null,
-    bounds: boundsOf(curve, uStart),
+    bounds: new Box3().setFromPoints(outline),
+    outline,
+    sideOn: sideOnAngle(outline[0], tip),
   };
 }
 
@@ -279,7 +321,7 @@ function growTwig(
     .clone()
     .multiplyScalar(0.5)
     .addScaledVector(across, 0.85 * sign)
-    .add(new Vector3(0, 0, (random() - 0.5) * 0.5))
+    .add(new Vector3(0, 0, (random() - 0.5) * 1.1))
     .normalize();
   const length = 1.0 + 0.3 * branch.nodes.length;
 
@@ -295,6 +337,8 @@ function growTwig(
     false,
     'centripetal',
   );
+  const outline = outlineOf(curve, 0);
+  const tip = curve.getPointAt(1);
 
   return {
     branch,
@@ -304,15 +348,19 @@ function growTwig(
     // A merged storyline ends where it joins its parent, so its last node
     // stays nearest that node whichever way the main threads run.
     nodes: placeNodes(branch, curve, 0.36, 0.92, true, marks),
-    tip: curve.getPointAt(1),
+    tip,
     labelAt: beyondTip(curve, 0.22),
     parentSlug: parent.branch.slug,
-    bounds: boundsOf(curve, 0),
+    bounds: new Box3().setFromPoints(outline),
+    outline,
+    sideOn: sideOnAngle(at.position, tip),
   };
 }
 
 /** How far left and right the root tips spread. */
 const ROOT_SPREAD = 3.4;
+/** How far toward the viewer (or away) a root tip may end. */
+const ROOT_REACH = 1.5;
 /** Root tips end on three levels in turn, so the labels of neighbours cannot collide. */
 const ROOT_DEPTHS = [0.62, 1.4, 1.0];
 
@@ -322,9 +370,11 @@ function growRoot(tag: Tag, slot: number, count: number): PlacedRoot {
   const tipX = lerp(-ROOT_SPREAD, ROOT_SPREAD, across);
   // The middle roots reach a little deeper, giving the whole system a bowl shape.
   const tipY = -(ROOT_DEPTHS[slot % 3] + 0.3 * (1 - Math.abs(2 * across - 1)));
-  // Deeper tips also sit nearer the viewer, so perspective widens the gap
-  // between the three levels instead of closing it.
-  const depth = [-0.35, 0.35, 0][slot % 3] + (random() - 0.5) * 0.1;
+  // Roots run out behind, in front of and beside the trunk in turn, so they
+  // hold the ground in every direction. Deeper tips sit nearer the viewer, so
+  // perspective widens the gap between the three levels instead of closing it.
+  const jitter = random() - 0.5;
+  const depth = [-1, 1, 0][slot % 3] * ROOT_REACH * (1 + 0.5 * jitter) + 0.5 * jitter;
   const phase = random() * Math.PI * 2;
 
   // A root plunges first, then runs out sideways, keeping the base of the tree clear.
@@ -363,7 +413,7 @@ function growFilaments(): CatmullRomCurve3[] {
     const direction = new Vector3(
       Math.sin(angle),
       Math.cos(angle),
-      (random() - 0.5) * 0.9,
+      (random() - 0.5) * 2,
     ).normalize();
     const split = trunkStrand(height, phase, twist);
     filaments.push(
@@ -388,7 +438,7 @@ function growFilaments(): CatmullRomCurve3[] {
   for (let i = 0; i < 9; i++) {
     const angle = lerp(-85, 85, random()) * DEG;
     const length = lerp(0.5, 1.1, random());
-    const depth = (random() - 0.5) * 1.2;
+    const depth = (random() - 0.5) * 2.4;
     const reach = (s: number) =>
       new Vector3(
         Math.sin(angle) * length * s,
@@ -431,7 +481,16 @@ export function layoutTree(
   const slots = fan(mains.length, MAX_FAN);
   mains.forEach((branch, i) => {
     const { angle, slot } = slots[i];
-    register(growBranch(branch, angle, slot, LENGTH_STEPS[slot % LENGTH_STEPS.length], order, marks));
+    register(
+      growBranch(
+        branch,
+        angle,
+        swingOf(slot, mains.length),
+        LENGTH_STEPS[slot % LENGTH_STEPS.length],
+        order,
+        marks,
+      ),
+    );
   });
 
   const twigsPerNode = new Map<string, number>();
@@ -445,6 +504,7 @@ export function layoutTree(
     const twig = growTwig(branch, parent, at, ordinal, marks);
     register(twig);
     parent.bounds.union(twig.bounds);
+    parent.outline.push(...twig.outline);
     drawnAsTwig.add(`${branch.headNodeId}>${at.node.id}`);
   }
 
@@ -476,10 +536,11 @@ export function layoutTree(
     growRoot(tag, rootSlots[i].slot, tree.tags.length),
   );
 
-  const bounds = new Box3();
-  for (const branch of branches) bounds.union(branch.bounds);
-  for (const root of roots) bounds.expandByPoint(root.tip);
-  bounds.expandByPoint(new Vector3(0, 0, 0));
+  const outline = [
+    new Vector3(0, 0, 0),
+    ...branches.flatMap((branch) => (branch.parentSlug ? [] : branch.outline)),
+    ...roots.map((root) => root.tip),
+  ];
 
   return {
     realm: tree.realm,
@@ -490,6 +551,7 @@ export function layoutTree(
     nodeById,
     branchBySlug,
     rootBySlug: new Map(roots.map((root) => [root.tag.slug, root])),
-    bounds,
+    bounds: new Box3().setFromPoints(outline),
+    outline,
   };
 }

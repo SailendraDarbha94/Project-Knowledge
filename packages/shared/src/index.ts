@@ -431,6 +431,13 @@ export type NodeOrder = z.infer<typeof nodeOrderSchema>;
 /** What a reader sees before choosing, and when signed out. */
 export const DEFAULT_NODE_ORDER: NodeOrder = 'newest_at_trunk';
 
+/**
+ * Whether the motes of light drifting around the crown are drawn. They are
+ * decoration and carry no information, so a reader may switch them off.
+ * This is what a reader sees before choosing, and when signed out.
+ */
+export const DEFAULT_SPARKLES = true;
+
 /** The signed-in account, as `GET /v1/me` returns it. Personal, so never cached. */
 export const meSchema = z.object({
   id: idSchema,
@@ -439,14 +446,19 @@ export const meSchema = z.object({
   emailVerified: z.boolean(),
   trustPoints: z.number().int(),
   nodeOrder: nodeOrderSchema,
+  sparkles: z.boolean(),
   createdAt: dateTimeSchema,
 });
 export type Me = z.infer<typeof meSchema>;
 
 /** Body of `PATCH /v1/me`: any of the things a person may change about their account. */
 export const updateMeSchema = z
-  .object({ handle: handleSchema.optional(), nodeOrder: nodeOrderSchema.optional() })
-  .refine((body) => body.handle !== undefined || body.nodeOrder !== undefined, {
+  .object({
+    handle: handleSchema.optional(),
+    nodeOrder: nodeOrderSchema.optional(),
+    sparkles: z.boolean().optional(),
+  })
+  .refine((body) => Object.values(body).some((value) => value !== undefined), {
     message: 'Nothing to change',
   });
 export type UpdateMe = z.infer<typeof updateMeSchema>;

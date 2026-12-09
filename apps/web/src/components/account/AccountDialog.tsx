@@ -245,6 +245,38 @@ function NodeOrderRow({ nodeOrder }: { nodeOrder: NodeOrder }) {
   );
 }
 
+function SparklesRow({ sparkles }: { sparkles: boolean }) {
+  const { setSparkles } = useAccount();
+  const task = useTask();
+
+  return (
+    <div className="account__row account__row--editing">
+      <dt>Sparkles</dt>
+      <dd>
+        <label>
+          <span className="sr-only">Sparkles around the tree</span>
+          <select
+            value={sparkles ? 'on' : 'off'}
+            disabled={task.busy}
+            onChange={(event) => {
+              const next = event.target.value === 'on';
+              void task.run(() => setSparkles(next));
+            }}
+          >
+            <option value="on">On</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+        <small>
+          The small lights that drift around the branches. They are decoration and mean
+          nothing.
+        </small>
+        <Note message={task.message} />
+      </dd>
+    </div>
+  );
+}
+
 export function ConfirmEmail({ email }: { email: string }) {
   const { resendVerification, recheck } = useAccount();
   const task = useTask();
@@ -321,6 +353,7 @@ function AccountView({ account }: { account: SignedIn }) {
           </div>
         )}
         {account.me && <NodeOrderRow nodeOrder={account.me.nodeOrder} />}
+        {account.me && <SparklesRow sparkles={account.me.sparkles} />}
       </dl>
       {account.meFailed && (
         <p className="account__note" data-kind="error" role="alert">

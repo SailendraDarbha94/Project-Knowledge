@@ -2,6 +2,7 @@
 
 import {
   DEFAULT_NODE_ORDER,
+  DEFAULT_SPARKLES,
   nodeOrderSchema,
   type Me,
   type NodeOrder,
@@ -50,35 +51,53 @@ interface AccountActions {
   rename(handle: string): Promise<void>;
   /** Saves which way this person wants threads to run on the tree. */
   setNodeOrder(nodeOrder: NodeOrder): Promise<void>;
+  /** Saves whether this person wants the decorative sparkles around the tree. */
+  setSparkles(sparkles: boolean): Promise<void>;
   /** A fresh sign-in token for a call to the API. Fails when nobody is signed in. */
   idToken(): Promise<string>;
 }
 
+/** How the tree is drawn for one reader. */
+interface TreeDisplay {
+  nodeOrder: NodeOrder;
+  sparkles: boolean;
+}
+
 const AccountContext = createContext<
-  (AccountActions & { account: AccountState; nodeOrder: NodeOrder }) | null
+  (AccountActions & TreeDisplay & { account: AccountState }) | null
 >(null);
 
 /**
- * The signed-in reader's branch order is also kept in this browser, so the
- * tree can be drawn their way at once on the next visit, before the server
- * has answered. It is forgotten on signing out.
+ * The signed-in reader's choices about the tree are also kept in this
+ * browser, so it can be drawn their way at once on the next visit, before the
+ * server has answered. They are forgotten on signing out.
  */
 const NODE_ORDER_KEY = 'yggdrasil:node-order';
+const SPARKLES_KEY = 'yggdrasil:sparkles';
 
-function rememberedNodeOrder(): NodeOrder | null {
+function rememberedDisplay(): Partial<TreeDisplay> {
   try {
-    const parsed = nodeOrderSchema.safeParse(window.localStorage.getItem(NODE_ORDER_KEY));
-    return parsed.success ? parsed.data : null;
+    const nodeOrder = nodeOrderSchema.safeParse(window.localStorage.getItem(NODE_ORDER_KEY));
+    const sparkles = window.localStorage.getItem(SPARKLES_KEY);
+    return {
+      nodeOrder: nodeOrder.success ? nodeOrder.data : undefined,
+      sparkles: sparkles === 'on' ? true : sparkles === 'off' ? false : undefined,
+    };
   } catch {
-    // Storage can be switched off; the preference still comes from the server.
-    return null;
+    // Storage can be switched off; the preferences still come from the server.
+    return {};
   }
 }
 
-function rememberNodeOrder(nodeOrder: NodeOrder | null): void {
+function rememberDisplay(display: TreeDisplay | null): void {
   try {
-    if (nodeOrder) window.localStorage.setItem(NODE_ORDER_KEY, nodeOrder);
-    else window.localStorage.removeItem(NODE_ORDER_KEY);
+    if (display) {
+      window.localStorage.setItem(NODE_ORDER_KEY, display.nodeOrder);
+      window.localStorage.setItem(SPARKLES_KEY, display.sparkles ? 'on' : 'off');
+    } else {
+      window.localStorage.removeItem(NODE_ORDER_KEY);
+      window.localStorage.removeItem(SPARKLES_KEY);
+    }
   } catch {
     // Nothing depends on this having worked.
   }
@@ -212,6 +231,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
             previous.status === 'signedIn' ? { ...previous, me, meFailed: false } : previous,
           );
         }),
+      setSparkles: (sparkles) =>
+        run(async (sdk) => {
+          const me = await updateMe(await idToken(sdk), { sparkles });
+          setAccount((previous) =>
+            previous.status === 'signedIn' ? { ...previous, me, meFailed: false } : previous,
+          );
+        }),
     };
   }, [sync]);
 
@@ -240,25 +266,33 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, [awaitingConfirmation, recheck]);
 
   // Read after mounting, so the first render matches the server's HTML.
-  const [remembered, setRemembered] = useState<NodeOrder | null>(null);
-  useEffect(() => setRemembered(rememberedNodeOrder()), []);
+  const [remembered, setRemembered] = useState<Partial<TreeDisplay>>({});
+  useEffect(() => setRemembered(rememberedDisplay()), []);
 
-  const saved = account.status === 'signedIn' ? account.me?.nodeOrder : undefined;
+  const me = account.status === 'signedIn' ? account.me : null;
+  const savedOrder = me?.nodeOrder;
+  const savedSparkles = me?.sparkles;
   const signedOut = account.status === 'signedOut';
   useEffect(() => {
-    if (saved) rememberNodeOrder(saved);
-    else if (signedOut) rememberNodeOrder(null);
-    if (saved || signedOut) setRemembered(saved ?? null);
-  }, [saved, signedOut]);
+    if (savedOrder !== undefined && savedSparkles !== undefined) {
+      const saved = { nodeOrder: savedOrder, sparkles: savedSparkles };
+      rememberDisplay(saved);
+      setRemembered(saved);
+    } else if (signedOut) {
+      rememberDisplay(null);
+      setRemembered({});
+    }
+  }, [savedOrder, savedSparkles, signedOut]);
 
-  // Signed out, everyone sees the default. While the account is still
+  // Signed out, everyone sees the defaults. While the account is still
   // loading, what this browser remembers stands in for the server's answer.
-  const nodeOrder =
-    saved ?? (account.status === 'unconfigured' ? null : remembered) ?? DEFAULT_NODE_ORDER;
+  const standIn = account.status === 'unconfigured' ? {} : remembered;
+  const nodeOrder = savedOrder ?? standIn.nodeOrder ?? DEFAULT_NODE_ORDER;
+  const sparkles = savedSparkles ?? standIn.sparkles ?? DEFAULT_SPARKLES;
 
   const value = useMemo(
-    () => ({ account, nodeOrder, ...actions }),
-    [account, nodeOrder, actions],
+    () => ({ account, nodeOrder, sparkles, ...actions }),
+    [account, nodeOrder, sparkles, actions],
   );
   return <AccountContext value={value}>{children}</AccountContext>;
 }
@@ -272,4 +306,9 @@ export function useAccount() {
 /** Which way threads run on the tree for whoever is reading. */
 export function useNodeOrder(): NodeOrder {
   return useAccount().nodeOrder;
+}
+
+/** Whether the decorative sparkles are drawn for whoever is reading. */
+export function useSparkles(): boolean {
+  return useAccount().sparkles;
 }

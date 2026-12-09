@@ -157,6 +157,21 @@ describe('accounts API', () => {
     expect(refused.status).toBe(409);
     expect((await call('GET', 'token-grace')).body.nodeOrder).toBe('newest_at_tip');
   });
+
+  it('remembers that a person switched the sparkles off', async () => {
+    const before = meSchema.parse((await call('GET', 'token-grace')).body);
+    expect(before.sparkles).toBe(true);
+
+    const changed = await call('PATCH', 'token-grace', { sparkles: false });
+    expect(changed.status).toBe(200);
+    expect(meSchema.parse(changed.body)).toEqual({ ...before, sparkles: false });
+    expect((await call('GET', 'token-grace')).body.sparkles).toBe(false);
+    // One person's choice is theirs alone.
+    expect((await call('GET', 'token-ada')).body.sparkles).toBe(true);
+
+    expect((await call('PATCH', 'token-grace', { sparkles: 'off' })).status).toBe(400);
+    expect((await call('PATCH', 'token-grace', { sparkles: true })).body.sparkles).toBe(true);
+  });
 });
 
 describe('accounts API without an identity provider', () => {

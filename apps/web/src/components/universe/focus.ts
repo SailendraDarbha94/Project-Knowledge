@@ -24,6 +24,8 @@ export const TAN_HALF_FOV = Math.tan((FOV * Math.PI) / 360);
 /** Below this width the branch panel stacks under the scene instead of beside it. */
 const WIDE = 900;
 const BRANCH_PANEL_WIDTH = 340;
+/** What a node's caption takes up beside it, in pixels; see `.node-label`. */
+const CAPTION_ROOM = 260;
 
 export interface CameraPose {
   position: Vector3;
@@ -45,9 +47,36 @@ function orbit(
   );
 }
 
-/** Distance at which a `width` × `height` rectangle fills the view. */
-function fit(width: number, height: number, aspect: number): number {
-  return Math.max(height, width / aspect) / 2 / TAN_HALF_FOV;
+/** The widest angle a pose turns the camera around the trunk; the controls allow a little more. */
+const MAX_TURN = 0.85;
+
+/**
+ * Distance from `target` at which every point is in view from `azimuth`, with
+ * `padX` × `padY` of room around them. `aspect` is the shape of the part of
+ * the view they must fit in. The threads have depth, so a point nearer the
+ * camera needs the camera further back than one behind the target.
+ */
+function fit(
+  points: Vector3[],
+  target: Vector3,
+  azimuth: number,
+  padX: number,
+  padY: number,
+  aspect: number,
+): number {
+  const sin = Math.sin(azimuth);
+  const cos = Math.cos(azimuth);
+  let distance = 0;
+  for (const point of points) {
+    const x = point.x - target.x;
+    const y = point.y - target.y;
+    const z = point.z - target.z;
+    const across = Math.abs(x * cos - z * sin) + padX / 2;
+    const up = Math.abs(y) + padY / 2;
+    const toward = x * sin + z * cos;
+    distance = Math.max(distance, toward + Math.max(up, across / aspect) / TAN_HALF_FOV);
+  }
+  return distance;
 }
 
 /**
@@ -64,9 +93,11 @@ export function poseFor(
   if (focus.kind === 'node') {
     const placed = layout.nodeById.get(focus.id);
     if (placed) {
-      // Successive nodes are approached from alternating sides.
-      const swing = placed.age % 2 === 0 ? 0.34 : -0.34;
-      const azimuth = MathUtils.clamp(placed.position.x * 0.08, -0.3, 0.3) + swing;
+      // Successive nodes are approached from alternating sides of the angle
+      // that looks across their thread.
+      const swing = placed.age % 2 === 0 ? 0.3 : -0.3;
+      const sideOn = layout.branchBySlug.get(placed.branch.slug)?.sideOn ?? 0;
+      const azimuth = MathUtils.clamp(sideOn * 0.7 + swing, -MAX_TURN, MAX_TURN);
       return {
         target: placed.position.clone(),
         position: orbit(placed.position, aspect < 1 ? 2.9 : 2.2, azimuth, 0.14),
@@ -79,17 +110,26 @@ export function poseFor(
     const placed = layout.branchBySlug.get(focus.slug);
     if (placed) {
       const center = placed.bounds.getCenter(new Vector3());
-      const size = placed.bounds.getSize(new Vector3());
       const wide = viewport.width >= WIDE;
-      const usableAspect = wide
-        ? (viewport.width - BRANCH_PANEL_WIDTH) / viewport.height
-        : aspect;
-      // Padding leaves room for the labels beside each node.
-      const distance = Math.max(fit(size.x + 2.4, size.y + 1.2, usableAspect), 3.4);
-      const azimuth = MathUtils.clamp(center.x * 0.13, -0.5, 0.5);
+      // A thread that runs toward or away from the viewer is looked at from
+      // the side, so its nodes do not bunch up behind one another.
+      const azimuth = MathUtils.clamp(placed.sideOn, -MAX_TURN, MAX_TURN);
+      // The captions beside the nodes need room. Beside the panel there is
+      // enough to keep them whole, so the thread is fitted into what is left
+      // between them; a narrow screen only gets some padding.
+      const distance = wide
+        ? fit(
+            placed.outline,
+            center,
+            azimuth,
+            0.3,
+            1.2,
+            (viewport.width - BRANCH_PANEL_WIDTH - 2 * CAPTION_ROOM) / viewport.height,
+          )
+        : fit(placed.outline, center, azimuth, 2.4, 1.2, aspect);
       return {
         target: center,
-        position: orbit(center, distance, azimuth, 0.1),
+        position: orbit(center, Math.max(distance, 3.4), azimuth, 0.1),
         shiftPx: wide ? BRANCH_PANEL_WIDTH / 2 : 0,
       };
     }
@@ -110,14 +150,14 @@ export function poseFor(
   }
 
   const center = layout.bounds.getCenter(new Vector3());
-  const size = layout.bounds.getSize(new Vector3());
+  // Aiming at the trunk keeps the tree turning about it when a visitor drags.
   center.z = 0;
   // Looking a little above the middle sets the tree lower, clear of the header.
   center.y += 0.15;
   // The padding leaves room for the names beyond the tips and the header above.
   return {
     target: center,
-    position: orbit(center, fit(size.x + 3.6, size.y + 2.3, aspect), 0, 0.05),
+    position: orbit(center, fit(layout.outline, center, 0, 3.6, 2.3, aspect), 0, 0.05),
     shiftPx: 0,
   };
 }

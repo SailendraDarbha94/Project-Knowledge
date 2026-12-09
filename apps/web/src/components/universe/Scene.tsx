@@ -6,7 +6,7 @@ import type { TreeSnapshot } from '@yggdrasil/shared';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Group } from 'three';
-import { useNodeOrder } from '@/components/account/AccountProvider';
+import { useNodeOrder, useSparkles } from '@/components/account/AccountProvider';
 import { Backdrop } from './Backdrop';
 import { CameraRig } from './CameraRig';
 import { focusFromPath, FOV } from './focus';
@@ -24,6 +24,7 @@ export default function Scene({ tree }: { tree: TreeSnapshot }) {
   const router = useRouter();
   const focus = useMemo(() => focusFromPath(pathname), [pathname]);
   const order = useNodeOrder();
+  const sparkles = useSparkles();
   const layout = useMemo(() => layoutTree(tree, order), [tree, order]);
   const light = useMemo(() => lighting(layout, focus), [layout, focus]);
   const navigate = useCallback((href: string) => router.push(href), [router]);
@@ -65,6 +66,7 @@ export default function Scene({ tree }: { tree: TreeSnapshot }) {
           focus={focus}
           light={light}
           hover={hover}
+          sparkles={sparkles}
           onHover={onHover}
           onNavigate={navigate}
           groupRef={treeGroup}

@@ -145,6 +145,7 @@ function accountStoreContract(open: () => Promise<AccountStore>) {
     emailVerified: false,
     trustPoints: 100,
     nodeOrder: 'newest_at_trunk',
+    sparkles: true,
     // Whole milliseconds, as an ISO date keeps them.
     createdAt: new Date(1_800_000_000_000 + counter++),
   });
@@ -229,6 +230,13 @@ function accountStoreContract(open: () => Promise<AccountStore>) {
     });
     expect((await store.findByUid('uid-ada'))?.nodeOrder).toBe('newest_at_tip');
   });
+
+  it('keeps the sparkles switched off', async () => {
+    const ada = account('uid-ada', 'ada');
+    await store.create(ada);
+    expect(await store.setSparkles('uid-ada', false)).toEqual({ ...ada, sparkles: false });
+    expect((await store.findByUid('uid-ada'))?.sparkles).toBe(false);
+  });
 }
 
 describe('content kept in memory', () => {
@@ -271,7 +279,7 @@ describe.skipIf(!emulator)('accounts kept in Firestore', () => {
   const apps: App[] = [];
   afterAll(() => Promise.all(apps.map((app) => deleteApp(app))));
 
-  it('reads an account stored before the branch order existed', async () => {
+  it('reads an account stored before its preferences existed', async () => {
     const { app, db } = freshFirestore();
     apps.push(app);
     await db.collection('users').doc('uid-old').set({
@@ -283,7 +291,9 @@ describe.skipIf(!emulator)('accounts kept in Firestore', () => {
     });
     const store = new FirestoreAccountStore(db);
     expect((await store.findByUid('uid-old'))?.nodeOrder).toBe('newest_at_trunk');
+    expect((await store.findByUid('uid-old'))?.sparkles).toBe(true);
     expect((await store.setNodeOrder('uid-old', 'newest_at_tip')).nodeOrder).toBe('newest_at_tip');
+    expect((await store.setSparkles('uid-old', false)).sparkles).toBe(false);
   });
 
   accountStoreContract(async () => {

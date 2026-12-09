@@ -29,6 +29,9 @@ export class MeController {
     if (body.nodeOrder !== undefined) {
       changed = await this.accounts.setNodeOrder(changed, body.nodeOrder);
     }
+    if (body.sparkles !== undefined) {
+      changed = await this.accounts.setSparkles(changed, body.sparkles);
+    }
     return this.accounts.toMe(changed);
   }
 }

@@ -3,7 +3,12 @@ import type {
   DocumentSnapshot,
   Firestore,
 } from 'firebase-admin/firestore';
-import { DEFAULT_NODE_ORDER, nodeOrderSchema, type NodeOrder } from '@yggdrasil/shared';
+import {
+  DEFAULT_NODE_ORDER,
+  DEFAULT_SPARKLES,
+  nodeOrderSchema,
+  type NodeOrder,
+} from '@yggdrasil/shared';
 import { z } from 'zod';
 import { AccountStore, type Account } from './account-store.js';
 
@@ -23,8 +28,9 @@ const accountDocSchema = z.object({
   handle: z.string(),
   emailVerified: z.boolean(),
   trustPoints: z.number().int(),
-  // Accounts made before this preference existed have no such field.
+  // Accounts made before these preferences existed have no such fields.
   nodeOrder: nodeOrderSchema.default(DEFAULT_NODE_ORDER),
+  sparkles: z.boolean().default(DEFAULT_SPARKLES),
   createdAt: z.iso.datetime(),
 });
 
@@ -56,6 +62,7 @@ export class FirestoreAccountStore extends AccountStore {
         emailVerified: account.emailVerified,
         trustPoints: account.trustPoints,
         nodeOrder: account.nodeOrder,
+        sparkles: account.sparkles,
         createdAt: account.createdAt.toISOString(),
       });
       tx.create(handle, { uid: account.firebaseUid });
@@ -96,6 +103,16 @@ export class FirestoreAccountStore extends AccountStore {
       if (!snapshot.exists) throw new Error(`No account for sign-in "${uid}"`);
       tx.update(user, { nodeOrder });
       return { ...fromDoc(snapshot), nodeOrder };
+    });
+  }
+
+  async setSparkles(uid: string, sparkles: boolean): Promise<Account> {
+    const user = this.users.doc(uid);
+    return this.db.runTransaction(async (tx) => {
+      const snapshot = await tx.get(user);
+      if (!snapshot.exists) throw new Error(`No account for sign-in "${uid}"`);
+      tx.update(user, { sparkles });
+      return { ...fromDoc(snapshot), sparkles };
     });
   }
 

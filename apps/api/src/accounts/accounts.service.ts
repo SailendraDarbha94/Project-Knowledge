@@ -1,6 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { ConflictException, Injectable } from '@nestjs/common';
-import { DEFAULT_NODE_ORDER, type Me, type NodeOrder } from '@yggdrasil/shared';
+import {
+  DEFAULT_NODE_ORDER,
+  DEFAULT_SPARKLES,
+  type Me,
+  type NodeOrder,
+} from '@yggdrasil/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { AccountStore, type Account } from './account-store.js';
 import type { Identity } from './token-verifier.js';
@@ -57,6 +62,7 @@ export class AccountsService {
         emailVerified: identity.emailVerified,
         trustPoints: STARTING_TRUST,
         nodeOrder: DEFAULT_NODE_ORDER,
+        sparkles: DEFAULT_SPARKLES,
         createdAt: new Date(),
       });
       if (account) return this.syncVerified(account, identity);
@@ -80,6 +86,11 @@ export class AccountsService {
     return this.store.setNodeOrder(account.firebaseUid, nodeOrder);
   }
 
+  async setSparkles(account: Account, sparkles: boolean): Promise<Account> {
+    if (sparkles === account.sparkles) return account;
+    return this.store.setSparkles(account.firebaseUid, sparkles);
+  }
+
   toMe(account: Account): Me {
     return {
       id: account.id,
@@ -87,6 +98,7 @@ export class AccountsService {
       emailVerified: account.emailVerified,
       trustPoints: account.trustPoints,
       nodeOrder: account.nodeOrder,
+      sparkles: account.sparkles,
       createdAt: account.createdAt.toISOString(),
     };
   }
