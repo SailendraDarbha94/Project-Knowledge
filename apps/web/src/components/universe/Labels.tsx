@@ -5,6 +5,7 @@ import { REALMS } from '@yggdrasil/shared';
 import Link from 'next/link';
 import {
   useCallback,
+  useMemo,
   type CSSProperties,
   type ReactNode,
   type RefObject,
@@ -39,6 +40,10 @@ export function LabelProjector({
   registry: LabelRegistry;
   tree: RefObject<Group | null>;
 }) {
+  // What each label was last given, so that one which has not moved costs
+  // nothing: no string built for it, and no style for the browser to parse.
+  const written = useMemo(() => new WeakMap<HTMLElement, string>(), []);
+
   useFrame(({ camera, size }) => {
     for (const { element, position } of registry.values()) {
       projected.copy(position);
@@ -48,8 +53,15 @@ export function LabelProjector({
       const behindCamera = projected.z > 1;
       const x = (projected.x * 0.5 + 0.5) * size.width;
       const y = (-projected.y * 0.5 + 0.5) * size.height;
-      element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-      element.style.visibility = behindCamera ? 'hidden' : 'visible';
+      const place = behindCamera ? 'hidden' : `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      if (written.get(element) === place) continue;
+      written.set(element, place);
+      if (behindCamera) {
+        element.style.visibility = 'hidden';
+      } else {
+        element.style.transform = place;
+        element.style.visibility = 'visible';
+      }
     }
   });
   return null;

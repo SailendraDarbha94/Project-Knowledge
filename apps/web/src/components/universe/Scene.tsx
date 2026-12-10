@@ -10,9 +10,11 @@ import { useNodeOrder, useSparkles } from '@/components/account/AccountProvider'
 import { Backdrop } from './Backdrop';
 import { CameraRig } from './CameraRig';
 import { focusFromPath, FOV } from './focus';
+import { FramePacer } from './FramePacer';
 import { LabelProjector, Labels, type LabelRegistry } from './Labels';
 import { layoutTree } from './layout';
 import { lighting, type Hover } from './lighting';
+import { useLowPower } from './power';
 import { WorldTree } from './WorldTree';
 
 /**
@@ -25,6 +27,7 @@ export default function Scene({ tree }: { tree: TreeSnapshot }) {
   const focus = useMemo(() => focusFromPath(pathname), [pathname]);
   const order = useNodeOrder();
   const sparkles = useSparkles();
+  const power = useLowPower();
   const layout = useMemo(() => layoutTree(tree, order), [tree, order]);
   const light = useMemo(() => lighting(layout, focus), [layout, focus]);
   const navigate = useCallback((href: string) => router.push(href), [router]);
@@ -49,31 +52,44 @@ export default function Scene({ tree }: { tree: TreeSnapshot }) {
     };
   }, [hover]);
 
+  // The stylesheet eases off too: see "Low power" in globals.css.
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-low-power', power.low);
+    return () => document.documentElement.removeAttribute('data-low-power');
+  }, [power.low]);
+
   const treeGroup = useRef<Group>(null);
   const labels = useMemo<LabelRegistry>(() => new Map(), []);
 
   return (
     <>
       <Canvas
-        dpr={[1, 1.75]}
+        // Most of the cost of a frame is the number of pixels in it. Low power
+        // draws one per CSS pixel, a third as many as a high-density screen gets.
+        dpr={power.low ? 1 : [1, 1.75]}
+        // `FramePacer` draws the frames.
+        frameloop="never"
         // Starts far out; the first pose flies in from here.
         camera={{ fov: FOV, near: 0.1, far: 400, position: [0, 1.5, 26] }}
         gl={{ antialias: false, powerPreference: 'high-performance' }}
       >
+        <FramePacer low={power.low} setting={power.setting} />
         <Backdrop />
         <WorldTree
           layout={layout}
           focus={focus}
           light={light}
           hover={hover}
-          sparkles={sparkles}
+          sparkles={sparkles && !power.low}
           onHover={onHover}
           onNavigate={navigate}
           groupRef={treeGroup}
         />
         <CameraRig layout={layout} focus={focus} />
         <LabelProjector registry={labels} tree={treeGroup} />
-        <EffectComposer multisampling={4}>
+        {/* The glow stays in low power, since the tree is made of it. Some edge
+            smoothing stays too: without any, the thinnest threads break into dots. */}
+        <EffectComposer multisampling={power.low ? 2 : 4}>
           <Bloom
             mipmapBlur
             intensity={1.1}

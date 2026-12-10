@@ -2,6 +2,12 @@
 
 import { NODE_ORDERS, type NodeOrder } from '@yggdrasil/shared';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  LOW_POWER_SETTINGS,
+  setLowPowerSetting,
+  useLowPower,
+  type LowPowerSetting,
+} from '@/components/universe/power';
 import { authEmulatorUrl } from '@/lib/account/config';
 import { useAccount, type AccountState } from './AccountProvider';
 
@@ -277,6 +283,48 @@ function SparklesRow({ sparkles }: { sparkles: boolean }) {
   );
 }
 
+const LOW_POWER_LABELS: Record<LowPowerSetting, string> = {
+  auto: 'Automatic',
+  on: 'On',
+  off: 'Off',
+};
+
+/** Unlike the rows above it, this one is about the device, so it is kept in this browser. */
+function LowPowerRow() {
+  const { setting, low } = useLowPower();
+
+  return (
+    <div className="account__row account__row--editing">
+      <dt>Low power</dt>
+      <dd>
+        <label>
+          <span className="sr-only">Low power mode</span>
+          <select
+            value={setting}
+            onChange={(event) => setLowPowerSetting(event.target.value as LowPowerSetting)}
+          >
+            {LOW_POWER_SETTINGS.map((option) => (
+              <option key={option} value={option}>
+                {LOW_POWER_LABELS[option]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <small>
+          {setting === 'auto'
+            ? low
+              ? 'On right now, because the tree was running slowly.'
+              : 'Comes on by itself when the tree runs slowly, such as while you share your screen on a call.'
+            : setting === 'on'
+              ? 'The tree is drawn less sharply and less often, and without sparkles.'
+              : 'The tree is always drawn in full detail.'}{' '}
+          Kept on this device.
+        </small>
+      </dd>
+    </div>
+  );
+}
+
 export function ConfirmEmail({ email }: { email: string }) {
   const { resendVerification, recheck } = useAccount();
   const task = useTask();
@@ -354,6 +402,7 @@ function AccountView({ account }: { account: SignedIn }) {
         )}
         {account.me && <NodeOrderRow nodeOrder={account.me.nodeOrder} />}
         {account.me && <SparklesRow sparkles={account.me.sparkles} />}
+        <LowPowerRow />
       </dl>
       {account.meFailed && (
         <p className="account__note" data-kind="error" role="alert">

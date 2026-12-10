@@ -1779,6 +1779,16 @@ button {
   }
 }
 
+/*
+ * Low power. A panel that blurs what is behind it has the browser blur the
+ * moving scene again on every frame, under every panel. The panels are nearly
+ * opaque already, so in low power they do without.
+ */
+html[data-low-power] *,
+html[data-low-power] ::backdrop {
+  backdrop-filter: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
