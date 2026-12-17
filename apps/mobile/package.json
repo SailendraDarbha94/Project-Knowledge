@@ -1,0 +1,38 @@
+{
+  "name": "@yggdrasil/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "~58.0.19",
+    "@react-three/fiber": "^9.8.2",
+    "@yggdrasil/shared": "workspace:*",
+    "@yggdrasil/tree": "workspace:*",
+    "expo": "~58.1.4",
+    "expo-asset": "~58.0.21",
+    "expo-constants": "~58.0.16",
+    "expo-file-system": "~58.0.18",
+    "expo-gl": "~58.0.4",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-web": "~0.21.4",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "@types/three": "^0.187.0",
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.2"
+  }
+}

@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "turbo run dev",
+    "mobile": "pnpm --filter @yggdrasil/shared --filter @yggdrasil/tree build && pnpm --filter @yggdrasil/mobile start",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",

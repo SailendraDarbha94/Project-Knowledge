@@ -1,5 +1,5 @@
-import type { Focus } from './focus';
-import type { PlacedBranch, TreeLayout } from './layout';
+import type { Focus } from './focus.js';
+import type { PlacedBranch, TreeLayout } from './layout.js';
 
 /** What the pointer is over in the scene. */
 export type Hover = { kind: 'node' | 'branch' | 'root'; key: string } | null;

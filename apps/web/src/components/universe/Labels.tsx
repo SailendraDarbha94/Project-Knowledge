@@ -13,15 +13,16 @@ import {
 import { Vector3, type Group } from 'three';
 import { formatDay } from '@/lib/format';
 import { tagHref } from '@/lib/links';
-import type { Focus } from './focus';
-import type { PlacedNode, TreeLayout } from './layout';
 import {
   ROOT_REST_LEVEL,
   showsBranchLabel,
   showsNodeLabels,
+  type Focus,
   type Hover,
   type Lighting,
-} from './lighting';
+  type PlacedNode,
+  type TreeLayout,
+} from '@yggdrasil/tree';
 
 /**
  * Labels are ordinary DOM links laid over the canvas, so they are crisp,

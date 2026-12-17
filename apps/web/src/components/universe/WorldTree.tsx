@@ -19,15 +19,19 @@ import {
   type Vector3,
 } from 'three';
 import { tagHref } from '@/lib/links';
-import type { Focus } from './focus';
-import type { PlacedBranch, PlacedNode, TreeLayout } from './layout';
-import { ROOT_REST_LEVEL, type Hover, type Lighting } from './lighting';
 import {
   createThreadMaterial,
   glowTexture,
+  ROOT_REST_LEVEL,
   taperedTube,
   threadClock,
-} from './materials';
+  type Focus,
+  type Hover,
+  type Lighting,
+  type PlacedBranch,
+  type PlacedNode,
+  type TreeLayout,
+} from '@yggdrasil/tree';
 
 const GOLD = '#ffcf7a';
 const ROOT_COLOR = '#d9a653';

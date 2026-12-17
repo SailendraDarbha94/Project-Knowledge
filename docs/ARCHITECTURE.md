@@ -29,6 +29,7 @@ recommendations and designs that are **not built yet**, except where they say so
 | Sparkles preference | Built, 2 tests (9 December 2026). The motes of light drifting around the crown are decoration; an account can switch them off. On by default, and for signed-out readers. Stored on the account (`sparkles`) and remembered in the browser the same way as the branch order |
 | Tree with depth | Built, looked at in a browser from the front and turned to both limits (9 December 2026). Branches and roots swing toward and away from the viewer as well as fanning left to right, so the tree keeps its shape when turned instead of flattening. The close-up of a storyline looks across its thread, not along it |
 | Low power mode | Built, 8 tests, and tried in a browser with a software renderer (10 December 2026); not yet tried on a real call. For a device that is busy with something else, such as sharing its screen, or simply slow. The scene is then drawn at one pixel per CSS pixel instead of up to 1.75, 30 times a second instead of on every tick of the display, with lighter edge smoothing, no sparkles, and no blur behind the panels. The glow stays. Left on Automatic, the scene times its own frames: under 40 a second for 3 seconds running switches low power on, and full detail is tried again after 1, 3 and 10 minutes, then no more until the page is reloaded (`frameRate.ts`). The setting (Automatic, On, Off) sits in the account dialog but is kept in the browser, not on the account, because it is about the device. Signed-out readers get Automatic and have no switch |
+| Mobile app (`apps/mobile`) | First version built, 21 tests, run in a browser at phone size and bundled for iOS and Android (17 December 2026). **Not yet opened on a real phone.** Reads the tree, storylines, entries and tags; no sign-in. Section 8 has the detail |
 | Reviewing and merging proposals, asking and answering, votes, watchers, bookmarks, trust changes, AI checks | **Not built.** Proposals pile up as `open` until review exists |
 | Rate limits | **Not built**, including on sign-in routes |
 | Storage: in memory, or in Firestore (`DATABASE`) | Built. In memory: 20 tests. Firestore: 16 tests that run against its local emulator (`pnpm test:firestore`, which needs Java). On 4 December 2026 the tree and account tests also passed with the whole API on the emulator, and a storyline changed in the emulator showed on the running site about a minute later with no restart. The same day the 13 storylines were written to the real project's Firestore and the site was served from it. An account made by signing in was stored there and was still there after the API restarted. **Renaming a handle has not been tried on the real database.** Postgres, which this replaced that day, is gone |
@@ -61,8 +62,9 @@ browser ── HTML/RSC ──> Next.js (apps/web) ── JSON ──> NestJS (a
 - With no Firebase project configured, sign-in is off and everything else works.
 - The API answers public reads from content it holds in memory, not from the database.
   "How it is stored" in section 2 says how that stays current.
-- Tree layout is computed in the browser by a pure, deterministic function
-  (`layout.ts`), so the same data always draws the same tree.
+- Tree layout is computed on the device by a pure, deterministic function
+  (`layout.ts` in `packages/tree`), so the same data always draws the same tree, on the
+  website and in the mobile app alike.
 
 ## 2. The model
 
@@ -359,15 +361,76 @@ own version straight away, from the answer to their write, not from a cached pag
 - The pictures inside nodes will outweigh everything above once real content exists.
   Serve them resized and in modern formats, lazily.
 
-## 8. Native apps later
+## 8. The mobile app
 
-- The API is plain versioned JSON, so Kotlin and Swift clients can be generated from
-  an OpenAPI document derived from the shared schemas. Not generated yet.
-- Sign-in is already token-based: the API accepts a Firebase ID token as a bearer
-  token and uses no cookies. Firebase has Kotlin and Swift SDKs that produce the
-  same token, so the apps need nothing new from the API.
-- The 3D tree is the expensive part to port. Moving layout to the API (section 5)
-  means each app only has to draw curves and points it is handed.
+Started on 17 December 2026, as `apps/mobile`: one app for iOS and Android, written in
+React Native with Expo (SDK 58). It is a native app, not the website in a frame: its
+panels, lists and gestures are the phone's own, and the tree is drawn by the phone's
+graphics chip through `expo-gl`.
+
+### What it shares with the website
+
+- **The API and its contract.** It calls the same `/v1` endpoints and parses every
+  answer against `packages/shared`.
+- **The tree.** `packages/tree` holds everything about the tree that does not depend
+  on a screen: the layout, the camera pose for each thing a reader can open, how
+  brightly each thread burns, the thread material and its shader, and the frame-rate
+  watcher. Both apps import it, so a storyline sits in the same place in each and a
+  change to the tree's shape is made once.
+- **The scene library.** Both use three.js through React Three Fiber, which has a
+  build for React Native. The components that draw the tree are separate
+  (`WorldTree.tsx` on the web, `Tree.tsx` in the app) because of the differences below.
+
+### What differs, and why
+
+| Website | Mobile app | Why |
+| --- | --- | --- |
+| Glow from a bloom pass over the whole picture | Each thread carries a wider, see-through tube of its own colour (`glow.ts`) | Bloom redraws the screen several times a frame. A phone's canvas cannot be drawn at less than full resolution through `expo-gl`, which also lacks multisampled render buffers, so the pass would be costly and might not work on every phone |
+| Names appear when a thread is pointed at | Names of the whole tree's storylines and tags are shown outright. One that would overlap a more important one waits until there is room, as labels do on a map | A phone has no pointer to hover with |
+| Clicks are matched to invisible shapes in the scene | A touch goes to the nearest node or thread on screen within a fingertip's reach (`picking.ts`). Where nodes are too close together to tell apart, it opens the storyline | A thread is a few pixels wide and a fingertip is not |
+| Camera controls from a library that listens to the browser's pointer events | The orbit is worked out in `CameraRig.tsx`: one finger turns, two zoom | A phone has no such events |
+| A storyline's panel stands beside the scene on a wide screen | Panels slide up from below; the camera frames its subject in what is left above them | A phone is narrow and upright |
+| A tag is looked at from down among the roots | The whole tree stays in view with the tag's storylines lit | The panel takes half the screen |
+| Each page is an address | One screen; what is open is a trail the back gesture walks (`nav.ts`) | Deep links are not built yet |
+| Nebula, drifting rocks, sparkles | Stars only | Left out until the tree has been timed on real phones |
+
+### What is and is not known to work
+
+Checked in the cloud container where it was written: the type check; 21 unit tests of
+the parts that need no phone (the trail, touch matching, date and count formatting);
+Metro bundling the app for iOS and for Android to Hermes bytecode; the development
+server answering Expo Go's request for the app; and every screen in a browser at phone
+size, where React Native's views run through `react-native-web` and the scene through
+the browser's WebGL, with one-finger and two-finger gestures sent as touch events.
+
+**Not checked: the app on a phone.** The container cannot run an iPhone or Android
+emulator. So these are still open, in order of how likely they are to need work:
+
+1. Whether `expo-gl` draws the scene as the browser does. The scene keeps to the plain
+   parts of WebGL for that reason: no render targets, no float textures, no
+   post-processing, one small data texture.
+2. Frame rate. There are about 300 draw calls on the Now tree and every node is
+   animated from JavaScript each frame. If that is slow, the next step is drawing all
+   node orbs as one instanced mesh, which the website needs too (section 9).
+3. How the gestures feel under a real finger, and whether panels and the header sit
+   correctly around notches and home indicators.
+
+### Not built yet
+
+- Sign-in, and with it "Add new info", "Suggest edit" and the account's preferences
+  (branch order, sparkles). The API needs nothing new: it accepts a Firebase ID token
+  as a bearer token and uses no cookies.
+- Deep links, so that a shared address opens the app at a storyline or entry.
+- Store builds. Nothing is set up for them: no bundle identifiers, no EAS project, no
+  icons beyond Expo's placeholders. A store build also needs the API hosted somewhere
+  public (section 7), and Apple requires that an app with accounts lets a person
+  delete theirs from inside it, which the product does not offer yet.
+- Tablets and landscape. The app is locked upright and uses the phone layout on a tablet.
+
+### Later
+
+Moving layout to the API (section 5) would hand every client finished positions. It is
+not needed while both clients are JavaScript and share `packages/tree`.
 
 ## 9. Decisions and open questions
 

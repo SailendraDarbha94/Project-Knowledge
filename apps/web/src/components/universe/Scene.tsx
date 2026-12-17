@@ -3,17 +3,15 @@
 import { Canvas } from '@react-three/fiber';
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
 import type { TreeSnapshot } from '@yggdrasil/shared';
+import { focusFromPath, FOV, layoutTree, lighting, type Hover } from '@yggdrasil/tree';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Group } from 'three';
 import { useNodeOrder, useSparkles } from '@/components/account/AccountProvider';
 import { Backdrop } from './Backdrop';
 import { CameraRig } from './CameraRig';
-import { focusFromPath, FOV } from './focus';
 import { FramePacer } from './FramePacer';
 import { LabelProjector, Labels, type LabelRegistry } from './Labels';
-import { layoutTree } from './layout';
-import { lighting, type Hover } from './lighting';
 import { useLowPower } from './power';
 import { WorldTree } from './WorldTree';
 

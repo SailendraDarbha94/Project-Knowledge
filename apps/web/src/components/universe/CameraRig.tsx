@@ -3,8 +3,7 @@
 import { CameraControls, CameraControlsImpl } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
-import { poseFor, TAN_HALF_FOV, type Focus } from './focus';
-import type { TreeLayout } from './layout';
+import { poseFor, TAN_HALF_FOV, type Focus, type TreeLayout } from '@yggdrasil/tree';
 
 const { ACTION } = CameraControlsImpl;
 

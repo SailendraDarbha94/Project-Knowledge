@@ -1,5 +1,5 @@
 import { MathUtils, Vector3 } from 'three';
-import type { TreeLayout } from './layout';
+import type { TreeLayout } from './layout.js';
 
 /** What the URL says the visitor is looking at. The scene follows it. */
 export type Focus =
@@ -86,7 +86,22 @@ function fit(
 export function poseFor(
   focus: Focus,
   layout: TreeLayout,
-  viewport: { width: number; height: number },
+  viewport: {
+    width: number;
+    height: number;
+    /**
+     * Whether a storyline's panel stands beside the scene and takes room from
+     * it. Left out, that is so on a wide view, as on the website. The mobile
+     * app says no: its panels slide up from below at any width.
+     */
+    sidePanel?: boolean;
+    /**
+     * World units kept clear around the whole tree and around a storyline,
+     * across and up. Left out, it is what the website's names and captions
+     * need. The mobile app draws fewer of those and has less width to give.
+     */
+    room?: { tree?: readonly [number, number]; branch?: readonly [number, number] };
+  },
 ): CameraPose {
   const aspect = viewport.width / viewport.height;
 
@@ -110,7 +125,7 @@ export function poseFor(
     const placed = layout.branchBySlug.get(focus.slug);
     if (placed) {
       const center = placed.bounds.getCenter(new Vector3());
-      const wide = viewport.width >= WIDE;
+      const wide = viewport.sidePanel ?? viewport.width >= WIDE;
       // A thread that runs toward or away from the viewer is looked at from
       // the side, so its nodes do not bunch up behind one another.
       const azimuth = MathUtils.clamp(placed.sideOn, -MAX_TURN, MAX_TURN);
@@ -126,7 +141,14 @@ export function poseFor(
             1.2,
             (viewport.width - BRANCH_PANEL_WIDTH - 2 * CAPTION_ROOM) / viewport.height,
           )
-        : fit(placed.outline, center, azimuth, 2.4, 1.2, aspect);
+        : fit(
+            placed.outline,
+            center,
+            azimuth,
+            viewport.room?.branch?.[0] ?? 2.4,
+            viewport.room?.branch?.[1] ?? 1.2,
+            aspect,
+          );
       return {
         target: center,
         position: orbit(center, Math.max(distance, 3.4), azimuth, 0.1),
@@ -157,7 +179,19 @@ export function poseFor(
   // The padding leaves room for the names beyond the tips and the header above.
   return {
     target: center,
-    position: orbit(center, fit(layout.outline, center, 0, 3.6, 2.3, aspect), 0, 0.05),
+    position: orbit(
+      center,
+      fit(
+        layout.outline,
+        center,
+        0,
+        viewport.room?.tree?.[0] ?? 3.6,
+        viewport.room?.tree?.[1] ?? 2.3,
+        aspect,
+      ),
+      0,
+      0.05,
+    ),
     shiftPx: 0,
   };
 }

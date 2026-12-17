@@ -2,7 +2,7 @@
 
 import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { AutoPower } from './frameRate';
+import { AutoPower } from '@yggdrasil/tree';
 import { setAutoLow, type LowPowerSetting } from './power';
 
 /** How often the scene is drawn in low power. A shared screen is sent at about this rate anyway. */
@@ -20,7 +20,7 @@ const LOW_POWER_FPS = 30;
  * everything that sways or pulses would jump.
  *
  * It also times the frames it draws and, when the reader has left the choice
- * to the site, switches low power on and off (see `frameRate.ts`).
+ * to the site, switches low power on and off (see `frameRate.ts` in `packages/tree`).
  */
 export function FramePacer({ low, setting }: { low: boolean; setting: LowPowerSetting }) {
   const advance = useThree((state) => state.advance);

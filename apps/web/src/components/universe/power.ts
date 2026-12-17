@@ -9,7 +9,7 @@ import { useSyncExternalStore } from 'react';
  * The choice is about this device, not this person, so it is kept in this
  * browser and not on the account: the same reader may have a fast desktop and
  * a slow laptop. Left on `auto`, the scene measures its own frame rate and
- * decides for itself (see `frameRate.ts`).
+ * decides for itself (see `frameRate.ts` in `packages/tree`).
  */
 export const LOW_POWER_SETTINGS = ['auto', 'on', 'off'] as const;
 export type LowPowerSetting = (typeof LOW_POWER_SETTINGS)[number];

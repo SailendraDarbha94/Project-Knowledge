@@ -32,11 +32,45 @@ yet reviewed".
 
 Sign-in is off until you connect it (next section); the site is read-only without it.
 
-Other commands, all from the repo root:
+### The mobile app
+
+`apps/mobile` is the same tree as a phone app (iOS and Android), built with Expo and
+React Native. It reads the same API and draws with the same layout code as the website.
+To try it on your own phone you need no developer account and no Xcode or Android
+Studio, only the free **Expo Go** app from the App Store or Google Play.
+
+1. Start the API as above and leave it running: `pnpm dev`.
+2. In a second terminal, from the repo root: `pnpm mobile`. A QR code appears.
+3. Put the phone on the same Wi-Fi as the computer. On an iPhone, point the Camera app
+   at the QR code and tap the link; on Android, scan it from inside Expo Go.
+
+The first time, the computer may ask whether Node may accept incoming connections: say
+yes, or the phone cannot reach it. Press `w` in that terminal to open the app in a
+browser instead, which is handy for checking a change without picking up the phone.
+
+The app finds the API by itself while it is being developed: it asks the computer it
+loaded its code from, on port 4000. A published app has no such computer and must be
+told where the API is hosted, with `EXPO_PUBLIC_API_URL` (see
+`apps/mobile/.env.example`).
+
+Expo Go runs one Expo SDK at a time, the newest. This app is on SDK 58, current in
+December 2026, with SDK 59 in beta. When Expo Go moves on and refuses to open the app,
+upgrade it: `npx expo install expo@latest --fix` in `apps/mobile`.
+
+What it does today: the Now tree and each realm's tree, turned with one finger and
+zoomed with two; storylines, entries with their sources and causes, and tags. What it
+does not do yet: sign-in, and so "Add new info" and "Suggest edit". **It has been run in
+a browser and bundled for both phones, but not yet opened on a real phone**;
+`docs/ARCHITECTURE.md` section 8 says what that leaves unknown.
+
+### Other commands
+
+All from the repo root:
 
 | Command | What it does |
 | --- | --- |
-| `pnpm test` | API tests (boot the app in-process, with data kept in memory) |
+| `pnpm mobile` | Starts the mobile app's development server ([The mobile app](#the-mobile-app)) |
+| `pnpm test` | Every package's tests. The API's boot the app in-process, with data kept in memory |
 | `pnpm test:firestore` | The same, plus the storage tests run against a local Firestore emulator. Needs Java |
 | `pnpm typecheck` | Type-check every package |
 | `pnpm build` | Production builds. The web build calls the API, so the API must be running |
@@ -130,7 +164,9 @@ again or takes the review off. Commit the file to publish a review; with Firesto
 apps/api         NestJS 12 on Fastify. Data in memory or Firestore. Serves /v1/*
 apps/api/content The AI-drafted storylines, their brief and their checks
 apps/web         Next.js 16 (App Router, Cache Components) + three.js scene
+apps/mobile      Expo (React Native) app for iOS and Android, drawing the same tree
 packages/shared  The API contract: Zod schemas, types and content limits
+packages/tree    The tree apart from any screen: layout, camera poses, thread material
 docs/            Architecture, scaling, deployment, open questions
 firebase.json    Local emulator settings
 firestore.rules  Closes Firestore to browsers; only the API reads and writes

@@ -4,7 +4,7 @@ import {
   RETRY_AFTER_MS,
   START_GRACE_MS,
   STEADY_MS,
-} from '../src/components/universe/frameRate';
+} from '@yggdrasil/tree';
 
 /** Feeds the watcher frames at a steady rate for a while, and returns the time it ended at. */
 function run(power: AutoPower, from: number, fps: number, forMs: number): number {
