@@ -1,5 +1,5 @@
 import { Canvas, useThree } from '@react-three/fiber';
-import type { TreeSnapshot } from '@yggdrasil/shared';
+import type { NodeOrder, TreeSnapshot } from '@yggdrasil/shared';
 import { FOV, layoutTree, lighting, type Focus, type TreeLayout } from '@yggdrasil/tree';
 import {
   useEffect,
@@ -99,17 +99,20 @@ function useAppActive(): boolean {
  */
 export function TreeScene({
   tree,
+  order,
   focus,
   covered,
   onOpen,
 }: {
   tree: TreeSnapshot;
+  /** Which way time runs along each thread: the signed-in reader's choice, or the default. */
+  order: NodeOrder;
   focus: Focus;
   /** How much of the screen the header and the open panel take. */
   covered: Covered;
   onOpen: (hit: Hit) => void;
 }) {
-  const layout = useMemo(() => layoutTree(tree), [tree]);
+  const layout = useMemo(() => layoutTree(tree, order), [tree, order]);
   const light = useMemo(() => lighting(layout, focus), [layout, focus]);
   const controls = useMemo(createControls, []);
   const labels = useMemo<LabelRegistry>(() => new Map(), []);

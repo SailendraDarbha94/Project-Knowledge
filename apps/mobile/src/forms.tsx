@@ -1,0 +1,415 @@
+import { useState, type ReactNode } from 'react';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputProps,
+  type ViewStyle,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, fonts } from './theme';
+
+/*
+ * What the app's forms are made of: a screen that slides up over the tree, a
+ * labelled field, the buttons, and the line that says how the last action went.
+ */
+
+/** What a form last told the person: a problem, or a plain confirmation. */
+export type Message = { kind: 'error' | 'info'; text: string } | null;
+
+/**
+ * Runs one action at a time for a form: marks it busy meanwhile and reports
+ * the outcome in words.
+ */
+export function useTask() {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<Message>(null);
+
+  const run = async (work: () => Promise<void>, done?: string) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await work();
+      if (done) setMessage({ kind: 'info', text: done });
+    } catch (error) {
+      setMessage({
+        kind: 'error',
+        text: error instanceof Error ? error.message : 'Something went wrong. Try again.',
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return { busy, message, run, clear: () => setMessage(null) };
+}
+
+export function Note({ message }: { message: Message }) {
+  if (!message) return null;
+  return (
+    <Text
+      style={[styles.note, message.kind === 'error' && styles.noteError]}
+      accessibilityRole={message.kind === 'error' ? 'alert' : undefined}
+      accessibilityLiveRegion="polite"
+    >
+      {message.text}
+    </Text>
+  );
+}
+
+/**
+ * A screen of its own over the tree, for things that are typed into: it takes
+ * the whole phone, so the keyboard has room. The phone's back button closes it.
+ */
+export function Screen({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <KeyboardAvoidingView
+        style={styles.screen}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={[styles.screenBar, { paddingTop: insets.top + 10 }]}>
+          <Text style={styles.screenTitle} accessibilityRole="header">
+            {title}
+          </Text>
+          <Pressable
+            onPress={onClose}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+            style={styles.close}
+          >
+            <Text style={styles.closeMark}>×</Text>
+          </Pressable>
+        </View>
+        <ScrollView
+          style={styles.screenBody}
+          contentContainerStyle={[styles.screenContent, { paddingBottom: insets.bottom + 32 }]}
+          // A tap on a button while the keyboard is up presses the button, not just the keyboard away.
+          keyboardShouldPersistTaps="handled"
+        >
+          {children}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+export function Lead({ children }: { children: ReactNode }) {
+  return <Text style={styles.lead}>{children}</Text>;
+}
+
+export function Field({
+  label,
+  hint,
+  prefix,
+  ...input
+}: TextInputProps & {
+  label: string;
+  /** A line under the field, such as what it accepts. */
+  hint?: string;
+  /** Shown before what is typed, such as the `@` of a handle. */
+  prefix?: string;
+}) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.inputRow}>
+        {prefix && <Text style={styles.prefix}>{prefix}</Text>}
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={colors.mute}
+          selectionColor={colors.gold}
+          {...input}
+          style={[styles.input, input.multiline && styles.inputTall]}
+        />
+      </View>
+      {hint && <Text style={styles.hint}>{hint}</Text>}
+    </View>
+  );
+}
+
+export function PrimaryButton({
+  label,
+  onPress,
+  disabled,
+  style,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(disabled) }}
+      style={[styles.primary, disabled && styles.disabled, style]}
+    >
+      <Text style={styles.primaryText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** A lesser action: outlined, or `quiet` for one that is only words. */
+export function PlainButton({
+  label,
+  onPress,
+  disabled,
+  quiet,
+  danger,
+  style,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  quiet?: boolean;
+  /** For an action that removes something. */
+  danger?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={quiet ? 8 : 2}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(disabled) }}
+      style={[quiet ? styles.quiet : styles.plain, disabled && styles.disabled, style]}
+    >
+      <Text
+        style={[quiet ? styles.quietText : styles.plainText, danger && { color: colors.danger }]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Buttons side by side, wrapping when they do not fit. */
+export function Actions({ children }: { children: ReactNode }) {
+  return <View style={styles.actions}>{children}</View>;
+}
+
+/** One of a few choices, all visible at once. */
+export function Choice<T extends string>({
+  options,
+  value,
+  onChange,
+  disabled,
+}: {
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <View style={[styles.choice, disabled && styles.disabled]} accessibilityRole="radiogroup">
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            onPress={() => {
+              if (!selected) onChange(option.value);
+            }}
+            disabled={disabled}
+            accessibilityRole="radio"
+            accessibilityState={{ selected, disabled: Boolean(disabled) }}
+            style={[styles.option, selected && styles.optionOn]}
+          >
+            <Text style={[styles.optionText, selected && styles.optionTextOn]}>{option.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.night,
+  },
+  screenBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
+  },
+  screenTitle: {
+    flex: 1,
+    fontFamily: fonts.serif,
+    fontSize: 22,
+    color: colors.ink,
+  },
+  close: {
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 17,
+    backgroundColor: colors.glass,
+  },
+  closeMark: {
+    fontSize: 22,
+    lineHeight: 24,
+    color: colors.ink,
+  },
+  screenBody: {
+    flex: 1,
+  },
+  screenContent: {
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    gap: 16,
+  },
+  lead: {
+    fontSize: 14.5,
+    lineHeight: 21,
+    color: colors.mute,
+  },
+  field: {
+    gap: 6,
+  },
+  label: {
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: colors.mute,
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 10,
+    backgroundColor: colors.glass,
+  },
+  prefix: {
+    paddingLeft: 12,
+    fontSize: 16,
+    color: colors.mute,
+  },
+  input: {
+    flex: 1,
+    minHeight: 46,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    // Smaller than 16 and an iPhone's browser zooms the page when the field is touched.
+    fontSize: 16,
+    color: colors.ink,
+  },
+  inputTall: {
+    minHeight: 92,
+    textAlignVertical: 'top',
+  },
+  hint: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.mute,
+  },
+  note: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.ok,
+  },
+  noteError: {
+    color: colors.danger,
+  },
+  primary: {
+    minHeight: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+    borderRadius: 999,
+    backgroundColor: colors.gold,
+  },
+  primaryText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: colors.void,
+  },
+  plain: {
+    minHeight: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 999,
+    backgroundColor: colors.glass,
+  },
+  plainText: {
+    fontSize: 14,
+    color: colors.ink,
+  },
+  quiet: {
+    paddingVertical: 4,
+  },
+  quietText: {
+    fontSize: 14,
+    color: colors.gold,
+  },
+  disabled: {
+    opacity: 0.5,
+  },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 10,
+    rowGap: 12,
+  },
+  choice: {
+    flexDirection: 'row',
+    padding: 3,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 12,
+    backgroundColor: colors.glass,
+  },
+  option: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 38,
+    paddingHorizontal: 8,
+    borderRadius: 9,
+  },
+  optionOn: {
+    backgroundColor: 'rgba(255, 207, 122, 0.16)',
+  },
+  optionText: {
+    fontSize: 13.5,
+    textAlign: 'center',
+    color: colors.mute,
+  },
+  optionTextOn: {
+    fontWeight: '600',
+    color: colors.gold,
+  },
+});

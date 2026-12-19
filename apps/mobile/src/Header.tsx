@@ -1,6 +1,7 @@
 import { REALMS, type RealmSlug, type TreeSnapshot } from '@yggdrasil/shared';
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAccount } from './account/AccountProvider';
 import { colors, fonts } from './theme';
 
 /** Readers are told what they are looking at for as long as any of it is unchecked. */
@@ -14,17 +15,45 @@ function noticeFor(tree: TreeSnapshot): string | null {
   return null;
 }
 
+/** The way into the account: "Sign in", or the person's handle once they have. */
+function AccountButton({ onPress }: { onPress: () => void }) {
+  const { account } = useAccount();
+  // Until the phone knows whether someone is signed in, hold the space without claiming either answer.
+  if (account.status === 'loading') return <View style={[styles.account, styles.accountPending]} />;
+
+  const signedIn = account.status === 'signedIn';
+  const needsAttention = signedIn && !account.emailVerified;
+  const label = signedIn ? (account.me ? `@${account.me.handle}` : 'Account') : 'Sign in';
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={needsAttention ? `${label} (email not confirmed)` : label}
+      style={styles.account}
+    >
+      {needsAttention && <View style={styles.accountDot} />}
+      <Text style={styles.accountText} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 /**
- * The name of the app, what the content is, and the trees to choose from:
- * "Now", which draws on every realm, and one tree per realm.
+ * The name of the app, what the content is, the way into the account, and
+ * the trees to choose from: "Now", which draws on every realm, and one tree
+ * per realm.
  */
 export function Header({
   tree,
   onRealm,
+  onAccount,
   onLayout,
 }: {
   tree: TreeSnapshot | undefined;
   onRealm: (realm: RealmSlug | null) => void;
+  onAccount: () => void;
   onLayout: (event: LayoutChangeEvent) => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -36,7 +65,8 @@ export function Header({
         <Pressable onPress={() => onRealm(null)} accessibilityRole="button" hitSlop={6}>
           <Text style={styles.wordmark}>Yggdrasil</Text>
         </Pressable>
-        {notice && <Text style={styles.notice}>{notice}</Text>}
+        <Text style={styles.notice}>{notice ?? ''}</Text>
+        <AccountButton onPress={onAccount} />
       </View>
       {tree && tree.realms.length > 0 && (
         <ScrollView
@@ -98,9 +128,8 @@ const styles = StyleSheet.create({
   },
   top: {
     flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: 12,
+    alignItems: 'center',
+    gap: 10,
     paddingHorizontal: 16,
   },
   wordmark: {
@@ -112,11 +141,39 @@ const styles = StyleSheet.create({
     color: colors.gold,
   },
   notice: {
-    flexShrink: 1,
+    flex: 1,
     fontSize: 10.5,
     letterSpacing: 0.3,
     textAlign: 'right',
     color: colors.mute,
+  },
+  account: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    maxWidth: 132,
+    minHeight: 30,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 207, 122, 0.45)',
+    borderRadius: 999,
+    backgroundColor: 'rgba(2, 3, 10, 0.5)',
+  },
+  accountPending: {
+    width: 70,
+    opacity: 0.4,
+  },
+  accountDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.danger,
+  },
+  accountText: {
+    flexShrink: 1,
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: colors.gold,
   },
   realms: {
     gap: 7,

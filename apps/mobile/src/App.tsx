@@ -10,6 +10,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AccountProvider, useAccount } from './account/AccountProvider';
+import { AccountScreen } from './account/AccountScreen';
 import { getTree } from './api';
 import { Header } from './Header';
 import { currentFocus, navigate } from './nav';
@@ -29,7 +31,10 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
-      <World />
+      {/* Who is signed in is the same account as on the website. Reading needs none. */}
+      <AccountProvider>
+        <World />
+      </AccountProvider>
     </SafeAreaProvider>
   );
 }
@@ -111,9 +116,14 @@ function World() {
 
   const treeName = tree?.realm ? REALMS[tree.realm].name : 'World tree';
 
+  const { nodeOrder } = useAccount();
+  const [accountOpen, setAccountOpen] = useState(false);
+
   return (
     <View style={styles.world}>
-      {tree && <TreeScene tree={tree} focus={focus} covered={covered} onOpen={openHit} />}
+      {tree && (
+        <TreeScene tree={tree} order={nodeOrder} focus={focus} covered={covered} onOpen={openHit} />
+      )}
       {!tree && (
         <View style={styles.waiting}>
           <Pending resource={resource} missing="There is nothing on the tree yet." />
@@ -123,6 +133,7 @@ function World() {
       <Header
         tree={tree}
         onRealm={chooseRealm}
+        onAccount={() => setAccountOpen(true)}
         onLayout={(event) => setHeaderHeight(Math.round(event.nativeEvent.layout.height))}
       />
 
@@ -177,6 +188,8 @@ function World() {
           onOpenNode={openNode}
         />
       )}
+
+      {accountOpen && <AccountScreen onClose={() => setAccountOpen(false)} />}
     </View>
   );
 }
