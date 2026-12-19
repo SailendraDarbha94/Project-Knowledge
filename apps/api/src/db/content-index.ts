@@ -143,7 +143,11 @@ export class ContentIndex {
    * because its page lists them all.
    */
   roots(realm: RealmSlug, limit: number): Tag[] {
-    const storylines = this.storylinesIn(realm);
+    return this.rootsOf(this.storylinesIn(realm), limit);
+  }
+
+  /** The same rule for any set of storylines, such as the ones a person pinned to a tree. */
+  rootsOf(storylines: readonly Storyline[], limit: number): Tag[] {
     const uses = new Map<string, number>();
     for (const storyline of storylines) {
       for (const slug of this.tagsOf(storyline)) uses.set(slug, (uses.get(slug) ?? 0) + 1);

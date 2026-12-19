@@ -108,6 +108,13 @@ const TRUNK_RADIUS = 0.11;
 
 /** Lengths a thread may take, as multiples of its natural length. */
 const LENGTH_STEPS = [1.16, 0.84, 1];
+/** What the camera keeps in view around a tree that has no threads. */
+const BARE_TREE = [
+  new Vector3(-2.6, 0, 0),
+  new Vector3(2.6, 0, 0),
+  new Vector3(0, 4.4, 0),
+  new Vector3(0, -1.4, 0),
+];
 
 function hash(text: string): number {
   let h = 2166136261;
@@ -541,6 +548,10 @@ export function layoutTree(
     ...branches.flatMap((branch) => (branch.parentSlug ? [] : branch.outline)),
     ...roots.map((root) => root.tip),
   ];
+  // A tree with nothing on it yet, as a reader's own tree starts out, is only
+  // the trunk's filaments. The camera frames the room a small crown will take,
+  // so it does not stand with its nose against the trunk.
+  if (branches.length === 0) outline.push(...BARE_TREE);
 
   return {
     realm: tree.realm,

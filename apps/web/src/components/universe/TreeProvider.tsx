@@ -34,6 +34,11 @@ function useTreeState(): TreeState {
   return state;
 }
 
+/** Whether two snapshots are of one tree: the same realm's, the Now tree, or the same personal tree. */
+function sameTree(a: TreeSnapshot, b: TreeSnapshot): boolean {
+  return a.realm === b.realm && (a.personal?.id ?? null) === (b.personal?.id ?? null);
+}
+
 /**
  * Holds the tree the scene is drawing. The scene sits in the root layout,
  * above every page, so it cannot be handed a tree by the page being shown;
@@ -41,7 +46,8 @@ function useTreeState(): TreeState {
  *
  * A tree is swapped only when it has to be. A reader who opens a storyline
  * from the Now tree stays on the Now tree; the storyline's own realm takes
- * over only when the tree on screen does not show it.
+ * over only when the tree on screen does not show it. The same goes for a
+ * reader's own tree: a storyline pinned to it opens on it.
  */
 export function TreeProvider({ children }: { children: ReactNode }) {
   const [tree, setTree] = useState<TreeSnapshot | null>(null);
@@ -49,8 +55,14 @@ export function TreeProvider({ children }: { children: ReactNode }) {
   const show = useCallback((next: TreeSnapshot, keep?: Keep) => {
     setTree((current) => {
       if (!current) return next;
-      // The same tree fetched again: redrawing it would only rebuild the scene.
-      if (current.realm === next.realm) return current;
+      if (sameTree(current, next)) {
+        // The same tree fetched again: redrawing it would only rebuild the
+        // scene. A personal tree is the exception once something was pinned
+        // to it or taken off, which its time of last change says.
+        return next.personal && next.personal.updatedAt !== current.personal?.updatedAt
+          ? next
+          : current;
+      }
       if (keep?.any) return current;
       if (keep?.branch && current.branches.some((b) => b.slug === keep.branch)) return current;
       if (keep?.tag && current.tags.some((t) => t.slug === keep.tag)) return current;
@@ -65,6 +77,11 @@ export function TreeProvider({ children }: { children: ReactNode }) {
 /** The tree on screen. Null until the first page has named one. */
 export function useTree(): TreeSnapshot | null {
   return useTreeState().tree;
+}
+
+/** For a page that fetches its tree in the browser, as a personal tree's must. */
+export function useShowTree(): TreeState['show'] {
+  return useTreeState().show;
 }
 
 /** Rendered by a page to say which tree belongs behind it. Draws nothing. */

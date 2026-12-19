@@ -3,13 +3,15 @@
 import type { Realm } from '@yggdrasil/shared';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
-import { treeHref } from '@/lib/links';
+import { MyTreesButton } from '@/components/trees/TreesDialog';
+import { personalTreeHref, treeHref } from '@/lib/links';
 import { useTree } from './TreeProvider';
 
 /**
- * Moves between trees: "Now", which draws on every realm, and one tree per
- * realm. Marks the tree on screen, which is not always the one the address
- * names: a storyline opened from the Now tree stays on the Now tree.
+ * Moves between trees: "Now", which draws on every realm, one tree per
+ * realm, and the reader's own. Marks the tree on screen, which is not always
+ * the one the address names: a storyline opened from the Now tree stays on
+ * the Now tree.
  */
 export function RealmNav({ realms }: { realms: Realm[] }) {
   const tree = useTree();
@@ -17,7 +19,10 @@ export function RealmNav({ realms }: { realms: Realm[] }) {
 
   return (
     <nav className="realm-nav" aria-label="Trees">
-      <Link href="/" aria-current={tree?.realm === null ? 'true' : undefined}>
+      <Link
+        href="/"
+        aria-current={tree && tree.realm === null && !tree.personal ? 'true' : undefined}
+      >
         Now
       </Link>
       {realms.map((realm) => (
@@ -31,6 +36,7 @@ export function RealmNav({ realms }: { realms: Realm[] }) {
           {realm.name}
         </Link>
       ))}
+      <MyTreesButton current={Boolean(tree?.personal)} />
     </nav>
   );
 }
@@ -38,6 +44,13 @@ export function RealmNav({ realms }: { realms: Realm[] }) {
 /** Back to the tree on screen, by name. */
 export function TreeBackLink() {
   const tree = useTree();
+  if (tree?.personal) {
+    return (
+      <Link href={personalTreeHref(tree.personal.id)} className="back">
+        ← {tree.personal.title}
+      </Link>
+    );
+  }
   const realm = tree?.realms.find((entry) => entry.slug === tree.realm);
   return (
     <Link href={treeHref(realm?.slug ?? null)} className="back">

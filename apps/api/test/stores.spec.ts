@@ -19,6 +19,8 @@ import {
   type ProposalStore,
   type StoredProposal,
 } from '../src/proposals/proposal-store.js';
+import { FirestoreTreeStore } from '../src/trees/firestore-tree-store.js';
+import { MemoryTreeStore, type StoredTree, type TreeStore } from '../src/trees/tree-store.js';
 
 /*
  * The same expectations for both kinds of store. The in-memory ones always
@@ -353,5 +355,113 @@ describe.skipIf(!emulator)('proposals kept in Firestore', () => {
     const { app, db } = freshFirestore();
     apps.push(app);
     return new FirestoreProposalStore(db);
+  });
+});
+
+function treeStoreContract(open: () => Promise<TreeStore>) {
+  let store: TreeStore;
+  beforeEach(async () => {
+    store = await open();
+  });
+
+  let made = 0;
+  const tree = (ownerId: string, title = 'Mine'): StoredTree => {
+    // Each a second after the last, so "oldest first" has something to go on.
+    const at = new Date(Date.UTC(2026, 11, 1, 0, 0, made++)).toISOString();
+    return { id: randomUUID(), ownerId, title, slugs: [], createdAt: at, updatedAt: at };
+  };
+
+  it('hands back exactly what was stored, and nothing for an id it does not hold', async () => {
+    const mine = { ...tree(randomUUID()), slugs: ['b', 'a'] };
+    expect(await store.create(mine, 3)).toEqual(mine);
+    expect(await store.find(mine.id)).toEqual(mine);
+    expect(await store.find(randomUUID())).toBeNull();
+  });
+
+  it('lists only the owner’s trees, oldest first', async () => {
+    const ada = randomUUID();
+    const one = tree(ada, 'One');
+    const other = tree(randomUUID(), 'Somebody else’s');
+    const two = tree(ada, 'Two');
+    for (const each of [two, other, one]) await store.create(each, 3);
+    expect(await store.listByOwner(ada)).toEqual([one, two]);
+    expect(await store.listByOwner(randomUUID())).toEqual([]);
+  });
+
+  it('stops at the limit, for that owner only', async () => {
+    const ada = randomUUID();
+    expect(await store.create(tree(ada), 2)).not.toBeNull();
+    expect(await store.create(tree(ada), 2)).not.toBeNull();
+    expect(await store.create(tree(ada), 2)).toBeNull();
+    expect(await store.create(tree(randomUUID()), 2)).not.toBeNull();
+    expect(await store.listByOwner(ada)).toHaveLength(2);
+  });
+
+  it('keeps to the limit when the requests arrive together', async () => {
+    const ada = randomUUID();
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () => store.create(tree(ada), 3)),
+    );
+    expect(results.filter((result) => result !== null)).toHaveLength(3);
+    expect(await store.listByOwner(ada)).toHaveLength(3);
+  });
+
+  it('changes a tree in one step, and stores nothing when the change is refused', async () => {
+    const mine = tree(randomUUID());
+    await store.create(mine, 3);
+
+    const changed = await store.update(mine.id, (stored) => ({
+      ...stored,
+      title: 'Renamed',
+      slugs: ['a'],
+    }));
+    expect(changed).toEqual({ ...mine, title: 'Renamed', slugs: ['a'] });
+    expect(await store.find(mine.id)).toEqual(changed);
+
+    await expect(
+      store.update(mine.id, () => {
+        throw new Error('refused');
+      }),
+    ).rejects.toThrow('refused');
+    expect(await store.find(mine.id)).toEqual(changed);
+
+    expect(await store.update(randomUUID(), (stored) => stored)).toBeNull();
+  });
+
+  // Firestore makes one of two changes to the same tree wait for the other,
+  // and its emulator takes its time over that.
+  it('loses no pin when two are added at once', { timeout: 60_000 }, async () => {
+    const mine = tree(randomUUID());
+    await store.create(mine, 3);
+    await Promise.all(
+      ['a', 'b'].map((slug) =>
+        store.update(mine.id, (stored) => ({ ...stored, slugs: [...stored.slugs, slug] })),
+      ),
+    );
+    expect((await store.find(mine.id))!.slugs.sort()).toEqual(['a', 'b']);
+  });
+
+  it('deletes a tree, and does not mind when it is already gone', async () => {
+    const mine = tree(randomUUID());
+    await store.create(mine, 3);
+    await store.delete(mine.id);
+    expect(await store.find(mine.id)).toBeNull();
+    expect(await store.listByOwner(mine.ownerId)).toEqual([]);
+    await store.delete(mine.id);
+  });
+}
+
+describe('personal trees kept in memory', () => {
+  treeStoreContract(async () => new MemoryTreeStore());
+});
+
+describe.skipIf(!emulator)('personal trees kept in Firestore', () => {
+  const apps: App[] = [];
+  afterAll(() => Promise.all(apps.map((app) => deleteApp(app))));
+
+  treeStoreContract(async () => {
+    const { app, db } = freshFirestore();
+    apps.push(app);
+    return new FirestoreTreeStore(db);
   });
 });

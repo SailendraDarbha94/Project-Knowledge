@@ -165,11 +165,36 @@ export const crossingSchema = z.object({
 });
 export type Crossing = z.infer<typeof crossingSchema>;
 
-/** Everything one tree's scene needs, in one cacheable payload. */
+/**
+ * What a personal tree may hold. The numbers keep the project inside
+ * Firestore's free allowance, and a tree inside what the scene can draw.
+ */
+export const TREE_LIMITS = {
+  /** Trees one account may keep. */
+  trees: 3,
+  /** Storylines pinned to one tree. */
+  branches: 16,
+  titleChars: 60,
+} as const;
+
+const treeTitleSchema = z.string().trim().min(1).max(TREE_LIMITS.titleChars);
+
+/** Which personal tree a snapshot draws, and which state of it. */
+export const personalMarkSchema = z.object({
+  id: idSchema,
+  title: z.string(),
+  /** Changes whenever a storyline is pinned or taken off, so a scene knows to redraw. */
+  updatedAt: dateTimeSchema,
+});
+export type PersonalMark = z.infer<typeof personalMarkSchema>;
+
+/** Everything one tree's scene needs, in one payload. Cacheable for the public trees. */
 export const treeSnapshotSchema = z.object({
   generatedAt: dateTimeSchema,
-  /** The realm this tree shows. Null for the "Now" tree, which draws on every realm. */
+  /** The realm this tree shows. Null for the "Now" tree, which draws on every realm, and for a personal tree. */
   realm: realmSlugSchema.nullable(),
+  /** Set when this is a tree a person put together for themselves; null for the public trees. */
+  personal: personalMarkSchema.nullable().default(null),
   /** Every realm that has storylines, for moving between trees. */
   realms: z.array(realmSchema),
   branches: z.array(branchSummarySchema),
@@ -557,3 +582,47 @@ export const proposalSchema = z.object({
   createdAt: dateTimeSchema,
 });
 export type Proposal = z.infer<typeof proposalSchema>;
+
+/*
+ * Personal trees: a tree a signed-in person puts together for themselves.
+ * For now it holds public storylines they pinned, so everything on it is
+ * already public and it needs no review. Only its owner can read it.
+ */
+
+/** A personal tree without its scene: enough to list it and to say what is pinned. */
+export const personalTreeSummarySchema = z.object({
+  id: idSchema,
+  title: z.string(),
+  /** The pinned storylines, in the order they were pinned. */
+  branches: z.array(slugSchema).max(TREE_LIMITS.branches),
+  createdAt: dateTimeSchema,
+  updatedAt: dateTimeSchema,
+});
+export type PersonalTreeSummary = z.infer<typeof personalTreeSummarySchema>;
+
+/** `GET /v1/me/trees`: the account's trees, oldest first. */
+export const personalTreeListSchema = z.object({
+  items: z.array(personalTreeSummarySchema).max(TREE_LIMITS.trees),
+});
+export type PersonalTreeList = z.infer<typeof personalTreeListSchema>;
+
+/** `GET /v1/me/trees/:id`: one tree with everything its scene draws. */
+export const personalTreeSchema = personalTreeSummarySchema.extend({
+  tree: treeSnapshotSchema,
+});
+export type PersonalTree = z.infer<typeof personalTreeSchema>;
+
+/** Body of `POST /v1/me/trees` and of `PATCH /v1/me/trees/:id`. */
+export const personalTreeTitleSchema = z.object({ title: treeTitleSchema });
+export type PersonalTreeTitle = z.infer<typeof personalTreeTitleSchema>;
+
+/**
+ * `GET /v1/branches`: every storyline a person can pin, for choosing from.
+ * Merged threads are left out; they come along with the storyline they
+ * flowed into.
+ */
+export const branchListSchema = z.object({
+  items: z.array(branchStatsSchema),
+});
+export type BranchList = z.infer<typeof branchListSchema>;
+export type BranchStats = z.infer<typeof branchStatsSchema>;

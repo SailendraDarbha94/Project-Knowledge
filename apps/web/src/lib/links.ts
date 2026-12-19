@@ -3,6 +3,9 @@ import type { RealmSlug } from '@yggdrasil/shared';
 /** A realm's own tree, or the Now tree. */
 export const treeHref = (realm: RealmSlug | null) => (realm ? `/r/${realm}` : '/');
 
+/** A tree a signed-in reader put together. Only its owner can open it. */
+export const personalTreeHref = (id: string) => `/y/${id}`;
+
 /**
  * A tag's page. Reached from a realm, it keeps that realm's tree behind it
  * and lists the realm's storylines first.

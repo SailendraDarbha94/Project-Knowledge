@@ -1669,6 +1669,231 @@ button {
   background: rgba(255, 207, 122, 0.05);
 }
 
+/* ───────────── Personal trees ───────────── */
+
+/* "My trees" sits with the realms and looks like them, but opens a dialog. */
+.realm-nav button {
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  color: var(--color-mute);
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+
+.realm-nav button::before {
+  content: '';
+  display: inline-block;
+  width: 1px;
+  height: 11px;
+  margin-right: 14px;
+  margin-left: -8px;
+  background: var(--line);
+  vertical-align: -1px;
+}
+
+.realm-nav button:hover {
+  color: var(--color-ink);
+}
+
+.realm-nav button[aria-current='true'] {
+  background: rgba(255, 207, 122, 0.2);
+  color: #fff3d6;
+}
+
+.realm-nav button[aria-current='true']::before {
+  visibility: hidden;
+}
+
+/* On a storyline's panel. */
+.pin-button {
+  align-self: flex-start;
+  padding: 5px 13px;
+  border: 1px solid rgba(255, 207, 122, 0.45);
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: #fff3d6;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+
+.pin-button:hover {
+  border-color: rgba(255, 207, 122, 0.85);
+  background: rgba(255, 207, 122, 0.1);
+}
+
+.pin-button[data-pinned] {
+  background: rgba(255, 207, 122, 0.14);
+}
+
+.pin-button[data-pinned]::before {
+  content: '✓ ';
+}
+
+/* Along the foot of a reader's own tree: what it is, and the way to edit it. */
+.tree-bar {
+  position: fixed;
+  inset: auto 0 18px 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  padding-inline: 16px;
+  text-align: center;
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  color: var(--color-mute);
+  animation: label-in 0.8s 0.3s both;
+}
+
+.tree-bar strong {
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.tree-bar button,
+.tree-bar a {
+  padding: 5px 14px;
+  border: 1px solid rgba(255, 207, 122, 0.45);
+  border-radius: 999px;
+  background: rgba(4, 6, 16, 0.55);
+  letter-spacing: 0.03em;
+  color: #fff3d6;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+
+.tree-bar button:hover,
+.tree-bar a:hover {
+  border-color: rgba(255, 207, 122, 0.85);
+  background: rgba(255, 207, 122, 0.1);
+}
+
+/* A list of trees, or of storylines to put on one. */
+.tree-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.tree-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px 14px;
+}
+
+.tree-list > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.tree-list > li > a:first-child,
+.tree-list label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.tree-list > li > a:first-child {
+  justify-content: space-between;
+}
+
+.tree-list > li > a:first-child:hover strong {
+  color: #fff3d6;
+}
+
+.tree-list strong {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.tree-list small {
+  white-space: nowrap;
+}
+
+.tree-list label span {
+  min-width: 0;
+}
+
+.account .tree-list input[type='checkbox'] {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--branch, var(--color-gold));
+}
+
+.tree-list label:has(input:disabled) {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.tree-list--choose > li > a {
+  font-size: 12.5px;
+  color: #ffdf9e;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 207, 122, 0.4);
+  text-underline-offset: 3px;
+}
+
+.tree-list .account__note {
+  flex-basis: 100%;
+}
+
+.account h3 small {
+  margin-left: 8px;
+  font-weight: 400;
+}
+
+.tree-edit__title {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.tree-edit__title label {
+  flex: 1;
+  min-width: 0;
+}
+
+.tree-edit__title button {
+  padding-bottom: 11px;
+  font-size: 13px;
+  color: #ffdf9e;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 207, 122, 0.4);
+  text-underline-offset: 3px;
+}
+
+.tree-edit__realm {
+  margin-bottom: 6px;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-mute);
+}
+
+.tree-edit__ask {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: #ffd2cc;
+}
+
 /* ───────────── Small screens ───────────── */
 
 @media (max-width: 899px) {
@@ -1685,8 +1910,14 @@ button {
     scrollbar-width: none;
   }
 
-  .realm-nav a {
+  .realm-nav a,
+  .realm-nav button {
     padding: 5px 11px;
+  }
+
+  /* Clear of the home indicator, and of the thumb. */
+  .tree-bar {
+    bottom: 14px;
   }
 
   .hint {

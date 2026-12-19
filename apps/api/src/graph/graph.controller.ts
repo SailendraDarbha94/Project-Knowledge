@@ -5,6 +5,7 @@ import {
   slugSchema,
   tagBranchesQuerySchema,
   type BranchDetail,
+  type BranchList,
   type BranchNodesQuery,
   type NodeDetail,
   type Realm,
@@ -46,6 +47,13 @@ export class GraphController {
     @Param('slug', { schema: realmSlugSchema }) slug: RealmSlug,
   ): Promise<TreeSnapshot> {
     return this.graph.getTree(slug);
+  }
+
+  /** Every storyline that can be pinned to a personal tree, for choosing from. */
+  @Get('branches')
+  @Header('Cache-Control', PUBLIC_READ)
+  listBranches(): Promise<BranchList> {
+    return this.graph.listBranches();
   }
 
   @Get('branches/:slug')

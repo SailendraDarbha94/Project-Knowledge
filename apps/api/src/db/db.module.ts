@@ -2,13 +2,14 @@ import { Global, Logger, Module } from '@nestjs/common';
 import { AccountStore } from '../accounts/account-store.js';
 import { loadEnv } from '../config.js';
 import { ProposalStore } from '../proposals/proposal-store.js';
+import { TreeStore } from '../trees/tree-store.js';
 import { ContentStore } from './content-store.js';
 import { ContentService } from './content.service.js';
 import { openStores, type Stores } from './stores.js';
 
 const STORES = Symbol('STORES');
 
-/** Where the data lives. Features ask for `ContentService`, `AccountStore` or `ProposalStore`, never for Firestore itself. */
+/** Where the data lives. Features ask for `ContentService`, `AccountStore`, `ProposalStore` or `TreeStore`, never for Firestore itself. */
 @Global()
 @Module({
   providers: [
@@ -23,8 +24,9 @@ const STORES = Symbol('STORES');
     { provide: ContentStore, useFactory: (stores: Stores) => stores.content, inject: [STORES] },
     { provide: AccountStore, useFactory: (stores: Stores) => stores.accounts, inject: [STORES] },
     { provide: ProposalStore, useFactory: (stores: Stores) => stores.proposals, inject: [STORES] },
+    { provide: TreeStore, useFactory: (stores: Stores) => stores.trees, inject: [STORES] },
     ContentService,
   ],
-  exports: [ContentService, AccountStore, ProposalStore],
+  exports: [ContentService, AccountStore, ProposalStore, TreeStore],
 })
 export class DbModule {}

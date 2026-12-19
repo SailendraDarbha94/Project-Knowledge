@@ -1,12 +1,14 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type {
   BranchDetail,
+  BranchList,
   BranchNodesQuery,
   BranchRef,
   BranchSort,
   Crossing,
   NodeDetail,
   NodeSummary,
+  PersonalMark,
   Realm,
   RealmSlug,
   Tag,
@@ -29,6 +31,8 @@ const NOW_TREE_BRANCHES = 12;
 const TREE_TWIGS = 48;
 const TREE_NODES_PER_BRANCH = 8;
 const TREE_TAGS = 12;
+/** How many storylines the list to choose from holds. Past this it needs search and paging. */
+const BRANCH_LIST = 200;
 const NODE_QUESTIONS = 5;
 const INFLUENCE_POINTS = 3;
 
@@ -107,9 +111,7 @@ export class GraphService {
   /**
    * One tree. With a realm: the storylines that live in it, most recently
    * active first, and the tags that tell them apart as roots. Without: the
-   * "Now" tree, the most recently active storylines of every realm. Either
-   * way the snapshot carries the merged threads that flow into what it shows
-   * (drawn as twigs, wherever they came from) and the links between them.
+   * "Now" tree, the most recently active storylines of every realm.
    */
   async getTree(realm?: RealmSlug): Promise<TreeSnapshot> {
     const index = this.content.current();
@@ -125,6 +127,67 @@ export class GraphService {
         (a, b) => descending(a.lastActivityAt, b.lastActivityAt) || descending(a.id, b.id),
       )
       .slice(0, realm ? REALM_TREE_BRANCHES : NOW_TREE_BRANCHES);
+
+    return this.snapshot(index, listed, {
+      realm: realm ?? null,
+      personal: null,
+      tags: realm ? index.roots(realm, TREE_TAGS) : index.topTags(TREE_TAGS),
+    });
+  }
+
+  /**
+   * A tree of the storylines a person pinned, in the order they pinned them.
+   * Slugs that no longer name a storyline rising from the trunk are skipped:
+   * content can be withdrawn after it was pinned.
+   */
+  personalTree(slugs: readonly string[], personal: PersonalMark): TreeSnapshot {
+    const index = this.content.current();
+    const listed = this.pinnable(slugs);
+    return this.snapshot(index, listed, {
+      realm: null,
+      personal,
+      tags: index.rootsOf(listed, TREE_TAGS),
+    });
+  }
+
+  /** The storylines these slugs name that can be pinned: ones that exist and rise from the trunk. */
+  pinnable(slugs: readonly string[]): Storyline[] {
+    const index = this.content.current();
+    return slugs
+      .map((slug) => index.storyline(slug))
+      .filter(
+        (storyline): storyline is Storyline =>
+          storyline !== undefined && storyline.status !== 'merged',
+      );
+  }
+
+  /** Every storyline a person can pin, grouped by realm in the site's order, then by title. */
+  async listBranches(): Promise<BranchList> {
+    const index = this.content.current();
+    const realmOrder = index.realms().map((realm) => realm.slug as string);
+    const place = (storyline: Storyline) => {
+      const at = realmOrder.indexOf(index.realmOf(storyline) ?? '');
+      return at === -1 ? realmOrder.length : at;
+    };
+    return {
+      items: index.storylines
+        .filter((storyline) => storyline.status !== 'merged')
+        .sort((a, b) => place(a) - place(b) || ascending(a.title, b.title) || ascending(a.id, b.id))
+        .slice(0, BRANCH_LIST)
+        .map((storyline) => stats(index, storyline)),
+    };
+  }
+
+  /**
+   * The snapshot of a tree that lists these storylines. It also carries the
+   * merged threads that flow into what it shows (drawn as twigs, wherever
+   * they came from) and the links between everything on it.
+   */
+  private snapshot(
+    index: ContentIndex,
+    listed: readonly Storyline[],
+    about: Pick<TreeSnapshot, 'realm' | 'personal' | 'tags'>,
+  ): TreeSnapshot {
     const shown = new Map<string, ContentNode>();
     for (const storyline of listed) {
       for (const node of recent(storyline)) shown.set(node.id, node);
@@ -162,7 +225,8 @@ export class GraphService {
 
     return {
       generatedAt: new Date().toISOString(),
-      realm: realm ?? null,
+      realm: about.realm,
+      personal: about.personal,
       realms: index.realms(),
       branches: placed.map(({ storyline, attachToNodeId }) => ({
         ...stats(index, storyline),
@@ -179,7 +243,7 @@ export class GraphService {
           summary: text,
         })),
       crossings: this.crossings(index, shown),
-      tags: realm ? index.roots(realm, TREE_TAGS) : index.topTags(TREE_TAGS),
+      tags: about.tags,
       provenance: [...new Set([...shown.values()].map((node) => node.provenance))].sort(),
     };
   }

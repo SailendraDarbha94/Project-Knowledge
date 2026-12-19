@@ -3,6 +3,7 @@ import { Cinzel, Geist, Newsreader } from 'next/font/google';
 import Link from 'next/link';
 import { AccountButton } from '@/components/account/AccountButton';
 import { AccountProvider } from '@/components/account/AccountProvider';
+import { TreesProvider } from '@/components/trees/TreesProvider';
 import { RealmNav } from '@/components/universe/RealmNav';
 import { TreeProvider } from '@/components/universe/TreeProvider';
 import { Universe } from '@/components/universe/Universe';
@@ -55,27 +56,30 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
       <body>
         {/* Who is signed in is found out in the browser, so this HTML stays the same for everyone and cacheable. */}
         <AccountProvider>
-          <TreeProvider>
-            {/* Inside the account provider: the tree is drawn the way the signed-in reader prefers. */}
-            <Universe />
-            <header className="hud">
-              <Link href="/" className="wordmark">
-                Yggdrasil
-                <span>the tree of what’s happening</span>
-              </Link>
-              <RealmNav realms={tree.realms} />
-              <div className="hud__side">
-                {notice && (
-                  <span className="demo-badge">
-                    {notice.label}
-                    <span> · {notice.detail}</span>
-                  </span>
-                )}
-                <AccountButton />
-              </div>
-            </header>
-            <main>{children}</main>
-          </TreeProvider>
+          {/* The reader's own trees, fetched in the browser like the account itself. */}
+          <TreesProvider>
+            <TreeProvider>
+              {/* Inside the account provider: the tree is drawn the way the signed-in reader prefers. */}
+              <Universe />
+              <header className="hud">
+                <Link href="/" className="wordmark">
+                  Yggdrasil
+                  <span>the tree of what’s happening</span>
+                </Link>
+                <RealmNav realms={tree.realms} />
+                <div className="hud__side">
+                  {notice && (
+                    <span className="demo-badge">
+                      {notice.label}
+                      <span> · {notice.detail}</span>
+                    </span>
+                  )}
+                  <AccountButton />
+                </div>
+              </header>
+              <main>{children}</main>
+            </TreeProvider>
+          </TreesProvider>
         </AccountProvider>
       </body>
     </html>
