@@ -58,10 +58,34 @@ December 2026, with SDK 59 in beta. When Expo Go moves on and refuses to open th
 upgrade it: `npx expo install expo@latest --fix` in `apps/mobile`.
 
 What it does today: the Now tree and each realm's tree, turned with one finger and
-zoomed with two; storylines, entries with their sources and causes, and tags. What it
-does not do yet: sign-in, and so "Add new info" and "Suggest edit". **It has been run in
-a browser and bundled for both phones, but not yet opened on a real phone**;
-`docs/ARCHITECTURE.md` section 8 says what that leaves unknown.
+zoomed with two; storylines, entries with their sources and causes, and tags; sign-in
+with the same accounts as the website, and [trees of your own](#your-own-trees). What it
+does not do yet: "Add new info" and "Suggest edit", which are still only on the website.
+**It has been run in a browser and bundled for both phones, but not yet opened on a real
+phone**; `docs/ARCHITECTURE.md` section 8 says what that leaves unknown.
+
+#### Sign-in in the mobile app
+
+There is nothing to set up twice. While it is being developed, the app borrows the
+website's sign-in settings from `apps/web/.env.local` each time `pnpm mobile` starts, so
+both sign in to the same Firebase project and an account made on one works on the other.
+
+- **The website uses a real Firebase project** ([Connect a real Firebase
+  project](#connect-a-real-firebase-project)): the app signs in too. Tap **Sign in** at
+  the top right.
+- **The website uses the local emulator** ("Try it locally"): a phone cannot reach an
+  emulator that listens on the computer's own `127.0.0.1`, so on a phone the app says
+  sign-in is not set up and only reads. The browser preview (press `w`) runs on the
+  computer and does sign in with the emulator.
+- **There is no `apps/web/.env.local`**: sign-in is off and the app only reads.
+
+After changing the sign-in settings, stop `pnpm mobile` and start it again. The browser
+preview keeps a cache of the old ones: clear it once with
+`pnpm --filter @yggdrasil/mobile exec expo start --clear`.
+
+A build that goes to a store has no website file beside it. Give it the four values as
+`EXPO_PUBLIC_FIREBASE_*` variables instead (see `apps/mobile/.env.example`); when set,
+they win over the website's.
 
 ### Other commands
 
@@ -119,6 +143,22 @@ handle worked. Resetting a password has only been tried against the emulator.
 The web values are public by design: every visitor's browser receives them. For
 sign-in the API needs no Firebase key at all. Keeping data in Firestore does need one:
 see [Database](#database).
+
+## Your own trees
+
+A signed-in reader can keep up to 3 trees of their own. A tree holds up to 16 of the
+public storylines, chosen ("pinned") by the reader, and is drawn exactly like a realm's
+tree. Only its owner can see it: to anybody else its address answers "not found".
+
+- **On the website**: "My trees" in the row of realms lists them and makes a new one.
+  A tree lives at `/y/<id>`, where "Edit tree" renames it, ticks storylines on and off,
+  or deletes it. Every storyline's page also has a "Pin to a tree" button.
+- **In the app**: the "My trees" tab does the same, and a storyline's sheet has "Pin to
+  a tree".
+
+This is the first of the two steps agreed for personal trees. Writing storylines of your
+own on a tree, and sharing a tree with another account, are not built
+(`docs/ARCHITECTURE.md` section 10).
 
 ## Content
 
@@ -181,7 +221,8 @@ by Next to the API, so there are no cross-origin requests.
 
 ## Configuration
 
-The API reads `apps/api/.env` if it exists; the website reads `apps/web/.env.local`.
+The API reads `apps/api/.env` if it exists; the website reads `apps/web/.env.local`; the
+mobile app reads `apps/mobile/.env`, and borrows the website's sign-in settings.
 
 | Variable | Used by | Default | Meaning |
 | --- | --- | --- | --- |
@@ -196,6 +237,9 @@ The API reads `apps/api/.env` if it exists; the website reads `apps/web/.env.loc
 | `API_URL` | web | `http://127.0.0.1:4000` | Where the web server reaches the API. Also read at build time, for the `/api` forwarding |
 | `NEXT_PUBLIC_FIREBASE_API_KEY`, `..._AUTH_DOMAIN`, `..._PROJECT_ID`, `..._APP_ID` | web | unset | The Firebase web app's public config. Unset turns sign-in off. Read at build time |
 | `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL` | web | unset | Address of the local Auth emulator, such as `http://127.0.0.1:9099` |
+| `EXPO_PUBLIC_API_URL` | mobile | unset | Where the API is hosted. Unset, the app asks the computer running `pnpm mobile`, on port 4000 |
+| `EXPO_PUBLIC_FIREBASE_API_KEY`, `..._AUTH_DOMAIN`, `..._PROJECT_ID`, `..._APP_ID` | mobile | the website's values | The same Firebase config, for a build with no `apps/web/.env.local` beside it. With neither, sign-in is off |
+| `EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR_URL` | mobile | the website's value | Address of the local Auth emulator. Only the browser preview can reach it; on a phone it turns sign-in off |
 
 ## Database
 

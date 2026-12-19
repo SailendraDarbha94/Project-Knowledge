@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import {
   BackHandler,
   Platform,
+  Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -22,10 +23,24 @@ import { Pending } from './panels/ui';
 import type { Hit } from './scene/picking';
 import { TreeScene } from './scene/TreeScene';
 import { colors } from './theme';
+import { fetchTree } from './trees/api';
+import { PinScreen } from './trees/PinScreen';
+import { TreesProvider, useTrees } from './trees/TreesProvider';
+import { storylinesWord, TreesScreen } from './trees/TreesScreen';
 import { useResource } from './useResource';
 
 /** How much of the screen's height each kind of panel takes. An entry has the most to say. */
 const SHEET_SHARE = { branch: 0.46, tag: 0.46, node: 0.64 } as const;
+
+/** What the name of a reader's own tree and its button take at the foot of the screen, in points. */
+const OWN_TREE_FOOT = 104;
+
+/** A screen that slides up over the tree to be typed into. One at a time. */
+type Over =
+  | { kind: 'account' }
+  | { kind: 'trees'; edit: string | null }
+  | { kind: 'pin'; slug: string; title: string }
+  | null;
 
 export default function App() {
   return (
@@ -33,7 +48,10 @@ export default function App() {
       <StatusBar style="light" />
       {/* Who is signed in is the same account as on the website. Reading needs none. */}
       <AccountProvider>
-        <World />
+        {/* Their own trees are the same ones too. */}
+        <TreesProvider>
+          <World />
+        </TreesProvider>
       </AccountProvider>
     </SafeAreaProvider>
   );
@@ -50,13 +68,36 @@ function World() {
   const [trail, go] = useReducer(navigate, []);
   const focus = currentFocus(trail);
 
-  /** The tree asked for: a realm's, or the "Now" tree. */
+  const { account, nodeOrder, idToken } = useAccount();
+  const { trees } = useTrees();
+  const [over, setOver] = useState<Over>(null);
+
+  /** The tree asked for: one of the reader's own, a realm's, or the "Now" tree. */
   const [realm, setRealm] = useState<RealmSlug | null>(null);
-  const resource = useResource(`tree:${realm ?? 'now'}`, () => getTree(realm));
+  const [ownId, setOwnId] = useState<string | null>(null);
+  const own = ownId ? trees?.find((candidate) => candidate.id === ownId) : undefined;
+  const resource = useResource(
+    // A reader's own tree is read again whenever something is pinned to it or taken off.
+    ownId ? `tree:own:${ownId}:${own?.updatedAt ?? ''}` : `tree:${realm ?? 'now'}`,
+    () =>
+      ownId
+        ? idToken()
+            .then((token) => fetchTree(token, ownId))
+            .then((found) => found?.tree ?? null)
+        : getTree(realm),
+  );
   // While another tree loads, the one on screen stays.
   const lastTree = useRef<TreeSnapshot | undefined>(undefined);
   if (resource.data) lastTree.current = resource.data;
   const tree = resource.data ?? lastTree.current;
+
+  // A reader's own tree leaves the screen with them: when they sign out, and
+  // when the tree turns out to be gone, deleted on another device.
+  const signedIn = account.status === 'signedIn';
+  const ownGone = ownId !== null && resource.data === null && !resource.loading && !resource.error;
+  useEffect(() => {
+    if (ownId !== null && (!signedIn || ownGone)) setOwnId(null);
+  }, [ownId, signedIn, ownGone]);
 
   // The phone's own back button or gesture steps back through the trail, and leaves the app from the tree.
   useEffect(() => {
@@ -72,14 +113,18 @@ function World() {
 
   const [headerHeight, setHeaderHeight] = useState(insets.top + 84);
   const sheetHeight = focus.kind === 'tree' ? 0 : Math.round(height * SHEET_SHARE[focus.kind]);
-  const covered = useMemo(
-    () => ({ top: headerHeight, bottom: sheetHeight }),
-    [headerHeight, sheetHeight],
-  );
+  // On the whole of a reader's own tree, its name and its button stand along the foot.
+  const foot = focus.kind === 'tree' && tree?.personal ? OWN_TREE_FOOT + insets.bottom : sheetHeight;
+  const covered = useMemo(() => ({ top: headerHeight, bottom: foot }), [headerHeight, foot]);
 
   const chooseRealm = useCallback((next: RealmSlug | null) => {
     go({ type: 'home' });
+    setOwnId(null);
     setRealm(next);
+  }, []);
+  const showOwn = useCallback((id: string) => {
+    go({ type: 'home' });
+    setOwnId(id);
   }, []);
   const home = useCallback(() => go({ type: 'home' }), []);
   const openNode = useCallback((id: string) => go({ type: 'open', focus: { kind: 'node', id } }), []);
@@ -109,15 +154,21 @@ function World() {
     (branchSlug: string, branchRealm: RealmSlug | null) => {
       const current = lastTree.current;
       if (!current || current.branches.some((branch) => branch.slug === branchSlug)) return;
-      if (branchRealm !== current.realm) setRealm(branchRealm);
+      if (current.personal || branchRealm !== current.realm) {
+        setOwnId(null);
+        setRealm(branchRealm);
+      }
     },
     [],
   );
 
-  const treeName = tree?.realm ? REALMS[tree.realm].name : 'World tree';
-
-  const { nodeOrder } = useAccount();
-  const [accountOpen, setAccountOpen] = useState(false);
+  // The name as the reader last set it, which the snapshot on screen may not have caught up with.
+  const ownTitle = tree?.personal ? (own?.title ?? tree.personal.title) : null;
+  const ownCount =
+    own?.branches.length ??
+    tree?.branches.filter((branch) => branch.attachToNodeId === null).length ??
+    0;
+  const treeName = ownTitle ?? (tree?.realm ? REALMS[tree.realm].name : 'World tree');
 
   return (
     <View style={styles.world}>
@@ -133,11 +184,30 @@ function World() {
       <Header
         tree={tree}
         onRealm={chooseRealm}
-        onAccount={() => setAccountOpen(true)}
+        onAccount={() => setOver({ kind: 'account' })}
+        onTrees={() => setOver({ kind: 'trees', edit: null })}
         onLayout={(event) => setHeaderHeight(Math.round(event.nativeEvent.layout.height))}
       />
 
-      {tree && focus.kind === 'tree' && (
+      {tree && focus.kind === 'tree' && tree.personal && (
+        <View style={[styles.own, { bottom: insets.bottom + 14 }]} pointerEvents="box-none">
+          <Text style={styles.ownHint}>
+            <Text style={styles.hintStrong}>{ownTitle}</Text> · your own tree ·{' '}
+            {ownCount === 0 ? 'nothing pinned yet' : storylinesWord(ownCount)}
+          </Text>
+          <Pressable
+            onPress={() => setOver({ kind: 'trees', edit: tree.personal!.id })}
+            accessibilityRole="button"
+            hitSlop={6}
+            style={styles.ownButton}
+          >
+            <Text style={styles.ownButtonText}>
+              {ownCount === 0 ? 'Add storylines' : 'Edit tree'}
+            </Text>
+          </Pressable>
+        </View>
+      )}
+      {tree && focus.kind === 'tree' && !tree.personal && (
         <Text style={[styles.hint, { bottom: insets.bottom + 14 }]}>
           {tree.realm ? (
             <>
@@ -161,6 +231,7 @@ function World() {
           onOpenNode={openNode}
           onOpenTag={openTag}
           onShown={showTreeOf}
+          onPin={(slug, title) => setOver({ kind: 'pin', slug, title })}
         />
       )}
       {focus.kind === 'node' && (
@@ -189,7 +260,21 @@ function World() {
         />
       )}
 
-      {accountOpen && <AccountScreen onClose={() => setAccountOpen(false)} />}
+      {over?.kind === 'account' && <AccountScreen onClose={() => setOver(null)} />}
+      {over?.kind === 'trees' && (
+        <TreesScreen
+          edit={over.edit}
+          onShow={showOwn}
+          onDeleted={(id) => {
+            // The tree on screen is the one just deleted: back to the Now tree.
+            if (id === ownId) chooseRealm(null);
+          }}
+          onClose={() => setOver(null)}
+        />
+      )}
+      {over?.kind === 'pin' && (
+        <PinScreen slug={over.slug} title={over.title} onClose={() => setOver(null)} />
+      )}
     </View>
   );
 }
@@ -214,5 +299,32 @@ const styles = StyleSheet.create({
   },
   hintStrong: {
     color: colors.ink,
+  },
+  own: {
+    position: 'absolute',
+    left: 24,
+    right: 24,
+    alignItems: 'center',
+    gap: 10,
+  },
+  ownHint: {
+    fontSize: 12,
+    lineHeight: 17,
+    textAlign: 'center',
+    color: colors.mute,
+  },
+  ownButton: {
+    minHeight: 34,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 207, 122, 0.45)',
+    borderRadius: 999,
+    backgroundColor: 'rgba(2, 3, 10, 0.6)',
+  },
+  ownButtonText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.gold,
   },
 });

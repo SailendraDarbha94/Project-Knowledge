@@ -1,9 +1,11 @@
 import type { BranchStatus, RealmSlug } from '@yggdrasil/shared';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useAccount } from '../account/AccountProvider';
 import { getBranch } from '../api';
 import { formatDay } from '../format';
 import { colors, fonts } from '../theme';
+import { useTrees } from '../trees/TreesProvider';
 import { useResource } from '../useResource';
 import { Chip, Chips, Eyebrow, Pending, Sheet, SheetBar, SheetBody, Stats } from './ui';
 
@@ -22,6 +24,7 @@ export function BranchSheet({
   onOpenNode,
   onOpenTag,
   onShown,
+  onPin,
 }: {
   slug: string;
   height: number;
@@ -32,9 +35,15 @@ export function BranchSheet({
   onOpenTag: (slug: string) => void;
   /** Told which storyline is on show, so the tree behind can be the one that has it. */
   onShown: (branchSlug: string, realm: RealmSlug | null) => void;
+  /** Opens "Pin to a tree" for this storyline. */
+  onPin: (slug: string, title: string) => void;
 }) {
   const resource = useResource(`branch:${slug}`, () => getBranch(slug));
   const branch = resource.data;
+  const { account } = useAccount();
+  const { trees } = useTrees();
+  /** How many of the reader's own trees show this storyline. */
+  const pinnedTo = trees?.filter((tree) => tree.branches.includes(slug)).length ?? 0;
 
   useEffect(() => {
     if (branch) onShown(branch.slug, branch.realm);
@@ -48,6 +57,21 @@ export function BranchSheet({
         <SheetBody>
           <Eyebrow color={branch.color}>{STATUS_LABELS[branch.status]}</Eyebrow>
           <Text style={styles.title}>{branch.title}</Text>
+          {/* A merged thread comes along with the storyline it flowed into; it is not pinned by itself. */}
+          {branch.status !== 'merged' && account.status !== 'unconfigured' && (
+            <Pressable
+              onPress={() => onPin(branch.slug, branch.title)}
+              accessibilityRole="button"
+              hitSlop={6}
+              style={[styles.pin, pinnedTo > 0 && styles.pinOn]}
+            >
+              <Text style={styles.pinText}>
+                {pinnedTo > 0
+                  ? `✓ Pinned to ${pinnedTo === 1 ? 'your tree' : `${pinnedTo} of your trees`}`
+                  : 'Pin to a tree'}
+              </Text>
+            </Pressable>
+          )}
           <Stats
             entries={branch.nodeCount}
             watching={branch.watcherCount}
@@ -104,6 +128,24 @@ const styles = StyleSheet.create({
     fontSize: 23,
     lineHeight: 28,
     color: colors.ink,
+  },
+  pin: {
+    alignSelf: 'flex-start',
+    minHeight: 32,
+    justifyContent: 'center',
+    marginTop: 12,
+    paddingHorizontal: 13,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 207, 122, 0.45)',
+    borderRadius: 999,
+  },
+  pinOn: {
+    backgroundColor: 'rgba(255, 207, 122, 0.14)',
+  },
+  pinText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: colors.gold,
   },
   stats: {
     marginTop: 14,

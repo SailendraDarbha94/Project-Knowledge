@@ -204,6 +204,53 @@ export function PlainButton({
   );
 }
 
+/** A row that is ticked or not, such as a storyline that is or is not on a tree. */
+export function CheckRow({
+  title,
+  detail,
+  checked,
+  onChange,
+  disabled,
+  color = colors.gold,
+}: {
+  title: string;
+  detail?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  /** The colour of the tick, such as the storyline's own. */
+  color?: string;
+}) {
+  return (
+    <Pressable
+      onPress={() => onChange(!checked)}
+      disabled={disabled}
+      accessibilityRole="checkbox"
+      accessibilityLabel={title}
+      accessibilityState={{ checked, disabled: Boolean(disabled) }}
+      style={[styles.checkRow, disabled && styles.disabled]}
+    >
+      <View style={[styles.box, checked && { borderColor: color, backgroundColor: color }]}>
+        {checked && <Text style={styles.tick}>✓</Text>}
+      </View>
+      <View style={styles.checkText}>
+        <Text style={styles.checkTitle}>{title}</Text>
+        {detail ? <Text style={styles.hint}>{detail}</Text> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** A heading over a group of rows. */
+export function GroupLabel({ children }: { children: ReactNode }) {
+  return <Text style={styles.label}>{children}</Text>;
+}
+
+/** Rows that belong together, with a line between each. */
+export function Group({ children }: { children: ReactNode }) {
+  return <View style={styles.group}>{children}</View>;
+}
+
 /** Buttons side by side, wrapping when they do not fit. */
 export function Actions({ children }: { children: ReactNode }) {
   return <View style={styles.actions}>{children}</View>;
@@ -383,6 +430,45 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     rowGap: 12,
+  },
+  group: {
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  checkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 52,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
+  },
+  box: {
+    width: 22,
+    height: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: colors.mute,
+    borderRadius: 6,
+  },
+  tick: {
+    fontSize: 14,
+    lineHeight: 17,
+    fontWeight: '700',
+    color: colors.void,
+  },
+  checkText: {
+    flex: 1,
+    gap: 1,
+  },
+  checkTitle: {
+    fontSize: 15.5,
+    color: colors.ink,
   },
   choice: {
     flexDirection: 'row',

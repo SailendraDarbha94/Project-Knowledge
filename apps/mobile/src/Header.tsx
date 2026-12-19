@@ -42,21 +42,25 @@ function AccountButton({ onPress }: { onPress: () => void }) {
 
 /**
  * The name of the app, what the content is, the way into the account, and
- * the trees to choose from: "Now", which draws on every realm, and one tree
- * per realm.
+ * the trees to choose from: "Now", which draws on every realm, one tree per
+ * realm, and the reader's own.
  */
 export function Header({
   tree,
   onRealm,
   onAccount,
+  onTrees,
   onLayout,
 }: {
   tree: TreeSnapshot | undefined;
   onRealm: (realm: RealmSlug | null) => void;
   onAccount: () => void;
+  /** Opens the reader's own trees. */
+  onTrees: () => void;
   onLayout: (event: LayoutChangeEvent) => void;
 }) {
   const insets = useSafeAreaInsets();
+  const { account } = useAccount();
   const notice = tree ? noticeFor(tree) : null;
 
   return (
@@ -65,9 +69,9 @@ export function Header({
         <Pressable onPress={() => onRealm(null)} accessibilityRole="button" hitSlop={6}>
           <Text style={styles.wordmark}>Yggdrasil</Text>
         </Pressable>
-        <Text style={styles.notice}>{notice ?? ''}</Text>
         <AccountButton onPress={onAccount} />
       </View>
+      {notice && <Text style={styles.notice}>{notice}</Text>}
       {tree && tree.realms.length > 0 && (
         <ScrollView
           horizontal
@@ -75,7 +79,11 @@ export function Header({
           contentContainerStyle={styles.realms}
           accessibilityRole="tablist"
         >
-          <RealmTab name="Now" selected={tree.realm === null} onPress={() => onRealm(null)} />
+          <RealmTab
+            name="Now"
+            selected={tree.realm === null && !tree.personal}
+            onPress={() => onRealm(null)}
+          />
           {tree.realms.map((realm) => (
             <RealmTab
               key={realm.slug}
@@ -85,6 +93,10 @@ export function Header({
               onPress={() => onRealm(realm.slug)}
             />
           ))}
+          {/* Nobody can have a tree of their own in a copy of the app with no sign-in. */}
+          {account.status !== 'unconfigured' && (
+            <RealmTab name="My trees" selected={Boolean(tree.personal)} onPress={onTrees} />
+          )}
         </ScrollView>
       )}
     </View>
@@ -129,6 +141,7 @@ const styles = StyleSheet.create({
   top: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 10,
     paddingHorizontal: 16,
   },
@@ -140,18 +153,19 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: colors.gold,
   },
+  // A line of its own: beside the wordmark it had to share the row with a handle of any length.
   notice: {
-    flex: 1,
+    marginTop: 3,
+    paddingHorizontal: 16,
     fontSize: 10.5,
     letterSpacing: 0.3,
-    textAlign: 'right',
     color: colors.mute,
   },
   account: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    maxWidth: 132,
+    maxWidth: 170,
     minHeight: 30,
     paddingHorizontal: 12,
     borderWidth: 1,

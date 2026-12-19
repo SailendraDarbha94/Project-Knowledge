@@ -14,7 +14,7 @@ import {
 } from '../forms';
 import { colors } from '../theme';
 import { useAccount, type AccountState } from './AccountProvider';
-import { authEmulatorUrl } from './config';
+import { authEmulatorUrl, emulatorOutOfReach } from './config';
 
 type SignedIn = Extract<AccountState, { status: 'signedIn' }>;
 
@@ -298,8 +298,9 @@ export function AccountScreen({ onClose }: { onClose: () => void }) {
     return (
       <Screen title="Sign-in is not set up" onClose={onClose}>
         <Lead>
-          This copy of the app has no Firebase project connected, so it only reads. The README
-          explains how to connect one: “Sign-in in the mobile app”.
+          {emulatorOutOfReach
+            ? 'The website on this computer signs people in with a local test emulator, which a phone cannot reach, so the app only reads here. The README explains what to do: “Sign-in in the mobile app”.'
+            : 'This copy of the app has no Firebase project connected, so it only reads. The README explains how to connect one: “Sign-in in the mobile app”.'}
         </Lead>
       </Screen>
     );

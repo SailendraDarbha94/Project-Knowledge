@@ -29,7 +29,8 @@ recommendations and designs that are **not built yet**, except where they say so
 | Sparkles preference | Built, 2 tests (9 December 2026). The motes of light drifting around the crown are decoration; an account can switch them off. On by default, and for signed-out readers. Stored on the account (`sparkles`) and remembered in the browser the same way as the branch order |
 | Tree with depth | Built, looked at in a browser from the front and turned to both limits (9 December 2026). Branches and roots swing toward and away from the viewer as well as fanning left to right, so the tree keeps its shape when turned instead of flattening. The close-up of a storyline looks across its thread, not along it |
 | Low power mode | Built, 8 tests, and tried in a browser with a software renderer (10 December 2026); not yet tried on a real call. For a device that is busy with something else, such as sharing its screen, or simply slow. The scene is then drawn at one pixel per CSS pixel instead of up to 1.75, 30 times a second instead of on every tick of the display, with lighter edge smoothing, no sparkles, and no blur behind the panels. The glow stays. Left on Automatic, the scene times its own frames: under 40 a second for 3 seconds running switches low power on, and full detail is tried again after 1, 3 and 10 minutes, then no more until the page is reloaded (`frameRate.ts`). The setting (Automatic, On, Off) sits in the account dialog but is kept in the browser, not on the account, because it is about the device. Signed-out readers get Automatic and have no switch |
-| Mobile app (`apps/mobile`) | First version built, 21 tests, run in a browser at phone size and bundled for iOS and Android (17 December 2026). **Not yet opened on a real phone.** Reads the tree, storylines, entries and tags; no sign-in. Section 8 has the detail |
+| Mobile app (`apps/mobile`) | First version built, 26 tests, run in a browser at phone size and bundled for iOS and Android (17 December 2026). **Not yet opened on a real phone.** Reads the tree, storylines, entries and tags. Sign-in with the website's accounts and personal trees were added on 19 December 2026 and tried the same way, in a browser at phone size against the Auth emulator; **sign-in has not been tried on a phone or against the real Firebase project**. Section 8 has the detail |
+| Personal trees, step 1: a signed-in reader's own trees of pinned public storylines | Built (19 December 2026) in the API, the website and the mobile app. 14 API tests and 7 storage tests, which also pass against the Firestore emulator. Walked through in a browser on the website and in the app at phone size, against the Auth emulator with data in memory: making, renaming and deleting a tree, pinning and unpinning, the limit of 3, and that a signed-out reader or another account is not shown the tree. **Not tried against the real Firestore.** Written storylines and sharing are not built. Section 10 has the detail |
 | Reviewing and merging proposals, asking and answering, votes, watchers, bookmarks, trust changes, AI checks | **Not built.** Proposals pile up as `open` until review exists |
 | Rate limits | **Not built**, including on sign-in routes |
 | Storage: in memory, or in Firestore (`DATABASE`) | Built. In memory: 20 tests. Firestore: 16 tests that run against its local emulator (`pnpm test:firestore`, which needs Java). On 4 December 2026 the tree and account tests also passed with the whole API on the emulator, and a storyline changed in the emulator showed on the running site about a minute later with no restart. The same day the 13 storylines were written to the real project's Firestore and the site was served from it. An account made by signing in was stored there and was still there after the API restarted. **Renaming a handle has not been tried on the real database.** Postgres, which this replaced that day, is gone |
@@ -111,6 +112,7 @@ idea in both:
 | `storylines/{slug}/nodes/{0001}` | One node: headline, dates, points with their sources, media, tags, provenance |
 | `users/{firebase uid}` | An account: handle, trust points, "email confirmed", branch order and sparkles preferences |
 | `handles/{handle}` | Who holds a handle. Firestore has no "must be unique" rule; a handle is unique because claiming it means creating this document, in a transaction that first checks it is not there |
+| `trees/{id}` | A personal tree: its owner's uid, its title, the slugs of the public storylines pinned to it, and when it was made and last changed. Read directly with the owner's sign-in, never put in the content |
 | `proposals/{id}` | A suggested change from "Add new info": author, storyline, the head node and its `updatedAt` at the time, the change itself, status. Read directly, never put in the content |
 
 The API reads all content into memory when it starts and answers every public read
@@ -396,8 +398,9 @@ graphics chip through `expo-gl`.
 
 ### What is and is not known to work
 
-Checked in the cloud container where it was written: the type check; 21 unit tests of
-the parts that need no phone (the trail, touch matching, date and count formatting);
+Checked in the cloud container where it was written: the type check; 26 unit tests of
+the parts that need no phone (the trail, touch matching, date and count formatting,
+the wording of sign-in errors);
 Metro bundling the app for iOS and for Android to Hermes bytecode; the development
 server answering Expo Go's request for the app; and every screen in a browser at phone
 size, where React Native's views run through `react-native-web` and the scene through
@@ -414,17 +417,41 @@ emulator. So these are still open, in order of how likely they are to need work:
    node orbs as one instanced mesh, which the website needs too (section 9).
 3. How the gestures feel under a real finger, and whether panels and the header sit
    correctly around notches and home indicators.
+4. Sign-in. In the browser preview the Firebase SDK runs its browser build; on a phone
+   Metro takes its React Native build, which keeps the session in the app's storage
+   (`firebase.native.ts`). That build is in the iOS and Android bundles, but nobody
+   has signed in with it yet, and so nobody has seen a session survive closing the app.
+
+### Sign-in and personal trees (19 December 2026)
+
+The app signs in with the same Firebase accounts as the website, by email and
+password, through the Firebase JavaScript SDK, which runs in Expo Go with no native
+code of its own. It sends the ID token to the API as a bearer token, exactly as the
+website does, so the API needed nothing new for sign-in.
+
+- **Settings.** `app.config.js` reads the website's `apps/web/.env.local` when the app
+  is bundled and hands the four Firebase values to the app (`extra.firebase`), so there
+  is one place to set them while developing. `EXPO_PUBLIC_FIREBASE_*` variables win,
+  for a build with no website beside it. With no values the app only reads. So does a
+  phone when the values point at an emulator on the computer's own `127.0.0.1`, which
+  a phone cannot reach.
+- **The account screen** (`src/account`) signs in, creates an account, sends a
+  password reset, chooses or changes the handle, confirms the email address, and sets
+  the branch order, which the tree then follows. Sparkles and low power have no switch:
+  the app draws neither.
+- **Personal trees** (`src/trees`): the "My trees" tab, and "Pin to a tree" on a
+  storyline's sheet. Section 10 describes them.
 
 ### Not built yet
 
-- Sign-in, and with it "Add new info", "Suggest edit" and the account's preferences
-  (branch order, sparkles). The API needs nothing new: it accepts a Firebase ID token
-  as a bearer token and uses no cookies.
+- "Add new info" and "Suggest edit". Sign-in is there, so what is missing is the two
+  forms.
+- Deleting an account, here or on the website. Apple requires it of an app with
+  accounts, so it must exist before a store build.
 - Deep links, so that a shared address opens the app at a storyline or entry.
 - Store builds. Nothing is set up for them: no bundle identifiers, no EAS project, no
   icons beyond Expo's placeholders. A store build also needs the API hosted somewhere
-  public (section 7), and Apple requires that an app with accounts lets a person
-  delete theirs from inside it, which the product does not offer yet.
+  public (section 7), and its own `EXPO_PUBLIC_FIREBASE_*` values.
 - Tablets and landscape. The app is locked upright and uses the phone layout on a tablet.
 
 ### Later
@@ -512,7 +539,7 @@ from reading the code, not from measuring frame rates. Realms keep each tree nea
 is drawn today; drawing all node orbs as one instanced mesh and lowering quality on
 weak GPUs is the next step for phones.
 
-### Personal trees (designed)
+### Personal trees (step 1 built)
 
 In two steps. First a tree of up to 16 pinned public storylines, which needs no editor
 and no moderation because everything in it is already public. Then storylines a person
@@ -520,22 +547,54 @@ writes: the owner edits directly, nodes are ordered by date and not by `seq`, th
 provenance is a new value `personal`, and a personal storyline may link to a public node
 but never the other way round.
 
+**Step 1 was built on 19 December 2026**, in the API, the website and the mobile app.
+
+| Route (all need a sign-in, all `private, no-store`) | Does |
+| --- | --- |
+| `GET /v1/me/trees` | The account's trees: id, title, pinned slugs, dates |
+| `POST /v1/me/trees` | Makes one from a title. Refused with 422 at 3 trees |
+| `GET /v1/me/trees/{id}` | One tree with everything the scene draws, in the same shape as a realm's tree and marked `personal` |
+| `PATCH /v1/me/trees/{id}` | Renames it |
+| `DELETE /v1/me/trees/{id}` | Deletes it |
+| `PUT` and `DELETE /v1/me/trees/{id}/branches/{slug}` | Pins and unpins a storyline. Refused with 422 at 16, and with 404 for a storyline that does not exist or is merged into another |
+| `GET /v1/branches` (public, cached) | Every storyline that can be pinned, for the list to tick from |
+
+- `trees/{id}` holds the owner's uid, the title, the pinned slugs and two dates. The
+  storylines themselves are not copied: the API draws the tree from the content it
+  already holds in memory, so a pinned storyline is always as current as the public one,
+  and one that is later withdrawn or merged simply stops being drawn.
+- The limit of 3 is kept by a transaction that reads the owner's trees before it
+  creates one; pinning and unpinning change the list of slugs in a transaction, so two
+  pins sent at once are both kept.
+- A tree that is not the caller's answers 404, the same as one that does not exist, so
+  an address does not reveal that a tree is there.
+- Personal trees stay out of `meta/content`, Next's cache and the CDN. The website
+  fetches one in the browser after the page paints, with the sign-in token; the page
+  at `/y/[treeId]` is the same for everybody until then, and shows the Now tree behind
+  a note to whoever may not see the tree.
+- A storyline opened from a personal tree keeps that tree behind it, as with a realm.
+- Renaming does not count as changing the tree, so it does not redraw the scene.
+
+Where the build differs from the design below: "My trees" is a dialog on the website
+(and a screen in the app) opened from the row of realms, not a page of its own; and
+`trees/{id}` has no list of accounts it is shared with yet, which arrives with sharing.
+
+**Step 2 and sharing, still designed only:**
+
 | Path | Holds |
 | --- | --- |
-| `trees/{treeId}` | Owner, title, who it is shared with (up to 20 accounts, by uid), the pinned public slugs, and for written storylines everything the scene draws. One read draws the tree |
+| `trees/{treeId}` | As built, plus who it is shared with (up to 20 accounts, by uid), and for written storylines everything the scene draws. One read draws the tree |
 | `trees/{treeId}/nodes/{nodeId}` | One written node's points, sources and media. One read per overlay opened |
 | `treeInvites/{id}` | An invitation sent to an email address not yet matched to an account |
 
-- Personal trees stay out of `meta/content`, the API's memory, Next's cache and the CDN.
-  The browser fetches one after the page paints, with the sign-in token, and the answer
-  is `private, no-store`. The API checks owner or listed account on every read.
 - Limits: 3 trees per account, 16 storylines per tree, 30 nodes per written storyline.
 - Sharing is by handle first (`handles/{handle}` gives the uid in one read) and
   view-only. By email it must not look accounts up, which would tell the sender who has
   one: the invitation is stored against the address and attached when someone signs in
-  with that confirmed address.
+  with that confirmed address. The API will then check owner or listed account on every
+  read.
 - A report button from the first day on trees with written storylines.
-- Addresses `/y/[treeId]`; header tabs Realms, My trees, Shared trees.
+- A "Shared trees" tab beside "My trees".
 
 ### Community tab (designed, gated)
 
@@ -547,9 +606,10 @@ path with a record of each decision, and blocking an account.
 ### Order of work
 
 1. Realms. **Built.**
-2. Lighter scene: instanced node orbs, lower quality on weak GPUs.
+2. Lighter scene: instanced node orbs, lower quality on weak GPUs. Low power mode is
+   built; instanced orbs are not.
 3. Personal tree of pinned storylines: the `trees` collection, the private API path,
-   the My trees tab.
+   the My trees tab. **Built**, on the website and in the mobile app.
 4. Sharing by handle, then email invitations.
 5. Editor for written storylines. The same forms later serve review of public proposals.
 6. Safety groundwork: rate limits, report queue, takedowns, blocking. Rate limits are

@@ -4,11 +4,13 @@
  */
 import {
   branchDetailSchema,
+  branchListSchema,
   nodeDetailSchema,
   tagBranchesSchema,
   treeSnapshotSchema,
   type BranchDetail,
   type BranchSort,
+  type BranchStats,
   type NodeDetail,
   type RealmSlug,
   type TagBranches,
@@ -85,4 +87,10 @@ export async function getTagBranches(
   if (cursor) query.push(`cursor=${encodeURIComponent(cursor)}`);
   const body = await read(`/tags/${encodeURIComponent(slug)}/branches?${query.join('&')}`);
   return body === null ? null : tagBranchesSchema.parse(body);
+}
+
+/** Every storyline that can be pinned to a tree of the reader's own, realm by realm. */
+export async function getBranches(): Promise<BranchStats[]> {
+  const body = await read('/branches');
+  return body === null ? [] : branchListSchema.parse(body).items;
 }
