@@ -29,8 +29,9 @@ recommendations and designs that are **not built yet**, except where they say so
 | Sparkles preference | Built, 2 tests (9 December 2026). The motes of light drifting around the crown are decoration; an account can switch them off. On by default, and for signed-out readers. Stored on the account (`sparkles`) and remembered in the browser the same way as the branch order |
 | Tree with depth | Built, looked at in a browser from the front and turned to both limits (9 December 2026). Branches and roots swing toward and away from the viewer as well as fanning left to right, so the tree keeps its shape when turned instead of flattening. The close-up of a storyline looks across its thread, not along it |
 | Low power mode | Built, 8 tests, and tried in a browser with a software renderer (10 December 2026); not yet tried on a real call. For a device that is busy with something else, such as sharing its screen, or simply slow. The scene is then drawn at one pixel per CSS pixel instead of up to 1.75, 30 times a second instead of on every tick of the display, with lighter edge smoothing, no sparkles, and no blur behind the panels. The glow stays. Left on Automatic, the scene times its own frames: under 40 a second for 3 seconds running switches low power on, and full detail is tried again after 1, 3 and 10 minutes, then no more until the page is reloaded (`frameRate.ts`). The setting (Automatic, On, Off) sits in the account dialog but is kept in the browser, not on the account, because it is about the device. Signed-out readers get Automatic and have no switch |
-| Mobile app (`apps/mobile`) | First version built, 37 tests, run in a browser at phone size and bundled for iOS and Android (17 December 2026). **Not yet opened on a real phone.** Reads the tree, storylines, entries and tags. Sign-in with the website's accounts and personal trees were added on 19 December 2026 and tried the same way, in a browser at phone size against the Auth emulator, and so were "Add new info" and "Suggest edit" on 25 December 2026; **sign-in has not been tried on a phone or against the real Firebase project**. Section 8 has the detail |
-| Personal trees, step 1: a signed-in reader's own trees of pinned public storylines | Built (19 December 2026) in the API, the website and the mobile app. 14 API tests and 7 storage tests, which also pass against the Firestore emulator. Walked through in a browser on the website and in the app at phone size, against the Auth emulator with data in memory: making, renaming and deleting a tree, pinning and unpinning, the limit of 3, and that a signed-out reader or another account is not shown the tree. **Not tried against the real Firestore.** Written storylines and sharing are not built. Section 10 has the detail |
+| Mobile app (`apps/mobile`) | First version built, 44 tests, run in a browser at phone size and bundled for iOS and Android (17 December 2026). **Not yet opened on a real phone.** Reads the tree, storylines, entries and tags. Sign-in with the website's accounts and personal trees were added on 19 December 2026 and tried the same way, in a browser at phone size against the Auth emulator, and so were "Add new info", "Suggest edit", written storylines and sharing on 25 December 2026; **sign-in has not been tried on a phone or against the real Firebase project**. Section 8 has the detail |
+| Personal trees, step 1: a signed-in reader's own trees of pinned public storylines | Built (19 December 2026) in the API, the website and the mobile app. 14 API tests and 7 storage tests, which also pass against the Firestore emulator. Walked through in a browser on the website and in the app at phone size, against the Auth emulator with data in memory: making, renaming and deleting a tree, pinning and unpinning, the limit of 3, and that a signed-out reader or another account is not shown the tree. **Not tried against the real Firestore.** Section 10 has the detail |
+| Personal trees, step 2: storylines a person writes, and sharing a tree by handle | Built (25 December 2026) in the API, the website and the mobile app. 16 API tests, and storage tests that also pass against the Firestore emulator. Walked through with two accounts, on the website and in the app at phone size, against the Auth emulator with data in memory: writing, changing and deleting storylines and entries, linking what led to one, sharing, reading what is shared, reporting, leaving, and what is left on screen after signing out. **Not tried against the real Firestore or on a phone.** Reports are stored but no page shows them. Section 10 has the detail |
 | Deleting an account | Built (25 December 2026) in the API, the website and the mobile app. 6 API tests, and storage tests that also pass against the Firestore emulator. Walked through in a browser on the website and in the app at phone size, against the Auth and Firestore emulators: a wrong password, the deletion, what is left in the database, a second tab and a second device that were still signed in, and signing up again with the same address. **Not tried against the real Firebase project or on a phone.** Section 6 has the design |
 | Reviewing and merging proposals, asking and answering, votes, watchers, bookmarks, trust changes, AI checks | **Not built.** Proposals pile up as `open` until review exists |
 | Rate limits | **Not built**, including on sign-in routes |
@@ -114,7 +115,9 @@ idea in both:
 | `users/{firebase uid}` | An account: handle, trust points, "email confirmed", branch order and sparkles preferences |
 | `handles/{handle}` | Who holds a handle. Firestore has no "must be unique" rule; a handle is unique because claiming it means creating this document, in a transaction that first checks it is not there |
 | `deletedSignIns/{firebase uid}` | When that sign-in's account was deleted, and nothing else. Cleared by a later deletion once it is a day old |
-| `trees/{id}` | A personal tree: its owner's uid, its title, the slugs of the public storylines pinned to it, and when it was made and last changed. Read directly with the owner's sign-in, never put in the content |
+| `trees/{id}` | A personal tree: its owner's account id, its title, the slugs of the public storylines pinned to it, the account ids it is shared with, when it was made and last changed, and of each storyline written on it what the scene draws: title, colour, headlines, dates and links. Read directly with the reader's sign-in, never put in the content |
+| `trees/{id}/nodes/{node id}` | The points and sources of one written entry |
+| `reports/{id}` | What a reader said is wrong with a tree shared with them, with the account ids of the reader and the owner |
 | `proposals/{id}` | A suggested change from "Add new info": author, storyline, the head node and its `updatedAt` at the time, the change itself, status. Read directly, never put in the content |
 
 The API reads all content into memory when it starts and answers every public read
@@ -317,8 +320,10 @@ head. Personal data is never rendered into shared HTML.
 
 ### Deleting an account (built)
 
-`DELETE /v1/me` (`account-deletion.service.ts`) removes, in this order: the person's trees,
-their proposals, the account together with its handle, and the sign-in at Firebase.
+`DELETE /v1/me` (`account-deletion.service.ts`) removes, in this order: the person's trees
+with the entries written on them, their name from the trees others share with them, the
+reports they made and the ones about their trees, their proposals, the account together
+with its handle, and the sign-in at Firebase.
 
 - **Whatever stores something under an account must be removed there too.** A new
   feature adds its own step before the account goes.
@@ -423,7 +428,7 @@ graphics chip through `expo-gl`.
 
 ### What is and is not known to work
 
-Checked in the cloud container where it was written: the type check; 37 unit tests of
+Checked in the cloud container where it was written: the type check; 44 unit tests of
 the parts that need no phone (the trail, touch matching, date and count formatting,
 calendar days, what the forms send, the wording of errors);
 Metro bundling the app for iOS and for Android to Hermes bytecode; the development
@@ -470,7 +475,8 @@ website does, so the API needed nothing new for sign-in.
   order, which the tree then follows. Sparkles and low power have no switch:
   the app draws neither.
 - **Personal trees** (`src/trees`): the "My trees" tab, and "Pin to a tree" on a
-  storyline's sheet. Section 10 describes them.
+  storyline's sheet. Since 25 December 2026 also writing storylines and sharing.
+  Section 10 describes them.
 
 ### "Add new info" and "Suggest edit" (25 December 2026)
 
@@ -577,7 +583,7 @@ from reading the code, not from measuring frame rates. Realms keep each tree nea
 is drawn today; drawing all node orbs as one instanced mesh and lowering quality on
 weak GPUs is the next step for phones.
 
-### Personal trees (step 1 built)
+### Personal trees (built)
 
 In two steps. First a tree of up to 16 pinned public storylines, which needs no editor
 and no moderation because everything in it is already public. Then storylines a person
@@ -597,42 +603,73 @@ but never the other way round.
 | `PUT` and `DELETE /v1/me/trees/{id}/branches/{slug}` | Pins and unpins a storyline. Refused with 422 at 16, and with 404 for a storyline that does not exist or is merged into another |
 | `GET /v1/branches` (public, cached) | Every storyline that can be pinned, for the list to tick from |
 
-- `trees/{id}` holds the owner's uid, the title, the pinned slugs and two dates. The
+- `trees/{id}` holds the owner's account id, the title, the pinned slugs and two dates. The
   storylines themselves are not copied: the API draws the tree from the content it
   already holds in memory, so a pinned storyline is always as current as the public one,
   and one that is later withdrawn or merged simply stops being drawn.
 - The limit of 3 is kept by a transaction that reads the owner's trees before it
   creates one; pinning and unpinning change the list of slugs in a transaction, so two
   pins sent at once are both kept.
-- A tree that is not the caller's answers 404, the same as one that does not exist, so
-  an address does not reveal that a tree is there.
+- A tree that is neither the caller's nor shared with them answers 404, the same as one
+  that does not exist, so an address does not reveal that a tree is there.
 - Personal trees stay out of `meta/content`, Next's cache and the CDN. The website
   fetches one in the browser after the page paints, with the sign-in token; the page
   at `/y/[treeId]` is the same for everybody until then, and shows the Now tree behind
   a note to whoever may not see the tree.
 - A storyline opened from a personal tree keeps that tree behind it, as with a realm.
 - Renaming does not count as changing the tree, so it does not redraw the scene.
+- "My trees" is a dialog on the website, and a screen in the app, opened from the row of
+  realms. It is not a page of its own.
 
-Where the build differs from the design below: "My trees" is a dialog on the website
-(and a screen in the app) opened from the row of realms, not a page of its own; and
-`trees/{id}` has no list of accounts it is shared with yet, which arrives with sharing.
+**Written storylines and sharing were built on 25 December 2026**, in the same three
+places.
 
-**Step 2 and sharing, still designed only:**
-
-| Path | Holds |
+| Route (all need a sign-in, all `private, no-store`) | Does |
 | --- | --- |
-| `trees/{treeId}` | As built, plus who it is shared with (up to 20 accounts, by uid), and for written storylines everything the scene draws. One read draws the tree |
-| `trees/{treeId}/nodes/{nodeId}` | One written node's points, sources and media. One read per overlay opened |
-| `treeInvites/{id}` | An invitation sent to an email address not yet matched to an account |
+| `POST /v1/me/trees/{id}/storylines` | Starts a storyline together with its first entry, so none is ever empty |
+| `GET`, `PATCH` and `DELETE /v1/me/trees/{id}/storylines/{storyline}` | Reads one with all its entries; changes its title, colour or whether it is over; deletes it |
+| `POST /v1/me/trees/{id}/storylines/{storyline}/nodes` | Adds an entry |
+| `GET`, `PUT` and `DELETE /v1/me/trees/{id}/nodes/{entry}` | Reads, replaces or deletes one entry. A storyline's only entry goes only with the storyline |
+| `GET /v1/me/trees/{id}/readers` | The handles the tree is shared with, for its owner |
+| `PUT` and `DELETE /v1/me/trees/{id}/readers/{handle}` | Shares it with somebody, or stops. Sharing needs the owner's confirmed email address |
+| `GET /v1/me/shared-trees` | The trees others share with the caller, the 50 most recently changed |
+| `DELETE /v1/me/shared-trees/{id}` | Takes one off the caller's list |
+| `POST /v1/me/shared-trees/{id}/report` | Reports one |
 
-- Limits: 3 trees per account, 16 storylines per tree, 30 nodes per written storyline.
-- Sharing is by handle first (`handles/{handle}` gives the uid in one read) and
-  view-only. By email it must not look accounts up, which would tell the sender who has
-  one: the invitation is stored against the address and attached when someone signs in
-  with that confirmed address. The API will then check owner or listed account on every
-  read.
-- A report button from the first day on trees with written storylines.
-- A "Shared trees" tab beside "My trees".
+- **Limits** (`TREE_LIMITS`): 16 storylines per tree, pinned and written together; 30
+  entries in a written storyline; 3 causes per entry; 20 readers per tree.
+- **Order.** Entries are stored by date, and numbered only when they are read. Changing a
+  date moves the entry, and nothing else has to be renumbered.
+- **Provenance** is `personal`: neither "AI-drafted" nor "reviewed". A source is
+  optional.
+- **Links run one way.** A written entry can name a public one, or one on the same tree,
+  as what led to it. Public pages never mention a personal tree.
+- **Reads.** Drawing a tree is one read, because `trees/{id}` holds everything the scene
+  draws. Opening an entry is one more. A tree at every limit stays under half of the
+  1 MiB that Firestore allows a document.
+- **A tree holds account ids, not handles**, so a reader who changes their handle keeps
+  what was shared with them. Only the owner sees who the others are.
+- **An answer of 404 covers every case in which the caller may not see a tree**, the same
+  as before. Only the owner's routes change anything; a reader gets 404 from them too.
+- **Sharing by handle tells the owner whether a handle exists.** Choosing a handle
+  already does. Email addresses are never looked up.
+- **A report** keeps one entry per reader and tree. The owner is not told, and nothing
+  happens to the tree by itself.
+- **Written text is shown as text.** No markup is read from it, and a source has to be an
+  `http` or `https` address.
+
+Not built:
+
+- A page that shows reports. Until then they are read in the Firebase console, and the
+  API logs a warning when one arrives. It is part of the safety groundwork below.
+- Invitations by email address (`treeInvites/{id}`). Such an invitation must not look
+  accounts up, which would tell the sender who has one: it is stored against the address
+  and attached when someone signs in with that confirmed address.
+- Images, videos and tags on what a person writes. Media waits for the rules on uploads
+  (section 6); a written storyline has no root of its own.
+- A notice to somebody that a tree was shared with them, and blocking a person who shares
+  unwanted ones. A reader can only take each off their list.
+- Rate limits, as everywhere.
 
 ### Community tab (designed, gated)
 
@@ -648,8 +685,9 @@ path with a record of each decision, and blocking an account.
    built; instanced orbs are not.
 3. Personal tree of pinned storylines: the `trees` collection, the private API path,
    the My trees tab. **Built**, on the website and in the mobile app.
-4. Sharing by handle, then email invitations.
-5. Editor for written storylines. The same forms later serve review of public proposals.
+4. Sharing by handle, **built**, then email invitations, which are not.
+5. Editor for written storylines. **Built.** The same forms later serve review of public
+   proposals.
 6. Safety groundwork: rate limits, report queue, takedowns, blocking. Rate limits are
    overdue whatever else is built.
 7. Community tab.

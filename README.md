@@ -153,8 +153,10 @@ account screen. It is one account, so it goes from both. The page `/delete-accou
 what is removed and leads to the same form without the app; it is the address to give
 Google Play, which asks for one.
 
-Removed at once: the account with its handle and settings, the person's own trees, the
-suggestions they sent, and the sign-in at Firebase with its email address and password.
+Removed at once: the account with its handle and settings, the person's own trees with
+what they wrote on them, the suggestions they sent, the reports they made or that were
+made about their trees, and the sign-in at Firebase with its email address and password.
+The trees are then gone for the people they were shared with too.
 What stays is a note in Firestore (`deletedSignIns`) with the sign-in's id and the time.
 It keeps a phone or tab that is still signed in from bringing the account back, and is
 cleared when somebody else deletes theirs a day or more later. Say so in the privacy
@@ -172,19 +174,36 @@ the app's browser preview. **Not tried against the real Firebase project or on a
 
 ## Your own trees
 
-A signed-in reader can keep up to 3 trees of their own. A tree holds up to 16 of the
-public storylines, chosen ("pinned") by the reader, and is drawn exactly like a realm's
-tree. Only its owner can see it: to anybody else its address answers "not found".
+A signed-in reader can keep up to 3 trees of their own. A tree holds up to 16 storylines
+and is drawn exactly like a realm's tree. Some are public ones the reader chose
+("pinned"); the others they write themselves.
 
-- **On the website**: "My trees" in the row of realms lists them and makes a new one.
-  A tree lives at `/y/<id>`, where "Edit tree" renames it, ticks storylines on and off,
-  or deletes it. Every storyline's page also has a "Pin to a tree" button.
-- **In the app**: the "My trees" tab does the same, and a storyline's sheet has "Pin to
-  a tree".
+- **Pin** a public storyline with "Pin to a tree" on its panel, or tick it in the tree's
+  own list ("Edit tree").
+- **Write** a storyline with "Write a storyline": a title, a colour and a first entry.
+  More entries are added from its panel, in any order, because a storyline runs by date.
+  An entry needs a headline and a date; points, their dates and sources, and up to three
+  links to what led there are optional. A link can lead to a public entry or to one on
+  the same tree. Up to 30 entries in each. Saving takes effect at once, and nobody
+  reviews it.
+- **Share** a tree with up to 20 people by their handle. They can read everything on it
+  but change nothing. It asks for a confirmed email address first. No message is sent, so
+  tell them yourself. A tree says whose it is and that nobody reviewed it, and a reader
+  can report it or take it off their list.
 
-This is the first of the two steps agreed for personal trees. Writing storylines of your
-own on a tree, and sharing a tree with another account, are not built
+On the website, "My trees" and, once somebody shares one, "Shared trees" are in the row of
+realms, and a tree lives at `/y/<id>`. In the app both are under the "My trees" tab. To
+anybody the tree is not shared with, its address answers "not found".
+
+**Reports are stored, but no page shows them yet.** Look in the `reports` collection in
+the Firebase console; the API logs a warning for each new one. Not built either: inviting
+somebody by email address, and images, videos or tags on what you write
 (`docs/ARCHITECTURE.md` section 10).
+
+Tried on 25 December 2026 in a browser, on the website and in the app's preview, with two
+accounts on the Auth emulator and the data in memory. The storage code passes its tests on
+the Firestore emulator. **Not tried against the real Firestore or on a phone.** Nothing
+needs setting up for it: the collections appear on first use.
 
 ## Content
 
