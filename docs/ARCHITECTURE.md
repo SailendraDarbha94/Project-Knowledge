@@ -29,6 +29,7 @@ recommendations and designs that are **not built yet**, except where they say so
 | Sparkles preference | Built, 2 tests (9 December 2026). The motes of light drifting around the crown are decoration; an account can switch them off. On by default, and for signed-out readers. Stored on the account (`sparkles`) and remembered in the browser the same way as the branch order |
 | Tree with depth | Built, looked at in a browser from the front and turned to both limits (9 December 2026). Branches and roots swing toward and away from the viewer as well as fanning left to right, so the tree keeps its shape when turned instead of flattening. The close-up of a storyline looks across its thread, not along it |
 | Low power mode | Built, 8 tests, and tried in a browser with a software renderer (10 December 2026); not yet tried on a real call. For a device that is busy with something else, such as sharing its screen, or simply slow. The scene is then drawn at one pixel per CSS pixel instead of up to 1.75, 30 times a second instead of on every tick of the display, with lighter edge smoothing, no sparkles, and no blur behind the panels. The glow stays. Left on Automatic, the scene times its own frames: under 40 a second for 3 seconds running switches low power on, and full detail is tried again after 1, 3 and 10 minutes, then no more until the page is reloaded (`frameRate.ts`). The setting (Automatic, On, Off) sits in the account dialog but is kept in the browser, not on the account, because it is about the device. Signed-out readers get Automatic and have no switch |
+| Lighter scene | Built, 12 tests (25 December 2026). All threads of a tree are drawn as one shape and all node orbs as one instanced shape, on the website and in the app alike. The Now tree went from 301 draw calls a frame to 27 on the website and from 306 to 9 in the app, with nothing different to look at: pictures of both, before and after, were compared at the same instant. **Counted in a browser, not timed on a phone.** Section 10 has the detail |
 | Mobile app (`apps/mobile`) | First version built, 44 tests, run in a browser at phone size and bundled for iOS and Android (17 December 2026). **Not yet opened on a real phone.** Reads the tree, storylines, entries and tags. Sign-in with the website's accounts and personal trees were added on 19 December 2026 and tried the same way, in a browser at phone size against the Auth emulator, and so were "Add new info", "Suggest edit", written storylines and sharing on 25 December 2026; **sign-in has not been tried on a phone or against the real Firebase project**. Section 8 has the detail |
 | Personal trees, step 1: a signed-in reader's own trees of pinned public storylines | Built (19 December 2026) in the API, the website and the mobile app. 14 API tests and 7 storage tests, which also pass against the Firestore emulator. Walked through in a browser on the website and in the app at phone size, against the Auth emulator with data in memory: making, renaming and deleting a tree, pinning and unpinning, the limit of 3, and that a signed-out reader or another account is not shown the tree. **Not tried against the real Firestore.** Section 10 has the detail |
 | Personal trees, step 2: storylines a person writes, and sharing a tree by handle | Built (25 December 2026) in the API, the website and the mobile app. 16 API tests, and storage tests that also pass against the Firestore emulator. Walked through with two accounts, on the website and in the app at phone size, against the Auth emulator with data in memory: writing, changing and deleting storylines and entries, linking what led to one, sharing, reading what is shared, reporting, leaving, and what is left on screen after signing out. **Not tried against the real Firestore or on a phone.** Section 10 has the detail |
@@ -439,20 +440,20 @@ graphics chip through `expo-gl`.
   answer against `packages/shared`.
 - **The tree.** `packages/tree` holds everything about the tree that does not depend
   on a screen: the layout, the camera pose for each thing a reader can open, how
-  brightly each thread burns, the thread material and its shader, and the frame-rate
-  watcher. Both apps import it, so a storyline sits in the same place in each and a
+  brightly each thread burns, the threads and nodes themselves with their shaders
+  (`TreeModel`), and the frame-rate watcher. Both apps import it, so a storyline sits in the same place in each and a
   change to the tree's shape is made once.
 - **The scene library.** Both use three.js through React Three Fiber, which has a
-  build for React Native. The components that draw the tree are separate
+  build for React Native. The components that put the tree in a scene are separate
   (`WorldTree.tsx` on the web, `Tree.tsx` in the app) because of the differences below.
 
 ### What differs, and why
 
 | Website | Mobile app | Why |
 | --- | --- | --- |
-| Glow from a bloom pass over the whole picture | Each thread carries a wider, see-through tube of its own colour (`glow.ts`) | Bloom redraws the screen several times a frame. A phone's canvas cannot be drawn at less than full resolution through `expo-gl`, which also lacks multisampled render buffers, so the pass would be costly and might not work on every phone |
+| Glow from a bloom pass over the whole picture | Each thread carries a wider, see-through tube of its own colour (`ownLight`, in `threads.ts`) | Bloom redraws the screen several times a frame. A phone's canvas cannot be drawn at less than full resolution through `expo-gl`, which also lacks multisampled render buffers, so the pass would be costly and might not work on every phone |
 | Names appear when a thread is pointed at | Names of the whole tree's storylines and tags are shown outright. One that would overlap a more important one waits until there is room, as labels do on a map | A phone has no pointer to hover with |
-| Clicks are matched to invisible shapes in the scene | A touch goes to the nearest node or thread on screen within a fingertip's reach (`picking.ts`). Where nodes are too close together to tell apart, it opens the storyline | A thread is a few pixels wide and a fingertip is not |
+| The pointer is matched to whatever node or thread its ray passes close to (`targets.ts`) | A touch goes to the nearest node or thread on screen within a fingertip's reach (`picking.ts`). Where nodes are too close together to tell apart, it opens the storyline | A thread is a few pixels wide and a fingertip is not |
 | Camera controls from a library that listens to the browser's pointer events | The orbit is worked out in `CameraRig.tsx`: one finger turns, two zoom | A phone has no such events |
 | A storyline's panel stands beside the scene on a wide screen | Panels slide up from below; the camera frames its subject in what is left above them | A phone is narrow and upright |
 | A tag is looked at from down among the roots | The whole tree stays in view with the tag's storylines lit | The panel takes half the screen |
@@ -475,9 +476,10 @@ emulator. So these are still open, in order of how likely they are to need work:
 1. Whether `expo-gl` draws the scene as the browser does. The scene keeps to the plain
    parts of WebGL for that reason: no render targets, no float textures, no
    post-processing, one small data texture.
-2. Frame rate. There are about 300 draw calls on the Now tree and every node is
-   animated from JavaScript each frame. If that is slow, the next step is drawing all
-   node orbs as one instanced mesh, which the website needs too (section 9).
+2. Frame rate. The Now tree takes 9 draw calls, and between one frame and the next
+   JavaScript sends little but the time (section 10). What is left is the number of
+   pixels: a phone's canvas is drawn at full resolution. The orbs use instanced drawing,
+   which `expo-gl` has, but which has not been seen working on a phone.
 3. How the gestures feel under a real finger, and whether panels and the header sit
    correctly around notches and home indicators.
 4. Sign-in. In the browser preview the Firebase SDK runs its browser build; on a phone
@@ -611,12 +613,42 @@ is needed when influences approach the 3,000 one document holds.
 
 ### What the scene can carry
 
-Every thread is its own mesh and shader and every node is two drawn objects animated
-each frame, with no instancing. That is roughly 270 draw calls for 13 storylines and
-would be about 1,300 at the old caps of 72 threads and 576 nodes. These figures come
-from reading the code, not from measuring frame rates. Realms keep each tree near what
-is drawn today; drawing all node orbs as one instanced mesh and lowering quality on
-weak GPUs is the next step for phones.
+Until 25 December 2026 every thread was its own mesh and every node two or more, each
+animated from JavaScript every frame. Now `TreeModel` in `packages/tree` draws a whole
+tree in a handful of draw calls, however many storylines are on it:
+
+- **Threads** (`threads.ts`): all the tubes are joined into one shape. Colour, seed and
+  direction travel with the points; how brightly each thread burns is a list of up to
+  128 numbers the shader looks up. A tree with more threads than that is drawn as two
+  shapes or three. In the app their light is one more.
+- **Nodes** (`orbs.ts`): one instanced shape for the orbs, one for the halos, one for
+  the rings. An orb is only the half of a ball that faces the camera. The beat is worked
+  out in the shader.
+- **Brightness** (`fade.ts`) is worked out in JavaScript and sent only while something is
+  brightening or dimming.
+- **The pointer**, on the website (`targets.ts`): one object that measures how close the
+  pointer's ray passes to each node and thread, instead of an invisible shape around each.
+
+Measured on the Now tree (12 storylines, 96 nodes, 15 links) with a script that counts
+what is asked of WebGL:
+
+| Per frame | Website before | after | App before | after |
+| --- | --- | --- | --- | --- |
+| Draw calls | 301 | 27 | 306 | 9 |
+| All WebGL calls | 1,408 | about 295 | 1,258 | 59 |
+| Triangles | 127,000 | 65,000 | 93,000 | 69,000 |
+| JavaScript, on the cloud container | about 2 ms | 0.2 ms | 1.8 ms | 0.1 ms |
+
+Most of the website's 27 are the bloom pass. Building the shapes for a new tree takes
+about a quarter of the time it did (45 ms instead of 190 with the JavaScript compiler
+switched off, which is closer to how the app runs). **None of this is a frame rate, and
+no phone has been timed.** On the website the cost that remains is the number of pixels,
+which is what low power mode cuts.
+
+The website's sparkles are drawn by its own component since the same day. The library's
+divided by zero whenever a mote's middle fell exactly on a pixel, and the bloom pass
+spread that one pixel over the whole picture as a white frame. With the software renderer
+in the cloud container that was one frame in four.
 
 ### Personal trees (built)
 
@@ -759,8 +791,8 @@ which has not been taken.
 ### Order of work
 
 1. Realms. **Built.**
-2. Lighter scene: instanced node orbs, lower quality on weak GPUs. Low power mode is
-   built; instanced orbs are not.
+2. Lighter scene: instanced node orbs, lower quality on weak GPUs. **Built**, the second
+   as low power mode.
 3. Personal tree of pinned storylines: the `trees` collection, the private API path,
    the My trees tab. **Built**, on the website and in the mobile app.
 4. Sharing by handle, **built**, then email invitations, which are not.

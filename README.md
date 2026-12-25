@@ -298,7 +298,7 @@ apps/api/content The AI-drafted storylines, their brief and their checks
 apps/web         Next.js 16 (App Router, Cache Components) + three.js scene
 apps/mobile      Expo (React Native) app for iOS and Android, drawing the same tree
 packages/shared  The API contract: Zod schemas, types and content limits
-packages/tree    The tree apart from any screen: layout, camera poses, thread material
+packages/tree    The tree apart from any screen: layout, camera poses, and the threads and nodes as drawn
 docs/            Architecture, scaling, deployment, open questions
 firebase.json    Local emulator settings
 firestore.rules  Closes Firestore to browsers; only the API reads and writes
