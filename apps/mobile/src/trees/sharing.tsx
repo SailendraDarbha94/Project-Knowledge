@@ -75,18 +75,18 @@ export function ShareTree({ tree }: { tree: PersonalTreeSummary }) {
 
   return (
     <>
-      <Lead>
-        The people you add can read everything on <Text style={styles.strong}>{tree.title}</Text>,
-        also what you write on it later. They cannot change it.
-      </Lead>
       {tree.takenDown ? (
-        <Note
-          message={{
-            kind: 'info',
-            text: 'This tree was taken down, so it cannot be shared. The people below cannot see it either.',
-          }}
-        />
-      ) : account.status === 'signedIn' && !account.emailVerified ? (
+        <Lead>
+          <Text style={styles.strong}>{tree.title}</Text> was taken down, so it cannot be shared.
+          The people below cannot see it either.
+        </Lead>
+      ) : (
+        <Lead>
+          The people you add can read everything on <Text style={styles.strong}>{tree.title}</Text>,
+          also what you write on it later. They cannot change it.
+        </Lead>
+      )}
+      {tree.takenDown ? null : account.status === 'signedIn' && !account.emailVerified ? (
         <>
           <Lead>Confirm your email address first. Then you can share trees.</Lead>
           <ConfirmEmail email={account.email} />
