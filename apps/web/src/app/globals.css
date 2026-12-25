@@ -2424,7 +2424,7 @@ button {
 
   /* The header is two rows here. */
   .share-notice {
-    top: 112px;
+    top: 140px;
     right: 10px;
   }
 
@@ -2538,6 +2538,13 @@ button {
   .step i {
     width: 36px;
     height: 36px;
+  }
+}
+
+/* The smallest phones, where the header takes a third row. */
+@media (max-width: 359px) {
+  .share-notice {
+    top: 200px;
   }
 }
 

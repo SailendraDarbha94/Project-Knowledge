@@ -187,23 +187,35 @@ and is drawn exactly like a realm's tree. Some are public ones the reader chose
   the same tree. Up to 30 entries in each. Saving takes effect at once, and nobody
   reviews it.
 - **Share** a tree with up to 20 people by their handle. They can read everything on it
-  but change nothing. It asks for a confirmed email address first. No message is sent, so
-  tell them yourself. A tree says whose it is and that nobody reviewed it, and a reader
-  can report it or take it off their list.
+  but change nothing. It asks for a confirmed email address first. A tree says whose it
+  is and that nobody reviewed it, and a reader can report it or take it off their list.
+- **Invite** by email address when you do not know somebody's handle. They sign in or sign
+  up with that address, confirm it, and accept; only then do you see their handle. An
+  invitation takes one of the 20 places, lapses after 30 days, and can be taken back
+  before. When somebody turns it down, you are not told.
+
+The next time they open the site or the app, a card tells people what was shared with them
+or who invited them, and "My trees" or "Shared trees" shows how many are new. There is no
+push notification, and no email when you share by handle.
+
+**Invitations are emailed only once you give the API a mail server.** Any provider that
+offers SMTP will do. Set `SMTP_URL`, `MAIL_FROM` and `SITE_URL` together in `apps/api/.env`
+([Configuration](#configuration)). Without them an invitation still works: the owner is
+offered "Write to them", which opens their own email program with the message filled in.
 
 On the website, "My trees" and, once somebody shares one, "Shared trees" are in the row of
 realms, and a tree lives at `/y/<id>`. In the app both are under the "My trees" tab. To
 anybody the tree is not shared with, its address answers "not found".
 
 **Reports are stored, but no page shows them yet.** Look in the `reports` collection in
-the Firebase console; the API logs a warning for each new one. Not built either: inviting
-somebody by email address, and images, videos or tags on what you write
-(`docs/ARCHITECTURE.md` section 10).
+the Firebase console; the API logs a warning for each new one. Not built either: images,
+videos or tags on what you write (`docs/ARCHITECTURE.md` section 10).
 
 Tried on 25 December 2026 in a browser, on the website and in the app's preview, with two
 accounts on the Auth emulator and the data in memory. The storage code passes its tests on
-the Firestore emulator. **Not tried against the real Firestore or on a phone.** Nothing
-needs setting up for it: the collections appear on first use.
+the Firestore emulator. Emailed invitations were sent to a stand-in mail server on the same
+machine. **Not tried against the real Firestore, a real mail server or on a phone.** Apart
+from the mail server nothing needs setting up: the collections appear on first use.
 
 ## Reports and moderators
 
@@ -234,11 +246,12 @@ the block is lifted.
 The API limits how often things may be done, and answers 429 with how long to wait. Every
 limit is in one table, `apps/api/src/limits/limits.ts`: 600 requests a minute from one
 network address, 240 a minute and 5,000 a day from one account, 60 changes a minute and
-1,000 a day, and tighter ones for sharing (30 an hour), reporting and proposing (10 an hour
-each). Signing in happens at Firebase, which has its own.
+1,000 a day, and tighter ones for sharing (30 an hour), inviting by email address (20 a day,
+3 of them to the same address), reporting and proposing (10 an hour each). Signing in happens at Firebase, which has its own.
 
 The counts are kept in the API's memory, so a restart forgets them and two servers count
-separately. A limit marked `kept` is counted in Firestore instead.
+separately. A limit marked `kept` is counted in Firestore instead, as the 20 invitations a
+day are.
 
 **When you deploy, check `TRUSTED_PROXIES`.** Behind a load balancer with a public address,
 or with the website hosted somewhere else than the API, name those machines there. Until
@@ -316,6 +329,9 @@ mobile app reads `apps/mobile/.env`, and borrows the website's sign-in settings.
 | `CONTENT_SET` | api | `drafts` | What is held in memory, and what `db:seed` writes to Firestore: `drafts` for the AI-drafted storylines, `demo` for the invented fixture the tests use |
 | `PORT`, `HOST` | api | `4000`, `0.0.0.0` | Listen address |
 | `WEB_ORIGINS` | api | empty | Comma-separated origins allowed to call the API directly from a browser. Empty allows any localhost port in development and none in production. The website itself needs no entry |
+| `SITE_URL` | api | unset | Where the website is, such as `https://example.com`: for the link in an invitation |
+| `SMTP_URL` | api | unset | The mail server that invitations go out through, with its name and password: `smtps://name:password@smtp.example.com:465`. A secret. Special characters in the password must be percent-encoded. Needs `SITE_URL` and `MAIL_FROM`. Unset, no email is sent |
+| `MAIL_FROM` | api | unset | Who that email comes from, such as `Yggdrasil <hello@example.com>`. Use an address your mail provider lets you send from |
 | `MODERATORS` | api | empty | Who decides about reports: comma-separated Firebase user ids, from the **User UID** column under Authentication in the Firebase console ([Reports and moderators](#reports-and-moderators)) |
 | `TRUSTED_PROXIES` | api | `loopback,linklocal,uniquelocal` | The machines whose word is taken for a visitor's address: load balancers and the website's own server, as addresses, networks or those three names for private networks. What these machines ask themselves is not limited by address ([Rate limits](#rate-limits)) |
 | `RATE_LIMITS` | api | `on` | `off` lifts every limit, for tests and measurements. Refused in production |
