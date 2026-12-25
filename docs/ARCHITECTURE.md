@@ -35,6 +35,7 @@ recommendations and designs that are **not built yet**, except where they say so
 | Deleting an account | Built (25 December 2026) in the API, the website and the mobile app. 6 API tests, and storage tests that also pass against the Firestore emulator. Walked through in a browser on the website and in the app at phone size, against the Auth and Firestore emulators: a wrong password, the deletion, what is left in the database, a second tab and a second device that were still signed in, and signing up again with the same address. **Not tried against the real Firebase project or on a phone.** Section 6 has the design |
 | Reviewing and merging proposals, asking and answering, votes, watchers, bookmarks, trust changes, AI checks | **Not built.** Proposals pile up as `open` until review exists |
 | Rate limits, reports with a page for moderators, takedowns, suspending an account, blocking a person | Built (25 December 2026) in the API, the website and, except for the moderators' page, the mobile app. 22 API tests, and storage tests that also pass against the Firestore emulator. Walked through with three accounts against the Auth and Firestore emulators, on the website and in the app at phone size: reporting a tree, reading and taking it down, what its owner and its readers then see, suspending and reinstating, putting it back, blocking and unblocking. **Not tried against the real Firebase project or on a phone**, and the limits have not met real traffic. Signing in is limited by Firebase, not by this code. Section 10 has the detail |
+| Community tab: publishing a copy of a personal tree, browsing, likes and comments | Built (25 December 2026) in the API, the website and the mobile app. 15 API tests, and 11 storage tests that also pass against the Firestore emulator. Walked through with five accounts, on the website and in the app at phone size, against the Auth emulator with data in memory: publishing, publishing again, taking it back, browsing in both orders and by realm, reading a written storyline and its entries, liking, commenting, deleting a comment, reporting, blocking, a moderator taking down a tree and a comment, and what the author then sees. **Not tried against the real Firebase project or on a phone, and no legal advice has been taken yet.** Section 10 has the detail |
 | Storage: in memory, or in Firestore (`DATABASE`) | Built. In memory: 20 tests. Firestore: 16 tests that run against its local emulator (`pnpm test:firestore`, which needs Java). On 4 December 2026 the tree and account tests also passed with the whole API on the emulator, and a storyline changed in the emulator showed on the running site about a minute later with no restart. The same day the 13 storylines were written to the real project's Firestore and the site was served from it. An account made by signing in was stored there and was still there after the API restarted. **Renaming a handle has not been tried on the real database.** Postgres, which this replaced that day, is gone |
 
 ### How a request flows
@@ -117,7 +118,12 @@ idea in both:
 | `deletedSignIns/{firebase uid}` | When that sign-in's account was deleted, and nothing else. Cleared by a later deletion once it is a day old |
 | `trees/{id}` | A personal tree: its owner's account id, its title, the slugs of the public storylines pinned to it, the account ids it is shared with, when it was made and last changed, and of each storyline written on it what the scene draws: title, colour, headlines, dates and links. Also since when and why it was taken down, if it was. Read directly with the reader's sign-in, never put in the content |
 | `trees/{id}/nodes/{node id}` | The points and sources of one written entry |
-| `reports/{id}` | What somebody said is wrong with something: its kind (so far only `shared_tree`), id and title, the reason, the account ids of who reported it and who owns it, and whether it is still open |
+| `reports/{id}` | What somebody said is wrong with something: its kind (`shared_tree`, `community_tree` or `community_comment`), id and title, the reason, the account ids of who reported it and who owns it, and whether it is still open |
+| `community/{id}` | A published tree as it is listed: its author's account id, title, what the author says about it, the realm it is listed under, what is on it by name, how many like it and commented, when it was published and last replaced, and since when and why it was taken down, if it was. Its id is made from that of the tree it is a copy of, so there is one for each |
+| `community/{id}/parts/scene` | What the scene draws of the storylines written on it |
+| `community/{id}/texts/{storyline id}` | The points and sources of one written storyline's entries |
+| `communityLikes/{id}_{account id}` | One like |
+| `communityComments/{id}` | One comment: the published tree it is on, its writer's account id, the text, when, and since when and why it was taken down, if it was |
 | `decisions/{id}` | What a moderator decided, about what, why and when. Never changed, only added to |
 | `limits/{account id}_{name}` | How much of one rate limit an account has used, for the limits that must survive a restart. None does yet |
 | `proposals/{id}` | A suggested change from "Add new info": author, storyline, the head node and its `updatedAt` at the time, the change itself, status. Read directly, never put in the content |
@@ -343,7 +349,8 @@ to wait in words a person can read, and carries `Retry-After`.
 
 ### Deleting an account (built)
 
-`DELETE /v1/me` (`account-deletion.service.ts`) removes, in this order: the person's trees
+`DELETE /v1/me` (`account-deletion.service.ts`) removes, in this order: the trees the person
+published with their likes and comments, the person's own likes and comments, their trees
 with the entries written on them, their name from the trees others share with them, the
 reports they made and the ones about their trees, the decisions about them, their
 proposals, their kept rate limits, their place on other people's lists of blocked people,
@@ -511,6 +518,8 @@ website does, so the API needed nothing new for sign-in.
 - **Personal trees** (`src/trees`): the "My trees" tab, and "Pin to a tree" on a
   storyline's sheet. Since 25 December 2026 also writing storylines and sharing.
   Section 10 describes them.
+- **The community tab** (`src/community`): the "Community" tab opens the list, and what a
+  reader may do with a published tree stands along its foot. Section 10 describes it.
 
 ### "Add new info" and "Suggest edit" (25 December 2026)
 
@@ -567,7 +576,7 @@ Decided on 5 December 2026, with the realms design in section 10:
 | What are roots? | Tags, worked out per realm, with tag pages that list every realm. Roots as doorways to other realms can be added beside them later |
 | What may a personal tree hold? | First, public storylines only. Later, anything with a timeline that its owner writes, with sources optional while it is private |
 | Does the project stay on Firestore's free allowance? | Yes for now: 3 personal trees per account, and no AI drafting inside personal trees |
-| Does the community tab wait? | Yes, until rate limits, reporting, takedowns and legal advice exist |
+| Does the community tab wait? | Yes, until rate limits, reporting, takedowns and legal advice exist. On 25 December 2026 the go-ahead was given to build it together with the first three. Legal advice is still to be taken before strangers are let in |
 | How work is merged | Straight into `main` once checks pass, with no pull requests, while there is one developer |
 
 Still open:
@@ -586,7 +595,8 @@ Still open:
 ## 10. Realms, personal trees and the community tab
 
 One tree stopped scaling at 13 storylines, so the public content is split into realms
-and people will later get trees of their own. Phase 1 is built; the rest is design.
+and people have trees of their own, which they can share or publish. The order of work at
+the end of this section says what is built.
 
 ### Realms (built)
 
@@ -748,13 +758,56 @@ Not built:
   moderator's account on the website counts what waits.
 - Reporting a public storyline or a proposal.
 
-### Community tab (designed, gated)
+### Community tab (built)
 
-A submission is a frozen copy of a personal tree, public, with the author's handle and
-a "personal, not reviewed" label. Likes follow the `votes` design in section 4; comments
-are flat plain text. It waited for rate limits, a report queue, a takedown path with a
-record of each decision, and blocking an account, which are built, and for legal advice,
-which has not been taken.
+Built on 25 December 2026, in `apps/api/src/community`, with pages at `/c` on the website
+and a "Community" tab in the app.
+
+| Route | Does |
+| --- | --- |
+| `GET /v1/community` | The published trees, 20 at a time, `sort=newest` or `likes`, and with `realm` only those listed under it |
+| `GET /v1/community/{id}` | One of them with everything its scene draws. `/storylines/{id}` and `/nodes/{id}` under it read what is written on it |
+| `GET /v1/community/{id}/comments` | The comments on it, newest first |
+| `GET`, `PUT` and `DELETE /v1/me/trees/{id}/publication` | The public copy of one's own tree: whether there is one, making or replacing it, and taking it back |
+| `GET`, `PUT` and `DELETE /v1/me/community/{id}/like` | Whether the caller likes it, liking it, and taking that back |
+| `POST /v1/me/community/{id}/comments`, `DELETE .../comments/{id}` | Commenting, and deleting a comment: one's own, or any on one's own tree |
+| `GET /v1/me/community/{id}/taken-down-comments` | The caller's own comments on it that a moderator took down, with the reason |
+| `POST /v1/me/community/{id}/report`, and the same under a comment | Reporting either |
+
+- **What is published is a frozen copy**, so likes and comments stay about what people saw.
+  What the owner changes later is private until they publish again, which replaces the copy
+  and keeps its likes and comments. The public storylines pinned to it are not copied: they
+  are drawn as they are now, like everywhere else.
+- **The copy has an id of its own**, so its address says nothing about the private tree it
+  was made from.
+- **It says whose it is, and that nobody reviewed it**, in the list and on every panel.
+  Publishing asks for a confirmed email address, and so do liking and commenting.
+- **Taking it back deletes the copy** with its likes and comments. So does deleting the tree
+  or the account. It is marked first and removed after, so that one cut off halfway is out
+  of sight at once and is finished by asking again.
+- **One like per account and tree.** The like is a document named after both, and the count
+  is changed in the same transaction, so asking twice counts once.
+- **Comments are flat plain text**, up to 1,000 characters. Nothing in them is read as markup
+  or turned into a link. They cannot be edited.
+- **Reading is the same for everybody and may be cached for 30 seconds**, and never served
+  older than that, so what a moderator takes down is gone within half a minute. That is why
+  the people a reader blocked are left out in the browser and in the app, not by the API.
+- **Blocking**: somebody the author blocked can still read what is public, but not like or
+  comment on it.
+- **Taking down** a tree or a comment hides it from everybody. The author of a tree reads the
+  reason under "Publish", and cannot publish that tree again; the writer of a comment reads
+  it among the comments. A suspended account's trees and comments are hidden too.
+- **Reads.** A page of the list costs one read per tree and one per author, opening a tree
+  two, a written entry one or two more. No query needs an index set up by hand.
+
+Not built:
+
+- **Legal advice**, which the design asked for before launch. Publishing makes this site the
+  place where strangers can say things about real people. It matters before the site is
+  opened to people nobody here knows, not for trying it out.
+- Telling somebody that their tree was liked or commented on.
+- Looking up everything one person published, and searching by title.
+- Pictures and videos on what people write, which wait for the rules on uploads (section 6).
 
 ### Order of work
 
@@ -767,4 +820,4 @@ which has not been taken.
 5. Editor for written storylines. **Built.** The same forms later serve review of public
    proposals.
 6. Safety groundwork: rate limits, report queue, takedowns, blocking. **Built.**
-7. Community tab.
+7. Community tab. **Built**, on the website and in the mobile app.

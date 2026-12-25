@@ -184,8 +184,8 @@ export function PublishTree({
   if (takenDown) {
     return (
       <Lead>
-        A moderator took this tree down on {formatDay(takenDown.since)}: {takenDown.reason}. You can
-        still see it, and it cannot be published.
+        A moderator took this tree down on {formatDay(takenDown.since)}. The reason given: “
+        {takenDown.reason}” You can still see it, and it cannot be published.
       </Lead>
     );
   }

@@ -154,8 +154,9 @@ what is removed and leads to the same form without the app; it is the address to
 Google Play, which asks for one.
 
 Removed at once: the account with its handle and settings, the person's own trees with
-what they wrote on them, the suggestions they sent, the reports they made or that were
-made about their trees, and the sign-in at Firebase with its email address and password.
+what they wrote on them, the ones they published, their likes and comments, the suggestions
+they sent, the reports they made or that were made about them, and the sign-in at Firebase
+with its email address and password.
 The trees are then gone for the people they were shared with too.
 What stays is a note in Firestore (`deletedSignIns`) with the sign-in's id and the time.
 It keeps a phone or tab that is still signed in from bringing the account back, and is
@@ -196,6 +197,7 @@ realms, and a tree lives at `/y/<id>`. In the app both are under the "My trees" 
 anybody the tree is not shared with, its address answers "not found".
 
 What readers report waits for a moderator ([Reports and moderators](#reports-and-moderators)).
+To show one to everybody, publish it ([The community tab](#the-community-tab)).
 Not built: inviting somebody by email address, and images, videos or tags on what you
 write (`docs/ARCHITECTURE.md` section 10).
 
@@ -203,6 +205,31 @@ Tried on 25 December 2026 in a browser, on the website and in the app's preview,
 accounts on the Auth emulator and the data in memory. The storage code passes its tests on
 the Firestore emulator. **Not tried against the real Firestore or on a phone.** Nothing
 needs setting up for it: the collections appear on first use.
+
+## The community tab
+
+A signed-in reader with a confirmed email address can make one of their own trees public:
+"Publish", on the tree or in its list. Everybody then finds it under "Community", with no
+sign-in, at `/c` on the website and in a tab of its own in the app.
+
+- **What is published is a copy.** It shows the public storylines on the tree and everything
+  its owner wrote, under their handle and marked as not reviewed. What they change later
+  stays private until they choose "Publish it again as it is now".
+- **Take it back** removes the copy with its likes and comments. The tree itself stays.
+- **Browse** by newest or most liked, and by realm, which its owner picks when publishing.
+- **Like and comment** with a confirmed email address. A comment is plain text, up to 1,000
+  characters. Its writer can delete it, and so can whoever published the tree.
+- **Report or block** from the tree or from a comment. A report goes to the moderators (next
+  section). Trees and comments by people a reader blocked are left out for them, and those
+  people cannot like or comment on what the reader publishes.
+
+Tried on 25 December 2026 in a browser, on the website and in the app's preview, with five
+accounts on the Auth emulator and the data in memory. The storage code passes its tests on
+the Firestore emulator. **Not tried against the real Firestore or on a phone.** Nothing
+needs setting up for it: the collections appear on first use, and no index is needed.
+
+**Take legal advice before you let strangers publish.** Anybody could then write something
+about a real person on your site, and you would have to answer for how you deal with it.
 
 ## Reports and moderators
 
@@ -214,13 +241,14 @@ because a handle can be given up and taken by somebody else.
 Your account on the website then has a line "Reports" that says how many wait and opens
 `/moderation`, where they are read and decided. The app has no such page.
 
-- **A report** waits until a moderator decides. Several reports of one tree are one item.
-  A moderator can read a tree that somebody reported, and no other.
+- **A report** is about a shared tree, a published one, or a comment on one. It waits until a
+  moderator decides. Several reports of one thing are one item. A moderator can read a
+  private tree that somebody reported, and no other.
 - **Leave it up** closes the reports and changes nothing.
-- **Take it down** hides the tree from everybody but its owner, who is told why. It is not
+- **Take it down** hides it from everybody but its owner, who is told why. It is not
   deleted, and **Put it back** undoes it.
-- **Suspend** stops an account from adding or changing anything, and hides its trees from
-  the people they are shared with. The person can still read, delete what is theirs, and
+- **Suspend** stops an account from adding or changing anything, and hides its trees and
+  comments from everybody else. The person can still read, delete what is theirs, and
   delete the account. They are told why, in their account. **Reinstate** undoes it.
 
 Every decision is kept with who made it, when and why (`decisions` in Firestore), until the
@@ -228,8 +256,10 @@ person it concerns deletes their account. Nobody is notified of a new report: th
 a warning, and the line in your account counts them.
 
 **Blocking** needs no moderator. Anybody can block a person, from a tree that person shares
-with them or by handle in their own account: whatever the two share with each other stops
-being shared, and neither can share with the other again until the block is lifted.
+with them or published, from a comment, or by handle in their own account: whatever the two
+share with each other stops being shared, and neither can share with the other again until
+the block is lifted. In the community tab the reader no longer sees what that person made,
+and that person cannot like or comment on what the reader publishes.
 
 Tried on 25 December 2026 with three accounts on the Auth and Firestore emulators, on the
 website and in the app's browser preview. **Not tried against the real Firebase project or
@@ -242,8 +272,8 @@ takedowns, and a way to keep a suspended person from signing up again with anoth
 The API limits how often things may be done, and answers 429 with how long to wait. Every
 limit is in one table, `apps/api/src/limits/limits.ts`: 600 requests a minute from one
 network address, 240 a minute and 5,000 a day from one account, 60 changes a minute and
-1,000 a day, and tighter ones for sharing (30 an hour), reporting and proposing (10 an hour
-each). Signing in happens at Firebase, which has its own.
+1,000 a day, and tighter ones for sharing (30 an hour), liking (120 an hour), commenting (20 an hour), and
+publishing, reporting and proposing (10 an hour each). Signing in happens at Firebase, which has its own.
 
 The counts are kept in the API's memory, so a restart forgets them and two servers count
 separately. A limit marked `kept` is counted in Firestore instead.

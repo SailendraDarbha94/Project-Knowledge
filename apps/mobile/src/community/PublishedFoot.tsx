@@ -79,8 +79,10 @@ export function PublishedFoot({
   // In a copy of the app that has no sign-in, a tree can only be read.
   const canTakePart = account.status !== 'unconfigured';
   const own = account.status === 'signedIn' && account.me?.handle === card.authorHandle;
-  const published = formatDay(card.publishedAt);
-  const updated = formatDay(card.updatedAt);
+  // A date stays on one line.
+  const [published, updated] = [card.publishedAt, card.updatedAt].map((time) =>
+    formatDay(time).replace(/ /g, '\u00a0'),
+  );
 
   return (
     <>

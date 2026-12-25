@@ -285,7 +285,7 @@ export function CommentsScreen({
           key={comment.id}
           message={{
             kind: 'error',
-            text: `A moderator took down your comment “${comment.text}”: ${comment.takenDown.reason}`,
+            text: `A moderator took down your comment “${comment.text}” The reason given: “${comment.takenDown.reason}”`,
           }}
         />
       ))}

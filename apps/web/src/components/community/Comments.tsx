@@ -244,7 +244,8 @@ export function CommentsDialog({ onClose }: { onClose: () => void }) {
             <Write text={text} setText={setText} onAdded={added} />
             {hidden.map((comment) => (
               <p key={comment.id} className="account__note" data-kind="error">
-                A moderator took down your comment “{comment.text}”: {comment.takenDown.reason}
+                A moderator took down your comment “{comment.text}” The reason given: “
+                {comment.takenDown.reason}”
               </p>
             ))}
             {!shown && (

@@ -179,8 +179,8 @@ function Publishing({ tree, close }: { tree: PersonalTreeSummary; close: () => v
   if (takenDown) {
     return (
       <p className="account__lead">
-        A moderator took this tree down on {dayOf(takenDown.since)}: {takenDown.reason}. You can
-        still see it, and it cannot be published.
+        A moderator took this tree down on {dayOf(takenDown.since)}. The reason given: “
+        {takenDown.reason}” You can still see it, and it cannot be published.
       </p>
     );
   }
