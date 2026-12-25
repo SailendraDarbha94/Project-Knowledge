@@ -2,6 +2,9 @@ import type {
   NewStoryline,
   PersonalTreeSummary,
   SharedTree,
+  SharedTreeList,
+  TreeInvitation,
+  TreeInvited,
   TreeReaders,
   UpdateStoryline,
   WrittenEntrySaved,
@@ -17,8 +20,10 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { AppState } from 'react-native';
 import { useAccount } from '../account/AccountProvider';
 import {
+  acceptInvitation,
   createEntry,
   createStoryline,
   createTree,
@@ -26,14 +31,17 @@ import {
   deleteStoryline,
   deleteTree,
   explainTreeError,
+  inviteToTree,
   leaveSharedTree,
   listReaders,
   listSharedTrees,
   listTrees,
+  markTreesSeen,
   pinBranch,
   renameTree,
   reportSharedTree,
   shareTree,
+  takeInviteBack,
   unpinBranch,
   unshareTree,
   updateEntry,
@@ -52,16 +60,25 @@ interface TreesState {
   pin(id: string, slug: string): Promise<void>;
   unpin(id: string, slug: string): Promise<void>;
 
-  /** The trees others share with them. Null while signed out, loading, or when they could not be fetched. */
+  /** The trees others share with them. Null while signed out or still loading. */
   shared: SharedTree[] | null;
+  /** The trees they are invited to by email and have not answered about. */
+  invitations: TreeInvitation[];
   /** Looks again at what is shared with them. */
   reloadShared(): void;
+  /** Accepts the invitation to a tree. */
+  accept(id: string): Promise<void>;
+  /** Takes a shared tree off their list, or turns down the invitation to it. */
   leave(id: string): Promise<void>;
+  /** They have been told about these trees and invitations, so none of them is new any more. */
+  markSeen(ids: readonly string[]): void;
   report(id: string, reason: string): Promise<void>;
   /** Who one of their own trees is shared with. */
   readers(id: string): Promise<TreeReaders>;
   share(id: string, handle: string): Promise<TreeReaders>;
   unshare(id: string, handle: string): Promise<TreeReaders>;
+  invite(id: string, email: string): Promise<TreeInvited>;
+  uninvite(id: string, inviteId: string): Promise<TreeReaders>;
 
   /**
    * Counts what was written from this phone, so that a storyline or an entry
@@ -81,8 +98,14 @@ const TreesContext = createContext<TreesState | null>(null);
 const UNFILLED = {
   title: 'Give the tree a name of up to 60 characters.',
   handle: 'A handle is 3 to 24 lower-case letters, digits or underscores.',
+  email: 'That does not look like an email address.',
   form: 'Something in the form was not accepted. Check each date, text and source.',
 };
+
+const NOTHING_SHARED: SharedTreeList = { items: [], invitations: [] };
+
+/** How long somebody has to have been away for their return to be worth asking what is new. */
+const AWAY_MS = 5 * 60 * 1000;
 
 /**
  * The signed-in person's own trees, what they may do with them, and the trees
@@ -94,10 +117,12 @@ export function TreesProvider({ children }: { children: ReactNode }) {
   const { account, idToken } = useAccount();
   // Changes when somebody else signs in, not only when someone signs out.
   const who = account.status === 'signedIn' ? account.email : null;
+  // Confirming the address brings the invitations sent to it.
+  const confirmed = account.status === 'signedIn' && account.emailVerified;
   const [trees, setTrees] = useState<PersonalTreeSummary[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [shared, setShared] = useState<SharedTree[] | null>(null);
+  const [sharing, setSharing] = useState<SharedTreeList | null>(null);
   const [sharedAttempt, setSharedAttempt] = useState(0);
   const [edits, setEdits] = useState(0);
   /** Guards against an answer for whoever was signed in before. */
@@ -122,7 +147,7 @@ export function TreesProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(() => setAttempt((count) => count + 1), []);
 
-  useEffect(() => setShared(null), [who]);
+  useEffect(() => setSharing(null), [who]);
   useEffect(() => {
     if (who === null) return;
     let cancelled = false;
@@ -130,16 +155,31 @@ export function TreesProvider({ children }: { children: ReactNode }) {
       .then(listSharedTrees)
       .then(
         (list) => {
-          if (!cancelled) setShared(list);
+          if (!cancelled) setSharing(list);
         },
         // Without the list none are offered, and the rest works as ever.
-        () => {},
+        () => {
+          if (!cancelled) setSharing((current) => current ?? NOTHING_SHARED);
+        },
       );
     return () => {
       cancelled = true;
     };
-  }, [who, idToken, sharedAttempt]);
+  }, [who, confirmed, idToken, sharedAttempt]);
   const reloadShared = useCallback(() => setSharedAttempt((count) => count + 1), []);
+
+  // The app can stay open for days. Somebody who comes back to it hears what was shared meanwhile.
+  useEffect(() => {
+    if (who === null) return;
+    let leftAt: number | null = null;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'background') leftAt = Date.now();
+      else if (state === 'active' && leftAt !== null && Date.now() - leftAt > AWAY_MS) {
+        reloadShared();
+      }
+    });
+    return () => subscription.remove();
+  }, [who, reloadShared]);
 
   const actions = useMemo(() => {
     const run = async <T,>(
@@ -170,8 +210,12 @@ export function TreesProvider({ children }: { children: ReactNode }) {
       );
       return readers;
     };
-    const dropShared = (id: string) =>
-      setShared((all) => all && all.filter((tree) => tree.id !== id));
+    const without = (all: SharedTreeList, id: string): SharedTreeList => ({
+      items: all.items.filter((tree) => tree.id !== id),
+      invitations: all.invitations.filter((tree) => tree.id !== id),
+    });
+    const heard = <T extends { id: string; isNew: boolean }>(list: T[], ids: readonly string[]) =>
+      list.map((each) => (ids.includes(each.id) ? { ...each, isNew: false } : each));
     return {
       create: (title: string) =>
         run(async (token) => {
@@ -190,11 +234,29 @@ export function TreesProvider({ children }: { children: ReactNode }) {
       unpin: (id: string, slug: string) =>
         run(async (token) => put(await unpinBranch(token, id, slug))),
 
+      accept: (id: string) =>
+        run(async (token) => {
+          const accepted = await acceptInvitation(token, id);
+          setSharing((all) => {
+            const rest = without(all ?? NOTHING_SHARED, id);
+            return { ...rest, items: [accepted, ...rest.items] };
+          });
+        }),
       leave: (id: string) =>
         run(async (token) => {
           await leaveSharedTree(token, id);
-          dropShared(id);
+          setSharing((all) => all && without(all, id));
         }),
+      markSeen: (ids: readonly string[]) => {
+        setSharing(
+          (all) =>
+            all && { items: heard(all.items, ids), invitations: heard(all.invitations, ids) },
+        );
+        // When this does not arrive, they hear about it once more another time.
+        idToken()
+          .then((token) => markTreesSeen(token, ids))
+          .catch(() => {});
+      },
       report: (id: string, reason: string) =>
         run((token) => reportSharedTree(token, id, reason), 'Say what is wrong, in up to 500 characters.'),
       readers: (id: string) => run(async (token) => counted(id, await listReaders(token, id))),
@@ -202,6 +264,11 @@ export function TreesProvider({ children }: { children: ReactNode }) {
         run(async (token) => counted(id, await shareTree(token, id, handle)), UNFILLED.handle),
       unshare: (id: string, handle: string) =>
         run(async (token) => counted(id, await unshareTree(token, id, handle)), UNFILLED.handle),
+      invite: (id: string, email: string) =>
+        run((token) => inviteToTree(token, id, email), UNFILLED.email),
+      uninvite: (id: string, inviteId: string) =>
+        // It may have been accepted a moment ago, which makes one reader more.
+        run(async (token) => counted(id, await takeInviteBack(token, id, inviteId))),
 
       writeStoryline: (treeId: string, storyline: NewStoryline) =>
         run(async (token) => {
@@ -233,8 +300,17 @@ export function TreesProvider({ children }: { children: ReactNode }) {
   }, [idToken]);
 
   const state = useMemo(
-    () => ({ trees, failed, reload, shared, reloadShared, edits, ...actions }),
-    [trees, failed, reload, shared, reloadShared, edits, actions],
+    () => ({
+      trees,
+      failed,
+      reload,
+      shared: sharing && sharing.items,
+      invitations: (sharing ?? NOTHING_SHARED).invitations,
+      reloadShared,
+      edits,
+      ...actions,
+    }),
+    [trees, failed, reload, sharing, reloadShared, edits, actions],
   );
   return <TreesContext value={state}>{children}</TreesContext>;
 }
