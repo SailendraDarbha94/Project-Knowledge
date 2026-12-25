@@ -9,6 +9,7 @@ import {
   type Point,
   type RealmSlug,
 } from '@yggdrasil/shared';
+import type { TreeRef } from '@yggdrasil/tree';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -27,7 +28,7 @@ import { SuggestEditDialog } from './SuggestEditDialog';
 /** What is different about an entry a person wrote on their own tree. */
 export interface WrittenOn {
   /** The tree it is read through. */
-  treeId: string;
+  tree: TreeRef;
   /** The handle of whoever wrote it, when that is not the reader. */
   sharedBy: string | null;
   /** Opens the form that changes it. For its writer only. */
@@ -103,7 +104,7 @@ function Chronology({
               type="button"
               style={{ '--branch': influence.toBranch.color } as CSSProperties}
               onClick={() =>
-                onOpen(entryHref(influence.toNode.id, influence.toBranch, written?.treeId))
+                onOpen(entryHref(influence.toNode.id, influence.toBranch, written?.tree))
               }
             >
               {influence.toBranch.title}
@@ -179,14 +180,14 @@ function MediaPanel({ media }: { media: Media[] }) {
 function IncomingPanel({
   influence,
   home,
-  treeId,
+  tree,
   onOpen,
 }: {
   influence: IncomingInfluence;
   /** The realm of the node being read. */
   home: RealmSlug | null;
   /** The personal tree the node being read is written on. */
-  treeId?: string;
+  tree?: TreeRef;
   onOpen: (href: string) => void;
 }) {
   // A cause that lives in another realm says so: following it changes trees.
@@ -206,7 +207,7 @@ function IncomingPanel({
     >
       <p className="eyebrow">
         Flowing in from{' '}
-        <Link href={storylineHref(influence.fromBranch, treeId)}>
+        <Link href={storylineHref(influence.fromBranch, tree)}>
           {influence.fromBranch.title}
         </Link>
         {elsewhere && ` · ${REALMS[elsewhere].name}`}
@@ -222,7 +223,7 @@ function IncomingPanel({
       <button
         type="button"
         className="follow"
-        onClick={() => onOpen(entryHref(influence.fromNode.id, influence.fromBranch, treeId))}
+        onClick={() => onOpen(entryHref(influence.fromNode.id, influence.fromBranch, tree))}
       >
         Follow this thread →
       </button>
@@ -261,12 +262,12 @@ export function NodeOverlay({ node, written }: { node: NodeDetail; written?: Wri
     [leaving, router],
   );
 
-  const branchHref = storylineHref(node.branch, written?.treeId);
+  const branchHref = storylineHref(node.branch, written?.tree);
   const olderHref = node.olderNodeId
-    ? entryHref(node.olderNodeId, node.branch, written?.treeId)
+    ? entryHref(node.olderNodeId, node.branch, written?.tree)
     : null;
   const newerHref = node.newerNodeId
-    ? entryHref(node.newerNodeId, node.branch, written?.treeId)
+    ? entryHref(node.newerNodeId, node.branch, written?.tree)
     : null;
 
   useEffect(() => {
@@ -428,7 +429,7 @@ export function NodeOverlay({ node, written }: { node: NodeDetail; written?: Wri
                   key={influence.id}
                   influence={influence}
                   home={node.branch.realm}
-                  treeId={written?.treeId}
+                  tree={written?.tree}
                   onOpen={open}
                 />
               ))}

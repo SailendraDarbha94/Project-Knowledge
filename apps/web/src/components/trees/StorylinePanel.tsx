@@ -11,8 +11,8 @@ import { AddEntryDialog, EditStorylineDialog } from './StorylineDialogs';
 
 /** A storyline written on a personal tree: the panel beside the scene, as a public one has. */
 export function StorylinePanel({ id }: { id: string }) {
-  const { tree, scene, sharedBy } = usePersonalTree();
-  const written = useWritten(fetchStoryline, tree.id, id);
+  const { at, title, tree, scene, sharedBy } = usePersonalTree();
+  const written = useWritten(fetchStoryline, id);
   const router = useRouter();
   const [open, setOpen] = useState<'add' | 'edit' | null>(null);
   const [deleted, setDeleted] = useState(false);
@@ -31,7 +31,7 @@ export function StorylinePanel({ id }: { id: string }) {
     return (
       <div className="tree-bar" role="alert">
         <span>This storyline is not on the tree. It may have been deleted.</span>
-        <Link href={personalTreeHref(tree.id)}>Back to {tree.title}</Link>
+        <Link href={personalTreeHref(at)}>Back to {title}</Link>
       </div>
     );
   }
@@ -42,7 +42,7 @@ export function StorylinePanel({ id }: { id: string }) {
       ? written.value
       : scene.branches.find((candidate) => candidate.id === id);
   if (!branch) return null;
-  const own = sharedBy === null ? tree.written.find((storyline) => storyline.id === id) : undefined;
+  const own = sharedBy === null ? tree?.written.find((storyline) => storyline.id === id) : undefined;
 
   return (
     <>
@@ -51,8 +51,8 @@ export function StorylinePanel({ id }: { id: string }) {
         style={{ '--branch': branch.color } as CSSProperties}
         aria-busy={written.status === 'loading' || undefined}
       >
-        <Link href={personalTreeHref(tree.id)} className="back">
-          ← {tree.title}
+        <Link href={personalTreeHref(at)} className="back">
+          ← {title}
         </Link>
         <div>
           <p className="eyebrow">
@@ -88,7 +88,7 @@ export function StorylinePanel({ id }: { id: string }) {
                 {branch.status === 'active' && node.id === branch.headNodeId ? 'Now · ' : ''}
                 {formatDay(node.occurredOn)}
               </time>
-              <Link href={entryHref(node.id, branch, tree.id)}>{node.headline}</Link>
+              <Link href={entryHref(node.id, branch, at)}>{node.headline}</Link>
             </li>
           ))}
         </ol>
@@ -99,16 +99,16 @@ export function StorylinePanel({ id }: { id: string }) {
         )}
       </aside>
 
-      {open === 'add' && own && (
+      {open === 'add' && tree && own && (
         <AddEntryDialog tree={tree} storyline={own} onClose={() => setOpen(null)} />
       )}
-      {open === 'edit' && own && (
+      {open === 'edit' && tree && own && (
         <EditStorylineDialog
           tree={tree}
           storyline={own}
           onDeleted={() => {
             setDeleted(true);
-            router.replace(personalTreeHref(tree.id));
+            router.replace(personalTreeHref(at));
           }}
           onClose={() => setOpen(null)}
         />

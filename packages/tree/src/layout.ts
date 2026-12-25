@@ -25,6 +25,7 @@ import {
   type TreeSnapshot,
 } from '@yggdrasil/shared';
 import { Box3, CatmullRomCurve3, QuadraticBezierCurve3, Vector3 } from 'three';
+import type { TreeRef } from './focus.js';
 
 export interface PlacedNode {
   node: NodeSummary;
@@ -82,8 +83,8 @@ export interface PlacedRoot {
 export interface TreeLayout {
   /** The realm this tree shows; null for the Now tree. */
   realm: RealmSlug | null;
-  /** The id of the personal tree this is; null for the public ones. */
-  personalId: string | null;
+  /** The personal tree this is; null for the public ones. */
+  personal: TreeRef | null;
   branches: PlacedBranch[];
   links: PlacedLink[];
   roots: PlacedRoot[];
@@ -557,7 +558,7 @@ export function layoutTree(
 
   return {
     realm: tree.realm,
-    personalId: tree.personal?.id ?? null,
+    personal: tree.personal && { id: tree.personal.id, published: tree.personal.published },
     branches,
     links,
     roots,

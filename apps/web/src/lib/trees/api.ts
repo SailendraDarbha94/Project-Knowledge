@@ -26,6 +26,7 @@ import {
   type WrittenEntrySaved,
   type WrittenNode,
 } from '@yggdrasil/shared';
+import type { TreeRef } from '@yggdrasil/tree';
 
 export class TreeApiError extends Error {
   constructor(
@@ -36,7 +37,8 @@ export class TreeApiError extends Error {
   }
 }
 
-async function call(
+/** One call to the API. `token` is null for what anybody may read. */
+export async function call(
   path: string,
   token: string | null,
   init: { method?: string; body?: unknown } = {},
@@ -137,24 +139,27 @@ export async function fetchPublicStoryline(slug: string): Promise<BranchDetail> 
   return branchDetailSchema.parse(await call(`branches/${slug}?limit=100`, null));
 }
 
+/** Where a tree is read: a published copy has an address of its own, for anybody. */
+const readingPath = ({ id, published }: TreeRef) => (published ? `community/${id}` : `me/trees/${id}`);
+
 /** A storyline written on a tree, with all its entries. */
 export async function fetchStoryline(
-  token: string,
-  treeId: string,
+  token: string | null,
+  tree: TreeRef,
   storylineId: string,
 ): Promise<BranchDetail> {
   return branchDetailSchema.parse(
-    await call(`me/trees/${treeId}/storylines/${storylineId}`, token),
+    await call(`${readingPath(tree)}/storylines/${storylineId}`, token),
   );
 }
 
 /** A written entry, whole. */
 export async function fetchEntry(
-  token: string,
-  treeId: string,
+  token: string | null,
+  tree: TreeRef,
   nodeId: string,
 ): Promise<NodeDetail> {
-  return nodeDetailSchema.parse(await call(`me/trees/${treeId}/nodes/${nodeId}`, token));
+  return nodeDetailSchema.parse(await call(`${readingPath(tree)}/nodes/${nodeId}`, token));
 }
 
 export async function createStoryline(

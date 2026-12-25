@@ -1,7 +1,7 @@
 import type { BranchSummary, TreeSnapshot } from '@yggdrasil/shared';
 import { focusFromPath, layoutTree, lighting, poseFor } from '@yggdrasil/tree';
 import { describe, expect, it } from 'vitest';
-import { entryHref, storylineHref } from '../src/lib/links';
+import { communityHref, entryHref, personalTreeHref, storylineHref } from '../src/lib/links';
 
 const written = (id: string, nodes: string[]): BranchSummary => ({
   id,
@@ -30,7 +30,7 @@ const tree: TreeSnapshot = {
   generatedAt: '2026-12-01T12:00:00.000Z',
   provenance: ['personal'],
   realm: null,
-  personal: { id: 'tree', title: 'Mine', updatedAt: '2026-12-01T12:00:00.000Z', sharedBy: null },
+  personal: { id: 'tree', title: 'Mine', updatedAt: '2026-12-01T12:00:00.000Z', sharedBy: null, published: false },
   realms: [],
   branches: [written('one', ['b', 'a']), written('two', ['c'])],
   influences: [],
@@ -42,10 +42,21 @@ describe('addresses on a personal tree', () => {
   it('lead to a written storyline through its tree, and to a public one as ever', () => {
     const own = { slug: 's', written: true };
     const open = { slug: 'fusion', written: false };
-    expect(storylineHref(own, 'tree')).toBe('/y/tree/b/s');
-    expect(entryHref('e', own, 'tree')).toBe('/y/tree/b/s/n/e');
-    expect(storylineHref(open, 'tree')).toBe('/b/fusion');
-    expect(entryHref('e', open, 'tree')).toBe('/n/e');
+    const at = { id: 'tree' };
+    expect(storylineHref(own, at)).toBe('/y/tree/b/s');
+    expect(entryHref('e', own, at)).toBe('/y/tree/b/s/n/e');
+    expect(storylineHref(open, at)).toBe('/b/fusion');
+    expect(entryHref('e', open, at)).toBe('/n/e');
+  });
+
+  it('are others for the copy that was published', () => {
+    const own = { slug: 's', written: true };
+    const at = { id: 'copy', published: true };
+    expect(personalTreeHref(at)).toBe('/c/copy');
+    expect(entryHref('e', own, at)).toBe('/c/copy/b/s/n/e');
+    expect(entryHref('e', { slug: 'fusion', written: false }, at)).toBe('/n/e');
+    expect(communityHref()).toBe('/c');
+    expect(communityHref('likes', 'war')).toBe('/c?sort=likes&realm=war');
   });
 
   it('say what the camera looks at', () => {
@@ -56,6 +67,15 @@ describe('addresses on a personal tree', () => {
       id: 'a',
       slug: 'one',
       treeId: 'tree',
+    });
+    expect(focusFromPath('/c')).toEqual({ kind: 'tree' });
+    expect(focusFromPath('/c/copy')).toEqual({ kind: 'tree' });
+    expect(focusFromPath('/c/copy/b/one/n/a')).toEqual({
+      kind: 'node',
+      id: 'a',
+      slug: 'one',
+      treeId: 'copy',
+      published: true,
     });
     expect(focusFromPath('/b/fusion')).toEqual({ kind: 'branch', slug: 'fusion' });
     expect(focusFromPath('/n/a')).toEqual({ kind: 'node', id: 'a' });

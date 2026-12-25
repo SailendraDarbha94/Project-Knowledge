@@ -155,7 +155,7 @@ export function Labels({ layout, focus, light, hover, registry }: LabelsProps) {
               registry={registry}
             >
               <Link
-                href={storylineHref(placed.branch, layout.personalId)}
+                href={storylineHref(placed.branch, layout.personal)}
                 className="branch-label"
                 // A name waits until its thread is pointed at. It stays in the page
                 // so the keyboard can reach it; focus reveals it.

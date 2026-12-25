@@ -397,7 +397,7 @@ export function WorldTree({
             placed={placed}
             level={branchLevel(slug) * (isHovered('branch', slug) ? 1.5 : 1)}
             onHover={(hovered) => onHover('branch', slug, hovered)}
-            onSelect={() => onNavigate(storylineHref(placed.branch, layout.personalId))}
+            onSelect={() => onNavigate(storylineHref(placed.branch, layout.personal))}
           />
         );
       })}
@@ -413,7 +413,7 @@ export function WorldTree({
               (focus.kind === 'node' && focus.id === node.node.id)
             }
             onHover={(hovered) => onHover('node', node.node.id, hovered)}
-            onSelect={() => onNavigate(entryHref(node.node.id, node.branch, layout.personalId))}
+            onSelect={() => onNavigate(entryHref(node.node.id, node.branch, layout.personal))}
           />
         )),
       )}

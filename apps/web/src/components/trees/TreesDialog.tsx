@@ -86,14 +86,14 @@ function MyTrees({ close }: { close: () => void }) {
       <p className="account__lead">
         A tree of your own holds the public storylines you choose to follow and the ones you
         write yourself, up to {TREE_LIMITS.branches} on each. Only you can see it, and the people
-        you share it with.
+        you share it with, unless you publish it in the community tab.
       </p>
       <TreesPending />
       {trees && trees.length > 0 && (
         <ul className="tree-list">
           {trees.map((tree) => (
             <li key={tree.id}>
-              <Link href={personalTreeHref(tree.id)} onClick={close}>
+              <Link href={personalTreeHref(tree)} onClick={close}>
                 <strong>{tree.title}</strong>
                 <small>
                   {storylinesWord(storylineCount(tree))}
@@ -109,7 +109,7 @@ function MyTrees({ close }: { close: () => void }) {
           <NewTreeForm
             onCreated={(tree) => {
               close();
-              router.push(personalTreeHref(tree.id));
+              router.push(personalTreeHref(tree));
             }}
           />
         ) : (

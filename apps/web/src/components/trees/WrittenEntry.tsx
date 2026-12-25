@@ -11,8 +11,8 @@ import { EditEntryDialog } from './StorylineDialogs';
 
 /** An entry written on a personal tree, in the overlay a public one opens in. */
 export function WrittenEntry({ storylineId, id }: { storylineId: string; id: string }) {
-  const { tree, sharedBy } = usePersonalTree();
-  const written = useWritten(fetchEntry, tree.id, id);
+  const { at, tree, sharedBy } = usePersonalTree();
+  const written = useWritten(fetchEntry, id);
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [deleted, setDeleted] = useState(false);
@@ -26,7 +26,7 @@ export function WrittenEntry({ storylineId, id }: { storylineId: string; id: str
     [],
   );
 
-  const back = storylineHref({ slug: storylineId, written: true }, tree.id);
+  const back = storylineHref({ slug: storylineId, written: true }, at);
   if (deleted || written.status === 'loading') return null;
   if (written.status !== 'ready') {
     return (
@@ -44,7 +44,7 @@ export function WrittenEntry({ storylineId, id }: { storylineId: string; id: str
   const node = written.value;
   const own =
     sharedBy === null
-      ? tree.written.find((storyline) => storyline.id === node.branch.id)
+      ? tree?.written.find((storyline) => storyline.id === node.branch.id)
       : undefined;
 
   return (
@@ -52,12 +52,12 @@ export function WrittenEntry({ storylineId, id }: { storylineId: string; id: str
       <NodeOverlay
         node={node}
         written={{
-          treeId: tree.id,
+          tree: at,
           sharedBy,
           onEdit: own ? () => setEditing(true) : undefined,
         }}
       />
-      {editing && own && (
+      {editing && tree && own && (
         <EditEntryDialog
           tree={tree}
           node={node}

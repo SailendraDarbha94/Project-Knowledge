@@ -4,6 +4,7 @@ import { storylineCount } from '@yggdrasil/shared';
 import Link from 'next/link';
 import { useLayoutEffect, useState } from 'react';
 import { storylineHref } from '@/lib/links';
+import { PublishTree } from '@/components/community/PublishTree';
 import { Dialog } from './Dialog';
 import { EditTree } from './EditTree';
 import { usePersonalTree } from './PersonalTreeScope';
@@ -12,21 +13,23 @@ import { LeaveTree, ReportTree } from './SharedTrees';
 import { WriteStorylineDialog } from './StorylineDialogs';
 import { storylinesWord } from './TreesDialog';
 
-type Open = 'edit' | 'write' | 'share' | 'report' | 'leave' | null;
+type Open = 'edit' | 'write' | 'share' | 'publish' | 'report' | 'leave' | null;
 
 /**
  * Along the foot of a personal tree: what it is, whose it is, and what the
  * reader may do with it.
  */
 export function TreeBar() {
-  const { tree, scene, sharedBy } = usePersonalTree();
+  const { at, tree, scene, sharedBy } = usePersonalTree();
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
-  const count = storylineCount(tree);
 
   // Next keeps recently visited routes mounted but hidden: a dialog that led
   // away from here must not be there on the way back.
   useLayoutEffect(() => () => setOpen(null), []);
+
+  if (!tree) return null;
+  const count = storylineCount(tree);
 
   return (
     <>
@@ -60,6 +63,9 @@ export function TreeBar() {
               <button type="button" aria-haspopup="dialog" onClick={() => setOpen('share')}>
                 Share
               </button>
+              <button type="button" aria-haspopup="dialog" onClick={() => setOpen('publish')}>
+                Publish
+              </button>
             </>
           )}
         </span>
@@ -71,7 +77,7 @@ export function TreeBar() {
             .filter((branch) => branch.attachToNodeId === null)
             .map((branch) => (
               <li key={branch.id}>
-                <Link href={storylineHref(branch, tree.id)}>{branch.title}</Link>
+                <Link href={storylineHref(branch, at)}>{branch.title}</Link>
               </li>
             ))}
         </ul>
@@ -86,6 +92,11 @@ export function TreeBar() {
       {open === 'share' && (
         <Dialog label="Share this tree" onClose={close}>
           {(done) => <ShareTree tree={tree} close={done} />}
+        </Dialog>
+      )}
+      {open === 'publish' && (
+        <Dialog label="Publish this tree" onClose={close}>
+          {(done) => <PublishTree tree={tree} close={done} />}
         </Dialog>
       )}
       {open === 'report' && sharedBy && (

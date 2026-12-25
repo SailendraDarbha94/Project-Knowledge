@@ -1,27 +1,38 @@
 import { MathUtils, Vector3 } from 'three';
 import type { TreeLayout } from './layout.js';
 
+/** A personal tree as it is asked for: the tree itself, or the copy its owner published. */
+export interface TreeRef {
+  id: string;
+  /** True for a published copy, which has an id of its own and anybody may read. */
+  published?: boolean;
+}
+
 /** What the URL says the visitor is looking at. The scene follows it. */
 export type Focus =
   | { kind: 'tree' }
-  /** `treeId` names the personal tree a written storyline is read through. */
-  | { kind: 'branch'; slug: string; treeId?: string }
+  /**
+   * `treeId` names the personal tree a written storyline is read through.
+   * `published` says that it is a published copy of one.
+   */
+  | { kind: 'branch'; slug: string; treeId?: string; published?: boolean }
   /**
    * `slug` is the node's storyline, when it is known without the node being
    * drawn: a long storyline shows only its newest nodes, and an older one is
    * then looked at as a place on its thread.
    */
-  | { kind: 'node'; id: string; slug?: string; treeId?: string }
+  | { kind: 'node'; id: string; slug?: string; treeId?: string; published?: boolean }
   | { kind: 'tag'; slug: string };
 
 export function focusFromPath(pathname: string): Focus {
   const [section, value, ...rest] = pathname.split('/').filter(Boolean);
-  if (section === 'y') {
+  if (section === 'y' || section === 'c') {
     // `/y/<tree>/b/<storyline>/n/<entry>`: what is written on a personal tree.
+    // `/c/...` is the same of a published one.
     const [b, slug, n, id] = rest;
-    if (b === 'b' && slug && n === 'n' && id) return { kind: 'node', id, slug, treeId: value };
-    if (b === 'b' && slug) return { kind: 'branch', slug, treeId: value };
-    return { kind: 'tree' };
+    if (b !== 'b' || !slug) return { kind: 'tree' };
+    const on = { slug, treeId: value, ...(section === 'c' ? { published: true } : {}) };
+    return n === 'n' && id ? { kind: 'node', id, ...on } : { kind: 'branch', ...on };
   }
   if (value) {
     if (section === 'b') return { kind: 'branch', slug: value };

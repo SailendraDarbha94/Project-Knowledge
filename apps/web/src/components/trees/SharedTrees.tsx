@@ -1,74 +1,33 @@
 'use client';
 
-import { TREE_LIMITS, type PersonalTreeSummary } from '@yggdrasil/shared';
+import type { PersonalTreeSummary } from '@yggdrasil/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { Note, useTask } from '@/components/account/AccountDialog';
 import { useAccount } from '@/components/account/AccountProvider';
 import { personalTreeHref } from '@/lib/links';
 import { Dialog } from './Dialog';
+import { ReportForm } from './ReportForm';
 import { storylinesWord } from './TreesDialog';
 import { useTrees } from './TreesProvider';
 
 /** Tells what is wrong with a tree that somebody shared. */
 export function ReportTree({ tree, close }: { tree: PersonalTreeSummary; close: () => void }) {
   const { report } = useTrees();
-  const [reason, setReason] = useState('');
-  const [sent, setSent] = useState(false);
-  const task = useTask();
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    void task.run(async () => {
-      if (!reason.trim()) throw new Error('Say briefly what is wrong.');
-      await report(tree.id, reason);
-      setSent(true);
-    });
-  };
-
-  if (sent) {
-    return (
-      <>
-        <h2>Report sent</h2>
-        <p className="account__lead">
-          Thank you. It is kept for the people who run this site. The tree stays on your list until
-          you remove it.
-        </p>
-        <button type="button" className="account__primary" onClick={close}>
-          Done
-        </button>
-      </>
-    );
-  }
-
   return (
-    <>
-      <h2>Report this tree</h2>
-      <p className="account__lead">
-        For something that should not be here: abuse, private information about somebody, or
-        anything unlawful. Whoever shared <strong>{tree.title}</strong> is not told.
-      </p>
-      <form className="account__form" onSubmit={submit} noValidate>
-        <label>
-          What is wrong
-          <textarea
-            required
-            rows={4}
-            maxLength={TREE_LIMITS.reportChars}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-          />
-          <small>
-            {reason.length} / {TREE_LIMITS.reportChars}
-          </small>
-        </label>
-        <Note message={task.message} />
-        <button type="submit" className="account__primary" disabled={task.busy}>
-          Send report
-        </button>
-      </form>
-    </>
+    <ReportForm
+      title="Report this tree"
+      lead={
+        <>
+          For something that should not be here: abuse, private information about somebody, or
+          anything unlawful. Whoever shared <strong>{tree.title}</strong> is not told.
+        </>
+      }
+      sent="Thank you. The people who run this site will look at it. The tree stays on your list until you remove it."
+      send={(reason) => report(tree.id, reason)}
+      close={close}
+    />
   );
 }
 
@@ -136,7 +95,7 @@ function SharedTrees({ close }: { close: () => void }) {
         <ul className="tree-list">
           {shared.map((tree) => (
             <li key={tree.id}>
-              <Link href={personalTreeHref(tree.id)} onClick={close}>
+              <Link href={personalTreeHref(tree)} onClick={close}>
                 <strong>{tree.title}</strong>
                 <small>
                   @{tree.ownerHandle} · {storylinesWord(tree.storylineCount)}

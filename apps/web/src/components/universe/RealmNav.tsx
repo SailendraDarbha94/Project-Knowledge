@@ -5,24 +5,28 @@ import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { SharedTreesButton } from '@/components/trees/SharedTrees';
 import { MyTreesButton } from '@/components/trees/TreesDialog';
-import { personalTreeHref, treeHref } from '@/lib/links';
-import { useTree } from './TreeProvider';
+import { communityHref, personalTreeHref, treeHref } from '@/lib/links';
+import { useListing, useTree } from './TreeProvider';
 
 /**
  * Moves between trees: "Now", which draws on every realm, one tree per
- * realm, the reader's own, and the ones shared with them. Marks the tree on screen, which is not always
- * the one the address names: a storyline opened from the Now tree stays on
- * the Now tree.
+ * realm, the ones people published, the reader's own, and the ones shared
+ * with them. Marks the tree on screen, which is not always the one the
+ * address names: a storyline opened from the Now tree stays on the Now tree.
  */
 export function RealmNav({ realms }: { realms: Realm[] }) {
-  const tree = useTree();
+  const listing = useListing();
+  const onScreen = useTree();
   if (realms.length === 0) return null;
+  // The list of published trees is about none of them.
+  const tree = listing ? null : onScreen;
+  const personal = tree?.personal ?? null;
 
   return (
     <nav className="realm-nav" aria-label="Trees">
       <Link
         href="/"
-        aria-current={tree && tree.realm === null && !tree.personal ? 'true' : undefined}
+        aria-current={tree && tree.realm === null && !personal ? 'true' : undefined}
       >
         Now
       </Link>
@@ -37,8 +41,17 @@ export function RealmNav({ realms }: { realms: Realm[] }) {
           {realm.name}
         </Link>
       ))}
-      <MyTreesButton current={tree?.personal?.sharedBy === null} />
-      <SharedTreesButton current={typeof tree?.personal?.sharedBy === 'string'} />
+      <Link
+        href={communityHref()}
+        title="Trees people made and chose to publish"
+        aria-current={listing || personal?.published ? 'true' : undefined}
+      >
+        Community
+      </Link>
+      <MyTreesButton current={personal !== null && personal.sharedBy === null} />
+      <SharedTreesButton
+        current={personal !== null && personal.sharedBy !== null && !personal.published}
+      />
     </nav>
   );
 }
@@ -48,7 +61,7 @@ export function TreeBackLink() {
   const tree = useTree();
   if (tree?.personal) {
     return (
-      <Link href={personalTreeHref(tree.personal.id)} className="back">
+      <Link href={personalTreeHref(tree.personal)} className="back">
         ← {tree.personal.title}
       </Link>
     );

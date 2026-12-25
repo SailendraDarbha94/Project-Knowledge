@@ -399,8 +399,9 @@ function DeleteAccountForm({
     >
       <h3>Delete your account</h3>
       <p>
-        This removes your handle and settings, your own trees, the suggestions you have sent,
-        and your email address and password. It happens at once and cannot be undone.
+        This removes your handle and settings, your own trees, what you published, your likes
+        and comments, the suggestions you have sent, and your email address and password. It
+        happens at once and cannot be undone.
       </p>
       <form className="account__form" onSubmit={submit}>
         <label>

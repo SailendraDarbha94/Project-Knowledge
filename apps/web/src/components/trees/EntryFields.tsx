@@ -118,6 +118,7 @@ function CausePicker({
 
   const written = tree.written.filter((each) => each.id !== storylineId);
   const own = written.some((each) => each.id === chosen);
+  const treeId = tree.id;
   useEffect(() => {
     setStoryline(null);
     setEntry('');
@@ -125,7 +126,7 @@ function CausePicker({
     if (!chosen) return;
     let cancelled = false;
     (own
-      ? idToken().then((token) => fetchStoryline(token, tree.id, chosen))
+      ? idToken().then((token) => fetchStoryline(token, { id: treeId }, chosen))
       : fetchPublicStoryline(chosen)
     ).then(
       (detail) => {
@@ -138,7 +139,7 @@ function CausePicker({
     return () => {
       cancelled = true;
     };
-  }, [chosen, own, tree.id, idToken]);
+  }, [chosen, own, treeId, idToken]);
 
   const pinned = open?.filter((branch) => tree.branches.includes(branch.slug)) ?? [];
   const others = open?.filter((branch) => !tree.branches.includes(branch.slug)) ?? [];

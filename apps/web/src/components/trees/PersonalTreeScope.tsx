@@ -1,6 +1,7 @@
 'use client';
 
 import type { PersonalTree, PersonalTreeSummary, TreeSnapshot } from '@yggdrasil/shared';
+import type { TreeRef } from '@yggdrasil/tree';
 import Link from 'next/link';
 import {
   createContext,
@@ -17,17 +18,24 @@ import { fetchTree, TreeApiError } from '@/lib/trees/api';
 import { TreesDialog } from './TreesDialog';
 import { useTrees } from './TreesProvider';
 
-/** The personal tree that a page is about. */
-interface PersonalTreeState {
-  /** What is on it. For the reader's own tree this follows every change they make at once. */
-  tree: PersonalTreeSummary;
+/** The personal tree that a page is about, or the published copy of one. */
+export interface PersonalTreeState {
+  /** What its own pages, and the calls for what is written on it, are addressed by. */
+  at: TreeRef;
+  title: string;
   /** What the scene draws of it. */
   scene: TreeSnapshot;
-  /** The handle of its owner, when it is somebody else's. */
+  /** The handle of its owner, when it is somebody else's or a published copy. */
   sharedBy: string | null;
+  /**
+   * What is on it. For the reader's own tree this follows every change they
+   * make at once. Null for a published copy, on which nobody changes anything.
+   */
+  tree: PersonalTreeSummary | null;
 }
 
-const PersonalTreeContext = createContext<PersonalTreeState | null>(null);
+/** Filled in by `<PersonalTreeScope>`, and for a published copy by `<CommunityTreeScope>`. */
+export const PersonalTreeContext = createContext<PersonalTreeState | null>(null);
 
 type Loaded =
   | { status: 'loading' | 'missing' | 'failed' }
@@ -120,12 +128,14 @@ export function PersonalTreeScope({
     () =>
       signedIn && loaded.status === 'ready'
         ? {
-            tree: summary ?? loaded.tree,
+            at: { id },
+            title: (summary ?? loaded.tree).title,
             scene: loaded.tree.tree,
             sharedBy: loaded.tree.tree.personal?.sharedBy ?? null,
+            tree: summary ?? loaded.tree,
           }
         : null,
-    [signedIn, loaded, summary],
+    [signedIn, loaded, summary, id],
   );
 
   return (
@@ -177,23 +187,25 @@ export type Written<T> =
   | { status: 'ready'; value: T };
 
 /**
- * Something written on a personal tree, fetched in the browser each time the
- * reader comes to it and again after every change they make to what is
- * written. `load` must be the same function from one render to the next.
+ * Something written on the personal tree around this page, fetched in the
+ * browser each time the reader comes to it and again after every change they
+ * make to what is written. `load` must be the same function from one render
+ * to the next.
  */
 export function useWritten<T>(
-  load: (token: string, treeId: string, id: string) => Promise<T>,
-  treeId: string,
+  load: (token: string | null, tree: TreeRef, id: string) => Promise<T>,
   id: string,
 ): Written<T> {
+  const { at } = usePersonalTree();
   const { idToken } = useAccount();
   const { edits } = useTrees();
   const [written, setWritten] = useState<Written<T>>({ status: 'loading' });
 
   useEffect(() => {
     let cancelled = false;
-    idToken()
-      .then((token) => load(token, treeId, id))
+    // Anybody may read what is published, signed in or not.
+    (at.published ? Promise.resolve(null) : idToken())
+      .then((token) => load(token, at, id))
       .then(
         (value) => {
           if (!cancelled) setWritten({ status: 'ready', value });
@@ -212,7 +224,7 @@ export function useWritten<T>(
     return () => {
       cancelled = true;
     };
-  }, [load, treeId, id, edits, idToken]);
+  }, [load, at, id, edits, idToken]);
 
   return written;
 }

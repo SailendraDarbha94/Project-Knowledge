@@ -141,7 +141,7 @@ export function EditTree({ tree, close }: { tree: PersonalTreeSummary; close: ()
             {tree.written.map((storyline) => (
               <li key={storyline.id} style={{ '--branch': storyline.color } as CSSProperties}>
                 <Link
-                  href={storylineHref({ slug: storyline.id, written: true }, tree.id)}
+                  href={storylineHref({ slug: storyline.id, written: true }, tree)}
                   onClick={close}
                 >
                   <strong>{storyline.title}</strong>
@@ -185,8 +185,8 @@ export function EditTree({ tree, close }: { tree: PersonalTreeSummary; close: ()
               Delete “{tree.title}”
               {tree.written.length > 0 &&
                 ` and the ${storylinesWord(tree.written.length)} you wrote on it`}
-              {tree.readerCount ? ', also for the people you share it with' : ''}? This cannot be
-              undone.
+              {tree.readerCount ? ', also for the people you share it with' : ''}? If you published
+              it, it leaves the community tab with its likes and comments. This cannot be undone.
             </span>
             <button
               type="button"

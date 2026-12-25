@@ -156,7 +156,7 @@ export function WriteStorylineDialog({
       if (!storyline.title.trim()) throw new Error('Give the storyline a title.');
       const saved = await writeStoryline(tree.id, { ...storyline, first: writtenEntryFrom(entry) });
       close();
-      router.push(storylineHref({ slug: saved.storylineId, written: true }, tree.id));
+      router.push(storylineHref({ slug: saved.storylineId, written: true }, tree));
     });
   };
 

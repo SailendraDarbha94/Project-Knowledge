@@ -26,6 +26,9 @@ export interface Keep {
 interface TreeState {
   tree: TreeSnapshot | null;
   show: (tree: TreeSnapshot, keep?: Keep) => void;
+  /** Whether the page is a list of trees, with one behind it that it is not about. */
+  listing: boolean;
+  setListing: (listing: boolean) => void;
 }
 
 const TreeContext = createContext<TreeState | null>(null);
@@ -77,19 +80,40 @@ export function TreeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // A personal tree goes from the screen with the person who could read it,
-  // also when the page over it is a public storyline's.
+  // also when the page over it is a public storyline's. A published copy is
+  // for anybody, so it stays.
   const signedOut = account.status === 'signedOut';
   useEffect(() => {
-    if (signedOut) setTree((current) => (current?.personal ? named.current : current));
+    if (signedOut) {
+      setTree((current) =>
+        current?.personal && !current.personal.published ? named.current : current,
+      );
+    }
   }, [signedOut]);
 
-  const state = useMemo(() => ({ tree, show }), [tree, show]);
+  const [listing, setListing] = useState(false);
+  const state = useMemo(() => ({ tree, show, listing, setListing }), [tree, show, listing]);
   return <TreeContext value={state}>{children}</TreeContext>;
 }
 
 /** The tree on screen. Null until the first page has named one. */
 export function useTree(): TreeSnapshot | null {
   return useTreeState().tree;
+}
+
+/** Whether the page lists the trees people published, whatever tree stands behind it. */
+export function useListing(): boolean {
+  return useTreeState().listing;
+}
+
+/** Rendered by the page that lists published trees, so the header can say so. Draws nothing. */
+export function ListingTrees() {
+  const { setListing } = useTreeState();
+  useEffect(() => {
+    setListing(true);
+    return () => setListing(false);
+  }, [setListing]);
+  return null;
 }
 
 /** For a page that fetches its tree in the browser, as a personal tree's must. */

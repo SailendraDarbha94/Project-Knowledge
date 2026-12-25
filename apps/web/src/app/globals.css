@@ -1140,6 +1140,19 @@ button {
   color: #fff3d6;
 }
 
+/* Which trees the community tab lists, and in what order. */
+.tag-sheet__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tag-sheet__empty {
+  padding: 10px 5vw 24px;
+  font-size: 14px;
+  color: var(--color-mute);
+}
+
 /* Swipe or scroll sideways through the storylines under a tag. */
 .tag-strip {
   display: flex;
@@ -1192,6 +1205,37 @@ button {
   line-height: 1.2;
 }
 
+/* What the author of a published tree says about it. */
+.story-card__about {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-mute);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* The storylines on a published tree, each in its colour. */
+.story-card__threads {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12.5px;
+  color: var(--color-mute);
+}
+
+.story-card__threads > li[style]::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--branch);
+}
+
 .story-card time {
   display: flex;
   align-items: center;
@@ -1210,9 +1254,16 @@ button {
   font-size: 16px;
 }
 
+.story-card .stats time {
+  font-size: 13px;
+  line-height: 24px;
+  color: inherit;
+}
+
 .more-card {
   display: grid;
   place-items: center;
+  width: 100%;
   height: 100%;
   min-height: 150px;
   border: 1px dashed rgba(255, 255, 255, 0.2);
@@ -1569,6 +1620,7 @@ button {
 }
 
 .account__links button,
+.account__links a,
 .account__row button,
 .account__note button {
   font-size: 13px;
@@ -1579,6 +1631,7 @@ button {
 }
 
 .account__links button:hover,
+.account__links a:hover,
 .account__row button:hover,
 .account__note button:hover {
   text-decoration-color: currentColor;
@@ -1807,6 +1860,71 @@ button {
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
+}
+
+/* A published tree also has what its author says about it, on a line of its own. */
+.tree-bar__about {
+  flex-basis: 100%;
+  max-width: 620px;
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.tree-bar--published {
+  flex-direction: column;
+}
+
+.tree-bar button[aria-pressed='true'] {
+  background: rgba(255, 207, 122, 0.18);
+}
+
+/* What people say about a published tree. */
+.comment-list > li {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.comment__by {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--color-mute);
+}
+
+.comment__by strong {
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.comment__text {
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.comment__actions {
+  display: flex;
+  gap: 16px;
+}
+
+.comment__actions button {
+  font-size: 12.5px;
+  color: var(--color-mute);
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.25);
+  text-underline-offset: 3px;
+}
+
+.comment__actions button:hover {
+  color: var(--color-ink);
 }
 
 /* A list of trees, or of storylines to put on one. */
