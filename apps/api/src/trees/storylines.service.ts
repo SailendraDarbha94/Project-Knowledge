@@ -1,8 +1,7 @@
-import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import {
   TREE_LIMITS,
   type BranchDetail,
-  type IncomingInfluence,
   type NewStoryline,
   type NodeDetail,
   type PersonalTreeSummary,
@@ -12,13 +11,14 @@ import {
 } from '@yggdrasil/shared';
 import { v7 as uuidv7 } from 'uuid';
 import type { Account } from '../accounts/account-store.js';
+import { GraphService } from '../graph/graph.service.js';
 import {
-  causeLink,
-  GraphService,
-  writtenRef,
-  writtenStats,
-  type WrittenBranch,
-} from '../graph/graph.service.js';
+  noSuchEntry,
+  noSuchStoryline,
+  readEntry,
+  readStoryline,
+  type WrittenSource,
+} from './reading.js';
 import {
   TreeStore,
   type StoredNode,
@@ -27,13 +27,6 @@ import {
   type StoredTree,
 } from './tree-store.js';
 import { TreesService } from './trees.service.js';
-import { toBranch } from './written.js';
-
-/** How many points of a cause are shown beside the entry it led to, as on a public entry. */
-const CAUSE_POINTS = 3;
-
-const noSuchStoryline = () => new NotFoundException('No such storyline');
-const noSuchEntry = () => new NotFoundException('No such entry');
 
 /** The entry with this id, and the storyline on the tree that it is in. */
 function locate(tree: StoredTree, nodeId: string) {
@@ -220,85 +213,21 @@ export class StorylinesService {
 
   /** A storyline with all its entries, newest first, for anybody who may read the tree. */
   async get(account: Account, treeId: string, storylineId: string): Promise<BranchDetail> {
-    const tree = await this.trees.readable(account, treeId);
-    const storyline = tree.storylines.find((candidate) => candidate.id === storylineId);
-    if (!storyline) throw noSuchStoryline();
-    const branch = toBranch(storyline);
-    return {
-      ...writtenStats(branch),
-      nodes: branch.nodes.map(({ causes: _causes, ...node }) => node).reverse(),
-      nextBefore: null,
-    };
+    return readStoryline(await this.source(account, treeId), storylineId);
   }
 
   /** An entry with its text and what led to it, in the shape of a public one. */
   async getNode(account: Account, treeId: string, nodeId: string): Promise<NodeDetail> {
-    const tree = await this.trees.readable(account, treeId);
-    const found = locate(tree, nodeId);
-    if (!found) throw noSuchEntry();
-    const text = await this.store.findNodeText(treeId, nodeId);
-    const branches = tree.storylines.map(toBranch);
-    const branch = branches.find((candidate) => candidate.id === found.storyline.id)!;
-    const at = branch.nodes.findIndex((node) => node.id === nodeId);
-    const { causes, ...node } = branch.nodes[at];
-
-    const notes = new Map(text?.causeNotes.map(({ nodeId: id, note }) => [id, note]));
-    const incoming: IncomingInfluence[] = [];
-    for (const cause of causes) {
-      // One that was withdrawn from the site since is left out.
-      const from = await this.entry(treeId, branches, cause);
-      if (!from) continue;
-      const { id, weight } = causeLink(cause, nodeId);
-      incoming.push({
-        id,
-        weight,
-        summary: notes.get(cause) ?? '',
-        fromBranch: from.branch,
-        fromNode: from.node,
-      });
-    }
-
-    return {
-      ...node,
-      occurredUntil: found.node.occurredUntil,
-      updatedAt: text?.updatedAt ?? tree.updatedAt,
-      provenance: 'personal',
-      branch: writtenRef(branch),
-      isHead: branch.status === 'active' && at === branch.nodes.length - 1,
-      points: text?.points ?? [],
-      media: [],
-      tags: [],
-      upvotes: 0,
-      questionCount: 0,
-      questions: [],
-      incoming,
-      outgoing: branches.flatMap((other) =>
-        other.nodes
-          .filter((effect) => effect.causes.includes(nodeId))
-          .map(({ causes: _causes, ...effect }) => ({
-            id: causeLink(nodeId, effect.id).id,
-            toBranch: writtenRef(other),
-            toNode: effect,
-          })),
-      ),
-      olderNodeId: branch.nodes[at - 1]?.id ?? null,
-      newerNodeId: branch.nodes[at + 1]?.id ?? null,
-    };
+    return readEntry(await this.source(account, treeId), this.graph, nodeId);
   }
 
-  /** An entry that is named as a cause: written on this tree, or public. */
-  private async entry(treeId: string, branches: readonly WrittenBranch[], nodeId: string) {
-    for (const branch of branches) {
-      const written = branch.nodes.find((node) => node.id === nodeId);
-      if (!written) continue;
-      const { causes: _causes, ...node } = written;
-      const text = await this.store.findNodeText(treeId, nodeId);
-      return {
-        branch: writtenRef(branch),
-        node: { ...node, points: text?.points.slice(0, CAUSE_POINTS) ?? [] },
-      };
-    }
-    return this.graph.publicEntry(nodeId);
+  private async source(account: Account, treeId: string): Promise<WrittenSource> {
+    const tree = await this.trees.readable(account, treeId);
+    return {
+      storylines: tree.storylines,
+      updatedAt: tree.updatedAt,
+      textOf: (nodeId) => this.store.findNodeText(treeId, nodeId),
+    };
   }
 
   /** The tree with one storyline changed, and the time of the change. */

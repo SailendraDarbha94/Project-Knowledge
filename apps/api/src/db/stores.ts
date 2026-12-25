@@ -2,6 +2,8 @@ import { applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { AccountStore, MemoryAccountStore } from '../accounts/account-store.js';
 import { FirestoreAccountStore } from '../accounts/firestore-account-store.js';
+import { CommunityStore, MemoryCommunityStore } from '../community/community-store.js';
+import { FirestoreCommunityStore } from '../community/firestore-community-store.js';
 import type { Env } from '../config.js';
 import { firebaseApp } from '../firebase.js';
 import { ContentStore, MemoryContentStore } from './content-store.js';
@@ -22,6 +24,7 @@ export interface Stores {
   proposals: ProposalStore;
   trees: TreeStore;
   reports: ReportStore;
+  community: CommunityStore;
   /** For the start-up log: where the data lives. */
   description: string;
   /** Lets a one-off command exit. The API itself runs until it is stopped. */
@@ -73,6 +76,7 @@ export async function openStores(
       proposals: new FirestoreProposalStore(db),
       trees: new FirestoreTreeStore(db),
       reports: new FirestoreReportStore(db),
+      community: new FirestoreCommunityStore(db),
       description: env.FIRESTORE_EMULATOR_HOST
         ? `the Firestore emulator at ${env.FIRESTORE_EMULATOR_HOST}`
         : `Firestore in project "${env.FIREBASE_PROJECT_ID}"`,
@@ -96,6 +100,7 @@ export async function openStores(
     proposals: new MemoryProposalStore(),
     trees: new MemoryTreeStore(),
     reports: new MemoryReportStore(),
+    community: new MemoryCommunityStore(),
     description: `memory, with ${
       graph.provenance === 'ai_draft' ? 'the AI-drafted storylines' : 'demo data'
     } (set DATABASE=firestore to keep accounts across restarts)`,

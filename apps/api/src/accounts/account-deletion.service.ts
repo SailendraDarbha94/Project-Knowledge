@@ -4,6 +4,7 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { CommunityStore } from '../community/community-store.js';
 import { ProposalStore } from '../proposals/proposal-store.js';
 import { ReportStore } from '../trees/report-store.js';
 import { TreeStore } from '../trees/tree-store.js';
@@ -35,6 +36,7 @@ export class AccountDeletionService {
     private readonly trees: TreeStore,
     private readonly reports: ReportStore,
     private readonly proposals: ProposalStore,
+    private readonly community: CommunityStore,
     private readonly signIns: SignInDirectory,
   ) {}
 
@@ -54,6 +56,8 @@ export class AccountDeletionService {
       const account = await this.accounts.findByUid(identity.uid);
       // None when an earlier try got as far as the sign-in.
       if (account) {
+        // Before the trees: what is public goes first.
+        await this.community.deleteAllOf(account.id);
         await this.trees.deleteAllOf(account.id);
         await this.trees.removeReader(account.id);
         await this.reports.deleteAllOf(account.id);

@@ -117,6 +117,7 @@ describe('personal trees', () => {
       title: 'Empty',
       updatedAt: tree.updatedAt,
       sharedBy: null,
+      published: false,
     });
   });
 

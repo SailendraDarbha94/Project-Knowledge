@@ -7,6 +7,7 @@ import {
   NODE_LIMITS,
   meSchema,
   personalTreeSummarySchema,
+  publicationSchema,
   writtenEntrySavedSchema,
 } from '@yggdrasil/shared';
 import { RECENT_SIGN_IN_MS } from '../src/accounts/account-deletion.service.js';
@@ -163,6 +164,32 @@ describe('deleting an account', () => {
     expect((await call('GET', '/me/shared-trees', 'uid-hal')).body.items).toEqual([]);
     expect((await trees.find(hal.tree.id))!.readerIds).toEqual([]);
     expect(app.get<MemoryReportStore>(ReportStore).reports.size).toBe(0);
+  });
+
+  it('removes the trees the person published, and their likes and comments on others’', async () => {
+    const [ivy, jon] = [await person('uid-ivy'), await person('uid-jon')];
+    const publish = async (uid: string, treeId: string) => {
+      const { slug } = toContent(demoGraph).storylines[0];
+      const pinned = await call('PUT', `/me/trees/${treeId}/branches/${slug}`, uid);
+      expect(pinned.status).toBe(200);
+      const made = await call('PUT', `/me/trees/${treeId}/publication`, uid, {
+        about: '',
+        realm: null,
+      });
+      return publicationSchema.parse(made.body).card!.id;
+    };
+    const [hers, his] = [await publish('uid-ivy', ivy.tree.id), await publish('uid-jon', jon.tree.id)];
+    expect((await call('PUT', `/me/community/${his}/like`, 'uid-ivy')).status).toBe(200);
+    const said = await call('POST', `/me/community/${his}/comments`, 'uid-ivy', { text: 'Said' });
+    expect(said.status).toBe(201);
+
+    expect((await call('DELETE', '/me', 'uid-ivy')).status).toBe(204);
+    expect((await call('GET', `/community/${hers}`)).status).toBe(404);
+    expect((await call('GET', `/community/${his}`)).body.card).toMatchObject({
+      likeCount: 0,
+      commentCount: 0,
+    });
+    expect((await call('GET', `/community/${his}/comments`)).body.items).toEqual([]);
   });
 
   it('does not let a token from before the deletion bring the account back', async () => {

@@ -16,5 +16,6 @@ import { TreesService } from './trees.service.js';
   imports: [AccountsModule, GraphModule],
   controllers: [TreesController, StorylinesController, SharedTreesController],
   providers: [TreesService, StorylinesService, SharingService],
+  exports: [TreesService],
 })
 export class TreesModule {}

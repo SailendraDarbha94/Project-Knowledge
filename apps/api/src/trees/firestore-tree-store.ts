@@ -36,36 +36,35 @@ import {
 /** How many trees are changed in one go when an account is taken off all that are shared with it. */
 const TREES_PER_BATCH = 200;
 
+/** A written storyline as the scene draws it. A published copy keeps the same shape. */
+export const storylineDocSchema = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  color: z.string(),
+  status: writtenStatusSchema,
+  nodes: z.array(
+    z.object({
+      id: z.uuid(),
+      headline: z.string(),
+      occurredOn: z.iso.date(),
+      occurredUntil: z.iso.date().nullable(),
+      causes: z.array(z.uuid()),
+    }),
+  ),
+});
+
 const treeDocSchema = z.object({
   ownerId: z.uuid(),
   title: z.string(),
   slugs: z.array(z.string()),
   // Trees made before a person could write on them, or share them, have no such fields.
-  storylines: z
-    .array(
-      z.object({
-        id: z.uuid(),
-        title: z.string(),
-        color: z.string(),
-        status: writtenStatusSchema,
-        nodes: z.array(
-          z.object({
-            id: z.uuid(),
-            headline: z.string(),
-            occurredOn: z.iso.date(),
-            occurredUntil: z.iso.date().nullable(),
-            causes: z.array(z.uuid()),
-          }),
-        ),
-      }),
-    )
-    .default([]),
+  storylines: z.array(storylineDocSchema).default([]),
   readerIds: z.array(z.uuid()).default([]),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
 
-const nodeTextDocSchema = z.object({
+export const nodeTextDocSchema = z.object({
   points: z.array(writtenPointSchema),
   causeNotes: z.array(z.object({ nodeId: z.uuid(), note: z.string() })),
   updatedAt: z.iso.datetime(),
@@ -102,6 +101,11 @@ export class FirestoreTreeStore extends TreeStore {
     return snapshot.exists
       ? { id: snapshot.id, ...nodeTextDocSchema.parse(snapshot.data()) }
       : null;
+  }
+
+  async listNodeTexts(treeId: string): Promise<StoredNodeText[]> {
+    const snapshot = await this.trees.doc(treeId).collection('nodes').get();
+    return snapshot.docs.map((doc) => ({ id: doc.id, ...nodeTextDocSchema.parse(doc.data()) }));
   }
 
   async create(tree: StoredTree, limit: number): Promise<StoredTree | null> {

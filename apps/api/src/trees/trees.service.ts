@@ -11,6 +11,7 @@ import {
 import { v7 as uuidv7 } from 'uuid';
 import type { Account } from '../accounts/account-store.js';
 import { AccountsService } from '../accounts/accounts.service.js';
+import { CommunityStore, publicationId } from '../community/community-store.js';
 import { GraphService } from '../graph/graph.service.js';
 import { TreeStore, type StoredNodeText, type StoredTree } from './tree-store.js';
 import { toBranch } from './written.js';
@@ -35,6 +36,7 @@ export class TreesService {
     private readonly store: TreeStore,
     private readonly graph: GraphService,
     private readonly accounts: AccountsService,
+    private readonly community: CommunityStore,
   ) {}
 
   async list(account: Account): Promise<PersonalTreeSummary[]> {
@@ -82,6 +84,7 @@ export class TreesService {
         title: tree.title,
         updatedAt: tree.updatedAt,
         sharedBy,
+        published: false,
       }),
     };
   }
@@ -106,9 +109,13 @@ export class TreesService {
     return this.change(account, id, (tree) => ({ ...tree, title }));
   }
 
-  /** Deletes a tree with everything written on it, for everyone it was shared with too. */
+  /**
+   * Deletes a tree with everything written on it, for everyone it was shared
+   * with too, and with it the copy on the community tab.
+   */
   async delete(account: Account, id: string): Promise<void> {
     await this.owned(account, id);
+    await this.community.delete(publicationId(id));
     await this.store.delete(id);
   }
 

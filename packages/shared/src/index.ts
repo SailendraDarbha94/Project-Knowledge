@@ -191,6 +191,14 @@ export const TREE_LIMITS = {
   reportChars: 500,
 } as const;
 
+/** What a tree on the community tab may carry beside the tree itself. */
+export const COMMUNITY_LIMITS = {
+  aboutChars: 300,
+  commentChars: 1000,
+  /** Trees, and comments, in one answer. */
+  page: 20,
+} as const;
+
 const treeTitleSchema = z.string().trim().min(1).max(TREE_LIMITS.titleChars);
 
 /** Which personal tree a snapshot draws, and which state of it. */
@@ -199,8 +207,13 @@ export const personalMarkSchema = z.object({
   title: z.string(),
   /** Changes whenever anything drawn on the tree does, so a scene knows to redraw. */
   updatedAt: dateTimeSchema,
-  /** The handle of the tree's owner, when it is somebody else's, shared with the reader. */
+  /**
+   * The handle of whoever put it together, when that is not simply the
+   * reader: somebody who shared it with them, or the author of a published copy.
+   */
   sharedBy: z.string().nullable().default(null),
+  /** True for the copy of a tree that its owner published on the community tab, which anybody may read. */
+  published: z.boolean().default(false),
 });
 export type PersonalMark = z.infer<typeof personalMarkSchema>;
 
@@ -859,6 +872,101 @@ export const treeReportSchema = z.object({
   reason: z.string().trim().min(1).max(TREE_LIMITS.reportChars),
 });
 export type TreeReport = z.infer<typeof treeReportSchema>;
+
+/*
+ * The community tab: personal trees their owners chose to make public. What
+ * is published is a frozen copy, so what people liked and answered does not
+ * change under them; the owner publishes again to replace it. The public
+ * storylines pinned to it stay live. Nobody reviews a tree before it appears.
+ */
+
+/** How the community tab can be ordered. */
+export const COMMUNITY_SORTS = ['newest', 'likes'] as const;
+export const communitySortSchema = z.enum(COMMUNITY_SORTS);
+export type CommunitySort = z.infer<typeof communitySortSchema>;
+
+/** What its owner says about a tree when they publish it: the body of `PUT /v1/me/trees/:id/publication`. */
+export const publishTreeSchema = z.object({
+  about: z.string().trim().max(COMMUNITY_LIMITS.aboutChars),
+  /** The realm it is closest to, to be found under. Null when none fits. */
+  realm: realmSlugSchema.nullable(),
+});
+export type PublishTree = z.infer<typeof publishTreeSchema>;
+
+/** A published tree as the community tab lists it. */
+export const communityCardSchema = z.object({
+  /** The published copy's own id, which is not that of the tree it was made from. */
+  id: idSchema,
+  title: z.string(),
+  about: z.string(),
+  realm: realmSlugSchema.nullable(),
+  authorHandle: handleSchema,
+  /** What is on it: the pinned storylines and then the written ones. */
+  storylines: z.array(branchRefSchema.pick({ title: true, color: true, written: true })),
+  likeCount: countSchema,
+  commentCount: countSchema,
+  /** When it first appeared, and when its owner last replaced the copy. */
+  publishedAt: dateTimeSchema,
+  updatedAt: dateTimeSchema,
+});
+export type CommunityCard = z.infer<typeof communityCardSchema>;
+
+/** Query string of `GET /v1/community`. */
+export const communityQuerySchema = z.object({
+  sort: communitySortSchema.default('newest'),
+  realm: realmSlugSchema.optional(),
+  cursor: z.string().max(200).optional(),
+});
+export type CommunityQuery = z.infer<typeof communityQuerySchema>;
+
+export const communityPageSchema = z.object({
+  items: z.array(communityCardSchema),
+  nextCursor: z.string().nullable(),
+});
+export type CommunityPage = z.infer<typeof communityPageSchema>;
+
+/** `GET /v1/community/:id`: a published tree with everything its scene draws. */
+export const communityTreeSchema = z.object({
+  card: communityCardSchema,
+  /** The storylines written on it, oldest first. */
+  written: z.array(writtenStorylineSchema).max(TREE_LIMITS.branches),
+  tree: treeSnapshotSchema,
+});
+export type CommunityTree = z.infer<typeof communityTreeSchema>;
+
+/** `GET /v1/me/trees/:id/publication`: the public copy of one's own tree. */
+export const publicationSchema = z.object({
+  /** Null while there is none. */
+  card: communityCardSchema.nullable(),
+  /** Set when a moderator took the copy down: nobody can read it, and it cannot be published again. */
+  takenDown: z.object({ since: dateTimeSchema, reason: z.string() }).nullable(),
+});
+export type Publication = z.infer<typeof publicationSchema>;
+
+/** Whether the signed-in account likes a published tree, and how many do. */
+export const communityLikeSchema = z.object({ liked: z.boolean(), likeCount: countSchema });
+export type CommunityLike = z.infer<typeof communityLikeSchema>;
+
+/** Body of `POST /v1/me/community/:id/comments`. Plain text; nothing in it is read as markup. */
+export const newCommentSchema = z.object({
+  text: z.string().trim().min(1).max(COMMUNITY_LIMITS.commentChars),
+});
+export type NewComment = z.infer<typeof newCommentSchema>;
+
+export const commentSchema = z.object({
+  id: idSchema,
+  authorHandle: handleSchema,
+  text: z.string(),
+  createdAt: dateTimeSchema,
+});
+export type Comment = z.infer<typeof commentSchema>;
+
+/** `GET /v1/community/:id/comments`, newest first. */
+export const commentPageSchema = z.object({
+  items: z.array(commentSchema),
+  nextCursor: z.string().nullable(),
+});
+export type CommentPage = z.infer<typeof commentPageSchema>;
 
 /**
  * `GET /v1/branches`: every storyline a person can pin, for choosing from.

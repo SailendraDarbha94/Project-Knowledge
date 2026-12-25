@@ -107,6 +107,16 @@ export class AccountsService {
     return this.store.setSparkles(account.firebaseUid, sparkles);
   }
 
+  // STUB until the safety groundwork is on main.
+  async authorsFor(_reader: Account | null, ids: readonly string[]): Promise<Map<string, string>> {
+    return this.handlesOf(ids);
+  }
+
+  // STUB until the safety groundwork is on main.
+  async isBlockedBy(_accountId: string, _byId: string): Promise<boolean> {
+    return false;
+  }
+
   toMe(account: Account): Me {
     return {
       id: account.id,

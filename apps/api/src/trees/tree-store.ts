@@ -67,6 +67,9 @@ export abstract class TreeStore {
   /** A written entry's text. Null when the tree has no such entry. */
   abstract findNodeText(treeId: string, nodeId: string): Promise<StoredNodeText | null>;
 
+  /** The text of every written entry on the tree, in no particular order. */
+  abstract listNodeTexts(treeId: string): Promise<StoredNodeText[]>;
+
   /**
    * Stores a new tree, unless its owner already has `limit` of them: then it
    * resolves to null. Counting and storing are one step, so requests sent
@@ -136,6 +139,10 @@ export class MemoryTreeStore extends TreeStore {
   async findNodeText(treeId: string, nodeId: string): Promise<StoredNodeText | null> {
     const text = this.texts.get(treeId)?.get(nodeId);
     return text ? structuredClone(text) : null;
+  }
+
+  async listNodeTexts(treeId: string): Promise<StoredNodeText[]> {
+    return [...(this.texts.get(treeId)?.values() ?? [])].map((text) => structuredClone(text));
   }
 
   async create(tree: StoredTree, limit: number): Promise<StoredTree | null> {
