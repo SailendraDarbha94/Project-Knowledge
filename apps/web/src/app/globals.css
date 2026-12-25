@@ -2046,6 +2046,10 @@ button {
 /* A line of its own above the rest: a moderator took this tree down. */
 .tree-bar__notice {
   flex-basis: 100%;
+}
+
+.tree-bar__notice span {
+  display: inline-block;
   max-width: 620px;
   padding: 9px 14px;
   border: 1px solid rgba(255, 138, 128, 0.45);
@@ -2367,9 +2371,9 @@ button {
 
   /* The header takes two rows here. */
   .desk {
-    top: 124px;
+    top: 144px;
     bottom: 10px;
-    max-height: calc(100vh - 134px);
+    max-height: calc(100vh - 154px);
     padding: 20px 18px;
   }
 

@@ -34,8 +34,10 @@ export function TreeBar() {
       <div className="tree-bar">
         {tree.takenDown && (
           <p className="tree-bar__notice">
-            Taken down on {formatMoment(tree.takenDown.since)}. The reason given: “
-            {tree.takenDown.reason}” Only you can see this tree now.
+            <span>
+              Taken down on {formatMoment(tree.takenDown.since)}. The reason given: “
+              {tree.takenDown.reason}” Only you can see this tree now.
+            </span>
           </p>
         )}
         <span>

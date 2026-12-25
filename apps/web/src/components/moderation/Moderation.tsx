@@ -128,13 +128,13 @@ export function DecisionText({ decision }: { decision: Decision }) {
     <div>
       <strong>
         {ACTION_WORDS[action]}
-        {subject ? `: ${subject.title}` : ''}
+        {subject ? `: ${subject.title}` : account ? `: @${account.handle}` : ''}
       </strong>
       <small>
         {formatMoment(createdAt)}
         {moderator ? ` by @${moderator}` : ''}
-        {account ? ` · ${subject ? 'its owner is' : 'it is'} @${account.handle}` : ''}
-        {account?.suspension ? ' (suspended)' : ''}
+        {subject && account ? ` · its owner is @${account.handle}` : ''}
+        {subject && account?.suspension ? ' (suspended)' : ''}
       </small>
       {reason && <span>“{reason}”</span>}
     </div>
