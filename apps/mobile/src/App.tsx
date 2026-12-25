@@ -1,4 +1,4 @@
-import { REALMS, type RealmSlug, type TreeSnapshot } from '@yggdrasil/shared';
+import { REALMS, type NodeDetail, type RealmSlug, type TreeSnapshot } from '@yggdrasil/shared';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
@@ -20,6 +20,8 @@ import { BranchSheet } from './panels/BranchSheet';
 import { NodeSheet } from './panels/NodeSheet';
 import { TagSheet } from './panels/TagSheet';
 import { Pending } from './panels/ui';
+import { NewInfoScreen } from './proposals/NewInfoScreen';
+import { SuggestEditScreen } from './proposals/SuggestEditScreen';
 import type { Hit } from './scene/picking';
 import { TreeScene } from './scene/TreeScene';
 import { colors } from './theme';
@@ -40,6 +42,7 @@ type Over =
   | { kind: 'account' }
   | { kind: 'trees'; edit: string | null }
   | { kind: 'pin'; slug: string; title: string }
+  | { kind: 'new-info' | 'edit'; node: NodeDetail }
   | null;
 
 export default function App() {
@@ -246,6 +249,7 @@ function World() {
           onOpenBranch={openBranch}
           onOpenTag={openTag}
           onShown={showTreeOf}
+          onPropose={(kind, node) => setOver({ kind, node })}
         />
       )}
       {focus.kind === 'tag' && (
@@ -274,6 +278,12 @@ function World() {
       )}
       {over?.kind === 'pin' && (
         <PinScreen slug={over.slug} title={over.title} onClose={() => setOver(null)} />
+      )}
+      {over?.kind === 'new-info' && (
+        <NewInfoScreen node={over.node} onClose={() => setOver(null)} />
+      )}
+      {over?.kind === 'edit' && (
+        <SuggestEditScreen node={over.node} onClose={() => setOver(null)} />
       )}
     </View>
   );

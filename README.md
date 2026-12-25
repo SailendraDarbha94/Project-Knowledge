@@ -59,8 +59,9 @@ upgrade it: `npx expo install expo@latest --fix` in `apps/mobile`.
 
 What it does today: the Now tree and each realm's tree, turned with one finger and
 zoomed with two; storylines, entries with their sources and causes, and tags; sign-in
-with the same accounts as the website, and [trees of your own](#your-own-trees). What it
-does not do yet: "Add new info" and "Suggest edit", which are still only on the website.
+with the same accounts as the website, and [trees of your own](#your-own-trees); and, on
+an entry, "Add new info" and "Suggest edit", which wait for review as they do on the
+website.
 **It has been run in a browser and bundled for both phones, but not yet opened on a real
 phone**; `docs/ARCHITECTURE.md` section 8 says what that leaves unknown.
 

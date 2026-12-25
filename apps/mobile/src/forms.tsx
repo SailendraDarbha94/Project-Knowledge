@@ -80,9 +80,15 @@ export function Screen({
   const insets = useSafeAreaInsets();
   return (
     <Modal visible animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      {/*
+        The keyboard must not hide the field being typed in. An iPhone's list makes room for it and
+        scrolls to the field by itself (`automaticallyAdjustKeyboardInsets`). Android draws the app
+        under the keyboard, so there the screen gives up that much height, and the list follows.
+      */}
       <KeyboardAvoidingView
         style={styles.screen}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
+        enabled={Platform.OS === 'android'}
       >
         <View style={[styles.screenBar, { paddingTop: insets.top + 10 }]}>
           <Text style={styles.screenTitle} accessibilityRole="header">
@@ -103,6 +109,7 @@ export function Screen({
           contentContainerStyle={[styles.screenContent, { paddingBottom: insets.bottom + 32 }]}
           // A tap on a button while the keyboard is up presses the button, not just the keyboard away.
           keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
         >
           {children}
         </ScrollView>
@@ -172,6 +179,7 @@ export function PrimaryButton({
 /** A lesser action: outlined, or `quiet` for one that is only words. */
 export function PlainButton({
   label,
+  accessibilityLabel,
   onPress,
   disabled,
   quiet,
@@ -179,6 +187,8 @@ export function PlainButton({
   style,
 }: {
   label: string;
+  /** Said by a screen reader instead of the label, where the label needs what is around it. */
+  accessibilityLabel?: string;
   onPress: () => void;
   disabled?: boolean;
   quiet?: boolean;
@@ -192,6 +202,7 @@ export function PlainButton({
       disabled={disabled}
       hitSlop={quiet ? 8 : 2}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: Boolean(disabled) }}
       style={[quiet ? styles.quiet : styles.plain, disabled && styles.disabled, style]}
     >

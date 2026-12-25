@@ -23,13 +23,13 @@ recommendations and designs that are **not built yet**, except where they say so
 | Checks for drafted content: format and sourcing rules, and that cited addresses exist | Built. They do not check that a source says what the point claims |
 | AI fact-check of the drafts (3 December 2026) | Done once, in two passes, by Sonnet agents that opened each cited page. Claims about 2026: 131 points checked, 83 held, 46 corrected or given a better source, 2 unconfirmed. Earlier years: 397 points checked, 279 held, 113 corrected or given a better source, 5 unconfirmed. These counts include a fourteenth storyline, Return to the Moon, which was removed afterwards. Nothing was found to be invented; the usual faults were a wrong date or figure, a claim the source does not make, or a contested claim stated as fact. Some confirmations rest on search-result text where a page would not open. This is still not review by a person |
 | Demo fixture | Kept for the tests only (`CONTENT_SET=demo`) |
-| "Add new info" form | Built, 9 tests, and tried in a browser against the Auth emulator (5 December 2026). On the newest entry of a running storyline, a signed-in account with a confirmed email adds dated, sourced points to that entry or proposes a new development. Each submission is stored as an open proposal (`proposals` collection) and changes nothing readers see. At most 5 open proposals per account. On older entries and ended storylines the button stays disabled |
-| "Suggest edit" form | Built, 6 tests, and tried in a browser against the Auth emulator (5 December 2026). On every entry, including those of storylines that are over, a signed-in account with a confirmed email corrects points in place (date, text, source) or adds a missing point where the entry has room, and says why. Stored as an open `edit_node` proposal against that entry, under the same cap of 5 open proposals. Entries are never moved or inserted, so nothing is renumbered |
+| "Add new info" form | Built, 9 tests, and tried in a browser against the Auth emulator (5 December 2026). On the newest entry of a running storyline, a signed-in account with a confirmed email adds dated, sourced points to that entry or proposes a new development. Each submission is stored as an open proposal (`proposals` collection) and changes nothing readers see. At most 5 open proposals per account. Older entries and ended storylines do not have the button. In the mobile app since 25 December 2026 |
+| "Suggest edit" form | Built, 6 tests, and tried in a browser against the Auth emulator (5 December 2026). On every entry, including those of storylines that are over, a signed-in account with a confirmed email corrects points in place (date, text, source) or adds a missing point where the entry has room, and says why. Stored as an open `edit_node` proposal against that entry, under the same cap of 5 open proposals. Entries are never moved or inserted, so nothing is renumbered. In the mobile app since 25 December 2026 |
 | Branch order preference | Built, 3 tests, and looked at in a browser in both orders (5 December 2026). An account can choose "newest at the tip", so each storyline grows outward with its oldest entry by the trunk; the default, and what signed-out readers see, is newest at the trunk. Stored on the account (`nodeOrder`) and also remembered in the browser so the tree is drawn the right way before the account has loaded. Merged storylines drawn as twigs keep their last entry next to the entry they flow into in both orders. The list in the storyline panel stays newest first |
 | Sparkles preference | Built, 2 tests (9 December 2026). The motes of light drifting around the crown are decoration; an account can switch them off. On by default, and for signed-out readers. Stored on the account (`sparkles`) and remembered in the browser the same way as the branch order |
 | Tree with depth | Built, looked at in a browser from the front and turned to both limits (9 December 2026). Branches and roots swing toward and away from the viewer as well as fanning left to right, so the tree keeps its shape when turned instead of flattening. The close-up of a storyline looks across its thread, not along it |
 | Low power mode | Built, 8 tests, and tried in a browser with a software renderer (10 December 2026); not yet tried on a real call. For a device that is busy with something else, such as sharing its screen, or simply slow. The scene is then drawn at one pixel per CSS pixel instead of up to 1.75, 30 times a second instead of on every tick of the display, with lighter edge smoothing, no sparkles, and no blur behind the panels. The glow stays. Left on Automatic, the scene times its own frames: under 40 a second for 3 seconds running switches low power on, and full detail is tried again after 1, 3 and 10 minutes, then no more until the page is reloaded (`frameRate.ts`). The setting (Automatic, On, Off) sits in the account dialog but is kept in the browser, not on the account, because it is about the device. Signed-out readers get Automatic and have no switch |
-| Mobile app (`apps/mobile`) | First version built, 26 tests, run in a browser at phone size and bundled for iOS and Android (17 December 2026). **Not yet opened on a real phone.** Reads the tree, storylines, entries and tags. Sign-in with the website's accounts and personal trees were added on 19 December 2026 and tried the same way, in a browser at phone size against the Auth emulator; **sign-in has not been tried on a phone or against the real Firebase project**. Section 8 has the detail |
+| Mobile app (`apps/mobile`) | First version built, 37 tests, run in a browser at phone size and bundled for iOS and Android (17 December 2026). **Not yet opened on a real phone.** Reads the tree, storylines, entries and tags. Sign-in with the website's accounts and personal trees were added on 19 December 2026 and tried the same way, in a browser at phone size against the Auth emulator, and so were "Add new info" and "Suggest edit" on 25 December 2026; **sign-in has not been tried on a phone or against the real Firebase project**. Section 8 has the detail |
 | Personal trees, step 1: a signed-in reader's own trees of pinned public storylines | Built (19 December 2026) in the API, the website and the mobile app. 14 API tests and 7 storage tests, which also pass against the Firestore emulator. Walked through in a browser on the website and in the app at phone size, against the Auth emulator with data in memory: making, renaming and deleting a tree, pinning and unpinning, the limit of 3, and that a signed-out reader or another account is not shown the tree. **Not tried against the real Firestore.** Written storylines and sharing are not built. Section 10 has the detail |
 | Reviewing and merging proposals, asking and answering, votes, watchers, bookmarks, trust changes, AI checks | **Not built.** Proposals pile up as `open` until review exists |
 | Rate limits | **Not built**, including on sign-in routes |
@@ -398,9 +398,9 @@ graphics chip through `expo-gl`.
 
 ### What is and is not known to work
 
-Checked in the cloud container where it was written: the type check; 26 unit tests of
+Checked in the cloud container where it was written: the type check; 37 unit tests of
 the parts that need no phone (the trail, touch matching, date and count formatting,
-the wording of sign-in errors);
+calendar days, what the forms send, the wording of errors);
 Metro bundling the app for iOS and for Android to Hermes bytecode; the development
 server answering Expo Go's request for the app; and every screen in a browser at phone
 size, where React Native's views run through `react-native-web` and the scene through
@@ -421,6 +421,10 @@ emulator. So these are still open, in order of how likely they are to need work:
    Metro takes its React Native build, which keeps the session in the app's storage
    (`firebase.native.ts`). That build is in the iOS and Android bundles, but nobody
    has signed in with it yet, and so nobody has seen a session survive closing the app.
+5. The calendar and the keyboard in the forms. The browser preview has a date field of
+   its own (`DateField.tsx`), so the phones' calendar (`DateField.native.tsx`) has only
+   been type-checked and bundled. How a form makes room for the keyboard (`Screen` in
+   `forms.tsx`) follows React Native's source and Expo's guide, untried.
 
 ### Sign-in and personal trees (19 December 2026)
 
@@ -442,10 +446,20 @@ website does, so the API needed nothing new for sign-in.
 - **Personal trees** (`src/trees`): the "My trees" tab, and "Pin to a tree" on a
   storyline's sheet. Section 10 describes them.
 
+### "Add new info" and "Suggest edit" (25 December 2026)
+
+Both forms (`src/proposals`) send what the website's do, to the same two routes, so the
+API needed nothing new. An entry's panel has "Suggest edit", and "Add new info" as well
+where the entry is the newest of a running storyline. They sign a person in, or ask for
+the email address to be confirmed, before showing the form.
+
+Two things differ from the website. A date is chosen from the phone's own calendar
+(`@react-native-community/datetimepicker`, which Expo Go includes). And a missing point
+added with "Suggest edit" starts with no date, its calendar opening on the entry's own
+day, because reaching 1914 from today takes many swipes.
+
 ### Not built yet
 
-- "Add new info" and "Suggest edit". Sign-in is there, so what is missing is the two
-  forms.
 - Deleting an account, here or on the website. Apple requires it of an app with
   accounts, so it must exist before a store build.
 - Deep links, so that a shared address opens the app at a storyline or entry.
