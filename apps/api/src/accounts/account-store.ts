@@ -1,4 +1,4 @@
-import type { NodeOrder } from '@yggdrasil/shared';
+import type { NodeOrder, Restriction } from '@yggdrasil/shared';
 
 /**
  * An account. Firebase Authentication holds the email address and password;
@@ -15,8 +15,16 @@ export interface Account {
   nodeOrder: NodeOrder;
   /** Whether the decorative motes of light are drawn around the tree, for this reader. */
   sparkles: boolean;
+  /** Set while a moderator has suspended the account. */
+  suspension: Restriction | null;
+  /** Account ids of the people this one blocked, in the order they were blocked. */
+  blockedIds: string[];
   createdAt: Date;
 }
+
+/** Whether `account` blocked the other one. It says nothing about the other way round. */
+export const hasBlocked = (account: Account, otherId: string): boolean =>
+  account.blockedIds.includes(otherId);
 
 /**
  * Where accounts are kept. Every method that claims a handle decides in one
@@ -45,6 +53,18 @@ export abstract class AccountStore {
   abstract setNodeOrder(uid: string, nodeOrder: NodeOrder): Promise<Account>;
 
   abstract setSparkles(uid: string, sparkles: boolean): Promise<Account>;
+
+  /** Suspends an account, or with null lets it go on. */
+  abstract setSuspension(uid: string, suspension: Restriction | null): Promise<Account>;
+
+  /**
+   * Changes the list of people an account blocked, in one step. `change` may
+   * throw to refuse, and then nothing is stored.
+   */
+  abstract changeBlocked(uid: string, change: (ids: string[]) => string[]): Promise<Account>;
+
+  /** Takes an account off everybody's list of blocked people, for when it is deleted. */
+  abstract forgetBlocked(accountId: string): Promise<void>;
 
   /**
    * Removes the account and frees its handle, in one step. Remembers for a
@@ -114,6 +134,23 @@ export class MemoryAccountStore extends AccountStore {
 
   async setSparkles(uid: string, sparkles: boolean): Promise<Account> {
     return this.put({ ...this.require(uid), sparkles });
+  }
+
+  async setSuspension(uid: string, suspension: Restriction | null): Promise<Account> {
+    return this.put({ ...this.require(uid), suspension });
+  }
+
+  async changeBlocked(uid: string, change: (ids: string[]) => string[]): Promise<Account> {
+    const account = this.require(uid);
+    return this.put({ ...account, blockedIds: change([...account.blockedIds]) });
+  }
+
+  async forgetBlocked(accountId: string): Promise<void> {
+    for (const account of this.byUid.values()) {
+      if (hasBlocked(account, accountId)) {
+        this.put({ ...account, blockedIds: account.blockedIds.filter((id) => id !== accountId) });
+      }
+    }
   }
 
   async delete(uid: string): Promise<void> {

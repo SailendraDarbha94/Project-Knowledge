@@ -1,13 +1,16 @@
-import type {
-  CollectionReference,
-  DocumentSnapshot,
-  Firestore,
+import {
+  FieldValue,
+  type CollectionReference,
+  type DocumentSnapshot,
+  type Firestore,
 } from 'firebase-admin/firestore';
 import {
   DEFAULT_NODE_ORDER,
   DEFAULT_SPARKLES,
   nodeOrderSchema,
+  restrictionSchema,
   type NodeOrder,
+  type Restriction,
 } from '@yggdrasil/shared';
 import { z } from 'zod';
 import { AccountStore, DELETED_SIGN_IN_MS, type Account } from './account-store.js';
@@ -30,14 +33,19 @@ import { AccountStore, DELETED_SIGN_IN_MS, type Account } from './account-store.
 /** The most values Firestore takes in one `in` filter. */
 const IDS_PER_QUERY = 30;
 
+/** How many accounts are changed in one go when a deleted one is taken off their lists. */
+const ACCOUNTS_PER_BATCH = 200;
+
 const accountDocSchema = z.object({
   id: z.uuid(),
   handle: z.string(),
   emailVerified: z.boolean(),
   trustPoints: z.number().int(),
-  // Accounts made before these preferences existed have no such fields.
+  // Accounts made before one of these existed have no such field.
   nodeOrder: nodeOrderSchema.default(DEFAULT_NODE_ORDER),
   sparkles: z.boolean().default(DEFAULT_SPARKLES),
+  suspension: restrictionSchema.nullable().default(null),
+  blockedIds: z.array(z.uuid()).default([]),
   createdAt: z.iso.datetime(),
 });
 
@@ -87,6 +95,8 @@ export class FirestoreAccountStore extends AccountStore {
         trustPoints: account.trustPoints,
         nodeOrder: account.nodeOrder,
         sparkles: account.sparkles,
+        suspension: account.suspension,
+        blockedIds: account.blockedIds,
         createdAt: account.createdAt.toISOString(),
       });
       tx.create(handle, { uid: account.firebaseUid });
@@ -138,6 +148,41 @@ export class FirestoreAccountStore extends AccountStore {
       tx.update(user, { sparkles });
       return { ...fromDoc(snapshot), sparkles };
     });
+  }
+
+  async setSuspension(uid: string, suspension: Restriction | null): Promise<Account> {
+    const user = this.users.doc(uid);
+    return this.db.runTransaction(async (tx) => {
+      const snapshot = await tx.get(user);
+      if (!snapshot.exists) throw new Error(`No account for sign-in "${uid}"`);
+      tx.update(user, { suspension });
+      return { ...fromDoc(snapshot), suspension };
+    });
+  }
+
+  async changeBlocked(uid: string, change: (ids: string[]) => string[]): Promise<Account> {
+    const user = this.users.doc(uid);
+    return this.db.runTransaction(async (tx) => {
+      const snapshot = await tx.get(user);
+      if (!snapshot.exists) throw new Error(`No account for sign-in "${uid}"`);
+      const account = fromDoc(snapshot);
+      const blockedIds = change(account.blockedIds);
+      tx.update(user, { blockedIds });
+      return { ...account, blockedIds };
+    });
+  }
+
+  async forgetBlocked(accountId: string): Promise<void> {
+    const blocking = this.users
+      .where('blockedIds', 'array-contains', accountId)
+      .limit(ACCOUNTS_PER_BATCH);
+    for (let page = await blocking.get(); !page.empty; page = await blocking.get()) {
+      const batch = this.db.batch();
+      for (const user of page.docs) {
+        batch.update(user.ref, { blockedIds: FieldValue.arrayRemove(accountId) });
+      }
+      await batch.commit();
+    }
   }
 
   async delete(uid: string): Promise<void> {

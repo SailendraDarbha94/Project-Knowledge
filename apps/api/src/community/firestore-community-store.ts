@@ -9,9 +9,11 @@ import {
 } from 'firebase-admin/firestore';
 import {
   realmSlugSchema,
+  restrictionSchema,
   writtenStatusSchema,
   type CommunitySort,
   type RealmSlug,
+  type Restriction,
 } from '@yggdrasil/shared';
 import { z } from 'zod';
 import { nodeTextDocSchema, storylineDocSchema } from '../trees/firestore-tree-store.js';
@@ -22,7 +24,6 @@ import {
   replacing,
   type CommentCursor,
   type PublicationCursor,
-  type Restriction,
   type StoredComment,
   type StoredCopy,
   type StoredPublication,
@@ -48,7 +49,7 @@ import {
  * Every query here sorts and filters on one field, which Firestore answers
  * from the indexes it makes by itself. A sort with a filter on another field
  * would need an index that somebody has to set up in the project first, and
- * the emulator does not say so when one is missing. Two fields exist only
+ * the emulator does not say so when one is missing. Three fields exist only
  * for that:
  *
  *   rank       on a tree, what it is sorted by, once under `all` and once
@@ -57,12 +58,12 @@ import {
  *              public has no `rank`, so no list finds it.
  *   thread     on a comment, the tree it is on, its time and its id in one
  *              text. A comment that was taken down has none.
+ *   hidden     on a comment that was taken down, the tree it is on and its
+ *              writer, who is told about it.
  */
 
 /** How many likes or comments are removed in one go. */
 const PER_BATCH = 200;
-
-const restrictionSchema = z.object({ since: z.iso.datetime(), reason: z.string() });
 
 const publicationDocSchema = z.object({
   authorId: z.uuid(),
@@ -120,9 +121,16 @@ function publicationDoc(publication: StoredPublication) {
 const threadOf = (comment: StoredComment) =>
   `${comment.publicationId}/${comment.createdAt}/${comment.id}`;
 
+const hiddenOf = (publicationId: string, accountId: string) => `${publicationId}/${accountId}`;
+
 function commentDoc(comment: StoredComment) {
   const { id: _id, ...doc } = comment;
-  return { ...doc, ...(comment.takenDown ? {} : { thread: threadOf(comment) }) };
+  return {
+    ...doc,
+    ...(comment.takenDown
+      ? { hidden: hiddenOf(comment.publicationId, comment.authorId) }
+      : { thread: threadOf(comment) }),
+  };
 }
 
 export class FirestoreCommunityStore extends CommunityStore {
@@ -290,6 +298,18 @@ export class FirestoreCommunityStore extends CommunityStore {
       .limit(limit)
       .get();
     return found.docs.map(toComment);
+  }
+
+  async listTakenDownComments(
+    publicationId: string,
+    accountId: string,
+    limit: number,
+  ): Promise<StoredComment[]> {
+    const found = await this.comments
+      .where('hidden', '==', hiddenOf(publicationId, accountId))
+      .limit(limit)
+      .get();
+    return found.docs.map(toComment).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   }
 
   async setCommentTakenDown(id: string, takenDown: Restriction | null): Promise<void> {

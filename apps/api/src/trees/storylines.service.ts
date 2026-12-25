@@ -222,7 +222,7 @@ export class StorylinesService {
   }
 
   private async source(account: Account, treeId: string): Promise<WrittenSource> {
-    const tree = await this.trees.readable(account, treeId);
+    const { tree } = await this.trees.read(account, treeId);
     return {
       storylines: tree.storylines,
       updatedAt: tree.updatedAt,

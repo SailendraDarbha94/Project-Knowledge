@@ -5,7 +5,7 @@ import {
   type DocumentSnapshot,
   type Firestore,
 } from 'firebase-admin/firestore';
-import { writtenPointSchema, writtenStatusSchema } from '@yggdrasil/shared';
+import { restrictionSchema, writtenPointSchema, writtenStatusSchema } from '@yggdrasil/shared';
 import { z } from 'zod';
 import {
   oldestFirst,
@@ -57,9 +57,10 @@ const treeDocSchema = z.object({
   ownerId: z.uuid(),
   title: z.string(),
   slugs: z.array(z.string()),
-  // Trees made before a person could write on them, or share them, have no such fields.
+  // Trees made before one of these existed have no such field.
   storylines: z.array(storylineDocSchema).default([]),
   readerIds: z.array(z.uuid()).default([]),
+  takenDown: restrictionSchema.nullable().default(null),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -98,14 +99,11 @@ export class FirestoreTreeStore extends TreeStore {
 
   async findNodeText(treeId: string, nodeId: string): Promise<StoredNodeText | null> {
     const snapshot = await this.text(treeId, nodeId).get();
-    return snapshot.exists
-      ? { id: snapshot.id, ...nodeTextDocSchema.parse(snapshot.data()) }
-      : null;
+    return snapshot.exists ? textFromDoc(snapshot) : null;
   }
 
   async listNodeTexts(treeId: string): Promise<StoredNodeText[]> {
-    const snapshot = await this.trees.doc(treeId).collection('nodes').get();
-    return snapshot.docs.map((doc) => ({ id: doc.id, ...nodeTextDocSchema.parse(doc.data()) }));
+    return (await this.trees.doc(treeId).collection('nodes').get()).docs.map(textFromDoc);
   }
 
   async create(tree: StoredTree, limit: number): Promise<StoredTree | null> {
@@ -176,6 +174,10 @@ export class FirestoreTreeStore extends TreeStore {
   private text(treeId: string, nodeId: string): DocumentReference {
     return this.trees.doc(treeId).collection('nodes').doc(nodeId);
   }
+}
+
+function textFromDoc(snapshot: DocumentSnapshot): StoredNodeText {
+  return { id: snapshot.id, ...nodeTextDocSchema.parse(snapshot.data()) };
 }
 
 function fromDoc(snapshot: DocumentSnapshot): StoredTree {

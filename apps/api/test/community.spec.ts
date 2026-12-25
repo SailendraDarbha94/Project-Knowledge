@@ -14,7 +14,10 @@ import {
   meSchema,
   nodeDetailSchema,
   personalTreeSummarySchema,
+  moderationQueueSchema,
   publicationSchema,
+  subjectReviewSchema,
+  takenDownCommentsSchema,
   writtenEntrySavedSchema,
 } from '@yggdrasil/shared';
 import { TokenVerifier, type Identity } from '../src/accounts/token-verifier.js';
@@ -43,6 +46,7 @@ describe('the community tab', () => {
   let app: NestFastifyApplication;
 
   beforeEach(async () => {
+    vi.stubEnv('MODERATORS', 'uid-mod');
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(TokenVerifier)
       .useValue(new FakeVerifier())
@@ -54,6 +58,7 @@ describe('the community tab', () => {
   });
 
   afterEach(async () => {
+    vi.unstubAllEnvs();
     await app.close();
   });
 
@@ -375,5 +380,145 @@ describe('the community tab', () => {
     expect(
       (await call('DELETE', `/me/community/${other.id}/comments/${two.id}`, 'cyd')).status,
     ).toBe(404);
+  });
+
+  describe('what a reader reports', () => {
+    const queue = async () =>
+      moderationQueueSchema.parse((await call('GET', '/moderation/queue', 'mod')).body).items;
+    const review = async (kind: string, id: string) =>
+      subjectReviewSchema.parse(
+        (await call('GET', `/moderation/subjects/${kind}/${id}`, 'mod')).body,
+      );
+    const decide = async (kind: string, id: string, action: string, reason = '') =>
+      expect(
+        (
+          await call('POST', `/moderation/subjects/${kind}/${id}/decisions`, 'mod', {
+            action,
+            reason,
+          })
+        ).status,
+      ).toBe(204);
+
+    it('can be a tree, which a moderator reads, takes down and puts back', async () => {
+      const tree = await makeTree('ada');
+      const card = await publish('ada', tree.id, { about: 'What we know', realm: 'war' });
+      await call('PUT', `/me/community/${card.id}/like`, 'bob');
+      const path = `/me/community/${card.id}/report`;
+      expect((await call('POST', path, undefined, { reason: 'x' })).status).toBe(401);
+      expect((await call('POST', path, 'ada', { reason: 'x' })).status).toBe(422);
+      expect((await call('POST', path, 'bob', { reason: 'Names somebody' })).status).toBe(204);
+
+      const [item] = await queue();
+      expect(item).toMatchObject({ kind: 'community_tree', id: card.id, title: 'Harbour' });
+      const { current } = await review('community_tree', card.id);
+      expect(current!.blocks.map((block) => [block.part, block.heading])).toEqual([
+        [null, 'What its author says about it'],
+        ['The harbour plan', 'Council asks for bids'],
+      ]);
+      expect(current!.blocks[1].lines.map((line) => line.text)).toEqual([
+        'Heard at the meeting',
+        'What led to it: It moved the vote',
+      ]);
+
+      await decide('community_tree', card.id, 'take_down', 'It names a private person');
+      expect((await list()).items).toEqual([]);
+      expect((await call('GET', `/community/${card.id}`)).status).toBe(404);
+      expect((await call('GET', `/community/${card.id}/comments`)).status).toBe(404);
+      expect((await call('PUT', `/me/community/${card.id}/like`, 'cyd')).status).toBe(404);
+
+      // Its owner keeps the tree, is told why, and cannot get around the decision.
+      const own = `/me/trees/${tree.id}/publication`;
+      const told = publicationSchema.parse((await call('GET', own, 'ada')).body);
+      expect(told.takenDown?.reason).toBe('It names a private person');
+      expect((await call('GET', `/me/trees/${tree.id}`, 'ada')).status).toBe(200);
+      expect((await call('DELETE', own, 'ada')).status).toBe(403);
+      expect((await call('PUT', own, 'ada', { about: '', realm: null })).status).toBe(403);
+
+      await decide('community_tree', card.id, 'put_back');
+      expect((await list()).items).toMatchObject([{ id: card.id, likeCount: 1 }]);
+      expect((await call('GET', own, 'ada')).body.takenDown).toBeNull();
+    });
+
+    it('can be a comment, whose writer is told why it was taken down', async () => {
+      const card = await publish('ada', (await makeTree('ada')).id);
+      const said = await comment('bob', card.id, 'Something bad');
+      const path = `/me/community/${card.id}/comments/${said.id}/report`;
+      expect((await call('POST', path, 'bob', { reason: 'x' })).status).toBe(422);
+      expect((await call('POST', path, 'cyd', { reason: 'Insulting' })).status).toBe(204);
+
+      const reviewed = await review('community_comment', said.id);
+      expect(reviewed).toMatchObject({
+        title: 'Comment on “Harbour”',
+        owner: { handle: await handleOf('bob') },
+      });
+      expect(reviewed.current!.blocks[0].lines[0].text).toBe('Something bad');
+
+      await decide('community_comment', said.id, 'take_down', 'An insult');
+      expect((await comments(card.id)).items).toEqual([]);
+      expect((await list()).items[0].commentCount).toBe(0);
+      const hidden = async (who: string) => {
+        const answer = await call('GET', `/me/community/${card.id}/taken-down-comments`, who);
+        expect(answer.cacheControl).toBe('private, no-store');
+        return takenDownCommentsSchema.parse(answer.body).items;
+      };
+      expect(await hidden('bob')).toMatchObject([
+        { id: said.id, text: 'Something bad', takenDown: { reason: 'An insult' } },
+      ]);
+      expect(await hidden('ada')).toEqual([]);
+
+      await decide('community_comment', said.id, 'put_back');
+      expect((await comments(card.id)).items).toEqual([said]);
+      expect(await hidden('bob')).toEqual([]);
+    });
+
+    it('leaves nothing to publish when the tree itself was taken down', async () => {
+      const tree = await makeTree('ada');
+      await call('PUT', `/me/trees/${tree.id}/readers/${await handleOf('bob')}`, 'ada');
+      await call('POST', `/me/shared-trees/${tree.id}/report`, 'bob', { reason: 'Bad' });
+      await decide('shared_tree', tree.id, 'take_down', 'Not allowed');
+      const body = { about: '', realm: null };
+      expect((await call('PUT', `/me/trees/${tree.id}/publication`, 'ada', body)).status).toBe(403);
+    });
+
+    it('goes from view with a suspended author, and comes back with them', async () => {
+      const [hers, his] = [
+        await publish('ada', (await makeTree('ada')).id),
+        await publish('bob', (await makeTree('bob')).id),
+      ];
+      await comment('ada', his.id, 'Hello');
+      const { id } = meSchema.parse((await call('GET', '/me', 'ada')).body);
+      const account = (action: string) =>
+        call('POST', `/moderation/accounts/${id}/decisions`, 'mod', { action, reason: 'Abuse' });
+      await call('POST', `/me/community/${hers.id}/report`, 'bob', { reason: 'Abuse' });
+
+      expect((await account('suspend')).status).toBe(204);
+      expect((await list()).items.map((card) => card.id)).toEqual([his.id]);
+      expect((await call('GET', `/community/${hers.id}`)).status).toBe(404);
+      expect((await comments(his.id)).items).toEqual([]);
+      const refused = await call('POST', `/me/community/${his.id}/comments`, 'ada', { text: 'Hi' });
+      expect(refused.status).toBe(403);
+
+      await account('reinstate');
+      expect((await list()).items).toHaveLength(2);
+      expect((await comments(his.id)).items).toHaveLength(1);
+    });
+  });
+
+  it('lets nobody like or answer a tree whose author blocked them', async () => {
+    const card = await publish('ada', (await makeTree('ada')).id);
+    expect((await call('PUT', `/me/community/${card.id}/like`, 'bob')).status).toBe(200);
+    expect((await call('PUT', `/me/blocks/${await handleOf('bob')}`, 'ada')).status).toBeLessThan(
+      300,
+    );
+    const path = `/me/community/${card.id}`;
+    expect((await call('POST', `${path}/comments`, 'bob', { text: 'Hi' })).status).toBe(403);
+    expect((await call('PUT', `${path}/like`, 'bob')).status).toBe(403);
+    // It is public all the same, and what they gave before they may take back.
+    expect((await call('GET', `/community/${card.id}`, 'bob')).status).toBe(200);
+    expect((await call('DELETE', `${path}/like`, 'bob')).body).toEqual({
+      liked: false,
+      likeCount: 0,
+    });
+    expect((await call('PUT', `${path}/like`, 'cyd')).status).toBe(200);
   });
 });

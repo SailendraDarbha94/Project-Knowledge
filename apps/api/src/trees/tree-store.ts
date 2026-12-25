@@ -1,4 +1,4 @@
-import type { WrittenPoint, WrittenStatus } from '@yggdrasil/shared';
+import type { Restriction, WrittenPoint, WrittenStatus } from '@yggdrasil/shared';
 
 /** What the scene draws of a written entry. Its text is kept apart; see `StoredNodeText`. */
 export interface StoredNode {
@@ -32,6 +32,11 @@ export interface StoredTree {
   storylines: StoredStoryline[];
   /** Account ids of the people it is shared with, in the order they were added. */
   readerIds: string[];
+  /**
+   * Set when a moderator took the tree down: nobody but its owner is shown
+   * it, though it still knows who it was shared with.
+   */
+  takenDown: Restriction | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -67,7 +72,7 @@ export abstract class TreeStore {
   /** A written entry's text. Null when the tree has no such entry. */
   abstract findNodeText(treeId: string, nodeId: string): Promise<StoredNodeText | null>;
 
-  /** The text of every written entry on the tree, in no particular order. */
+  /** The text of every entry written on a tree, in no particular order. */
   abstract listNodeTexts(treeId: string): Promise<StoredNodeText[]>;
 
   /**
@@ -142,7 +147,7 @@ export class MemoryTreeStore extends TreeStore {
   }
 
   async listNodeTexts(treeId: string): Promise<StoredNodeText[]> {
-    return [...(this.texts.get(treeId)?.values() ?? [])].map((text) => structuredClone(text));
+    return structuredClone([...(this.texts.get(treeId)?.values() ?? [])]);
   }
 
   async create(tree: StoredTree, limit: number): Promise<StoredTree | null> {

@@ -17,8 +17,8 @@ import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { toContent } from '../src/db/content.js';
 import { demoGraph } from '../src/db/seed-data.js';
+import { ReportStore, type MemoryReportStore } from '../src/moderation/report-store.js';
 import { ProposalStore } from '../src/proposals/proposal-store.js';
-import { ReportStore, type MemoryReportStore } from '../src/trees/report-store.js';
 import { TreeStore } from '../src/trees/tree-store.js';
 
 /** A token here is the uid it stands for. Like Firebase's, it still verifies once the sign-in is gone. */

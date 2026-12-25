@@ -3,6 +3,7 @@ import { treeReportSchema, type SharedTreeList, type TreeReport } from '@yggdras
 import { z } from 'zod';
 import type { Account } from '../accounts/account-store.js';
 import { AuthGuard, CurrentAccount } from '../accounts/auth.guard.js';
+import { Limit } from '../limits/limits.js';
 import { SharingService } from './sharing.service.js';
 
 /** Personal data: no browser, proxy or CDN may keep a copy. */
@@ -36,6 +37,7 @@ export class SharedTreesController {
   }
 
   @Post(':id/report')
+  @Limit('report')
   @HttpCode(204)
   @Header('Cache-Control', PRIVATE)
   report(

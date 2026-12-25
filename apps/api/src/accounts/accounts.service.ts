@@ -7,7 +7,8 @@ import {
   type NodeOrder,
 } from '@yggdrasil/shared';
 import { v7 as uuidv7 } from 'uuid';
-import { AccountStore, type Account } from './account-store.js';
+import { loadEnv } from '../config.js';
+import { AccountStore, hasBlocked, type Account } from './account-store.js';
 import type { Identity } from './token-verifier.js';
 
 export type { Account };
@@ -42,6 +43,8 @@ function generatedHandle(): string {
 
 @Injectable()
 export class AccountsService {
+  private readonly moderators = new Set(loadEnv().MODERATORS);
+
   constructor(private readonly store: AccountStore) {}
 
   /**
@@ -65,6 +68,8 @@ export class AccountsService {
         trustPoints: STARTING_TRUST,
         nodeOrder: DEFAULT_NODE_ORDER,
         sparkles: DEFAULT_SPARKLES,
+        suspension: null,
+        blockedIds: [],
         createdAt: new Date(),
       });
       if (account) return this.syncVerified(account, identity);
@@ -84,6 +89,33 @@ export class AccountsService {
     if (ids.length === 0) return new Map();
     const accounts = await this.store.findByIds(ids);
     return new Map(accounts.map((account) => [account.id, account.handle]));
+  }
+
+  /**
+   * The handles to put beside what these accounts made, by account id. Left
+   * out are the ones whose things must not be shown to this reader: those
+   * that are gone, suspended, or blocked by them. Without a reader, for what
+   * everybody is shown alike, nobody is blocked.
+   */
+  async authorsFor(reader: Account | null, ids: readonly string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const accounts = await this.store.findByIds(ids);
+    return new Map(
+      accounts
+        .filter((author) => !author.suspension && !(reader && hasBlocked(reader, author.id)))
+        .map((author) => [author.id, author.handle]),
+    );
+  }
+
+  /** Whether the other person has blocked this account. */
+  async isBlockedBy(account: Account, otherId: string): Promise<boolean> {
+    const [other] = await this.store.findByIds([otherId]);
+    return other !== undefined && hasBlocked(other, account.id);
+  }
+
+  /** Whether this person decides about reports. */
+  isModerator(account: Account): boolean {
+    return this.moderators.has(account.firebaseUid);
   }
 
   async rename(account: Account, handle: string): Promise<Account> {
@@ -107,16 +139,6 @@ export class AccountsService {
     return this.store.setSparkles(account.firebaseUid, sparkles);
   }
 
-  // STUB until the safety groundwork is on main.
-  async authorsFor(_reader: Account | null, ids: readonly string[]): Promise<Map<string, string>> {
-    return this.handlesOf(ids);
-  }
-
-  // STUB until the safety groundwork is on main.
-  async isBlockedBy(_accountId: string, _byId: string): Promise<boolean> {
-    return false;
-  }
-
   toMe(account: Account): Me {
     return {
       id: account.id,
@@ -125,6 +147,8 @@ export class AccountsService {
       trustPoints: account.trustPoints,
       nodeOrder: account.nodeOrder,
       sparkles: account.sparkles,
+      moderator: this.isModerator(account),
+      suspension: account.suspension,
       createdAt: account.createdAt.toISOString(),
     };
   }

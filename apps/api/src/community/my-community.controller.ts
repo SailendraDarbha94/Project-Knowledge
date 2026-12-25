@@ -19,11 +19,13 @@ import {
   type NewComment,
   type Publication,
   type PublishTree,
+  type TakenDownComments,
   type TreeReport,
 } from '@yggdrasil/shared';
 import { z } from 'zod';
 import type { Account } from '../accounts/account-store.js';
 import { AuthGuard, CurrentAccount } from '../accounts/auth.guard.js';
+import { Limit } from '../limits/limits.js';
 import { CommunityService } from './community.service.js';
 
 /** Personal data: no browser, proxy or CDN may keep a copy. */
@@ -44,6 +46,7 @@ export class PublicationController {
 
   /** Publishes the tree as it is now. Doing it again replaces the copy. */
   @Put()
+  @Limit('publish')
   @Header('Cache-Control', PRIVATE)
   publish(
     @CurrentAccount() account: Account,
@@ -74,6 +77,7 @@ export class MyCommunityController {
   }
 
   @Put('like')
+  @Limit('like')
   @Header('Cache-Control', PRIVATE)
   like(@CurrentAccount() account: Account, @Param('id', id) treeId: string): Promise<CommunityLike> {
     return this.community.setLike(account, treeId, true);
@@ -85,7 +89,18 @@ export class MyCommunityController {
     return this.community.setLike(account, treeId, false);
   }
 
+  /** The account's own comments here that a moderator took down, with the reason. */
+  @Get('taken-down-comments')
+  @Header('Cache-Control', PRIVATE)
+  takenDownComments(
+    @CurrentAccount() account: Account,
+    @Param('id', id) treeId: string,
+  ): Promise<TakenDownComments> {
+    return this.community.takenDownComments(account, treeId);
+  }
+
   @Post('comments')
+  @Limit('comment')
   @HttpCode(201)
   @Header('Cache-Control', PRIVATE)
   comment(
@@ -108,6 +123,7 @@ export class MyCommunityController {
   }
 
   @Post('report')
+  @Limit('report')
   @HttpCode(204)
   @Header('Cache-Control', PRIVATE)
   report(
@@ -119,6 +135,7 @@ export class MyCommunityController {
   }
 
   @Post('comments/:commentId/report')
+  @Limit('report')
   @HttpCode(204)
   @Header('Cache-Control', PRIVATE)
   reportComment(

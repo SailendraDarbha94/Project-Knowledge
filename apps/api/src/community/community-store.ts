@@ -1,4 +1,4 @@
-import type { CommunitySort, RealmSlug, WrittenStoryline } from '@yggdrasil/shared';
+import type { CommunitySort, RealmSlug, Restriction, WrittenStoryline } from '@yggdrasil/shared';
 import { v5 as uuidv5 } from 'uuid';
 import type { StoredNodeText, StoredStoryline } from '../trees/tree-store.js';
 
@@ -11,12 +11,6 @@ const PUBLICATIONS = 'c4a0a0de-52f5-4c0c-8f0e-9b7d2f6f1a35';
  * not lead back to the tree, whose id is only its readers' business.
  */
 export const publicationId = (treeId: string) => uuidv5(treeId, PUBLICATIONS);
-
-/** That a moderator took something down: since when, and what its owner is told about why. */
-export interface Restriction {
-  since: string;
-  reason: string;
-}
 
 /** A published copy of a personal tree, without what is written on it: enough to list it. */
 export interface StoredPublication {
@@ -127,6 +121,13 @@ export abstract class CommunityStore {
   abstract listComments(
     publicationId: string,
     after: CommentCursor | null,
+    limit: number,
+  ): Promise<StoredComment[]>;
+
+  /** An account's own comments on a tree that were taken down, newest first. */
+  abstract listTakenDownComments(
+    publicationId: string,
+    accountId: string,
     limit: number,
   ): Promise<StoredComment[]>;
 
@@ -254,6 +255,23 @@ export class MemoryCommunityStore extends CommunityStore {
           !after ||
           (descending(after[0], comment.createdAt) || descending(after[1], comment.id)) < 0,
       )
+      .slice(0, limit)
+      .map((comment) => structuredClone(comment));
+  }
+
+  async listTakenDownComments(
+    publicationId: string,
+    accountId: string,
+    limit: number,
+  ): Promise<StoredComment[]> {
+    return [...this.comments.values()]
+      .filter(
+        (comment) =>
+          comment.publicationId === publicationId &&
+          comment.authorId === accountId &&
+          comment.takenDown !== null,
+      )
+      .sort((a, b) => descending(a.createdAt, b.createdAt))
       .slice(0, limit)
       .map((comment) => structuredClone(comment));
   }

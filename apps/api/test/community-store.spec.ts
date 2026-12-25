@@ -236,10 +236,14 @@ function communityStoreContract(open: () => Promise<CommunityStore>) {
     for (let twice = 0; twice < 2; twice++) await store.setCommentTakenDown(said.id, restriction);
     expect(await store.listComments(id, null, 10)).toEqual([]);
     expect(await store.findComment(said.id)).toEqual({ ...said, takenDown: restriction });
+    const hidden = { ...said, takenDown: restriction };
+    expect(await store.listTakenDownComments(id, said.authorId, 10)).toEqual([hidden]);
+    expect(await store.listTakenDownComments(id, randomUUID(), 10)).toEqual([]);
     expect((await store.find(id))!.commentCount).toBe(0);
 
     for (let twice = 0; twice < 2; twice++) await store.setCommentTakenDown(said.id, null);
     expect(await store.listComments(id, null, 10)).toEqual([said]);
+    expect(await store.listTakenDownComments(id, said.authorId, 10)).toEqual([]);
     expect((await store.find(id))!.commentCount).toBe(1);
 
     await store.setCommentTakenDown(said.id, restriction);

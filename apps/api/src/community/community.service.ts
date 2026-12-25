@@ -18,12 +18,14 @@ import {
   type NodeDetail,
   type Publication,
   type PublishTree,
+  type TakenDownComments,
 } from '@yggdrasil/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
 import type { Account } from '../accounts/account-store.js';
 import { AccountsService } from '../accounts/accounts.service.js';
 import { GraphService } from '../graph/graph.service.js';
+import { ReportsService } from '../moderation/reports.service.js';
 import { readEntry, readStoryline, type WrittenSource } from '../trees/reading.js';
 import { TreeStore, type StoredNodeText } from '../trees/tree-store.js';
 import { TreesService } from '../trees/trees.service.js';
@@ -38,9 +40,17 @@ import {
   type StoredComment,
   type StoredPublication,
 } from './community-store.js';
+import { commentTitle } from './community.subjects.js';
 
 const noSuchTree = () => new NotFoundException('No such tree');
+const ownThing = () =>
+  new UnprocessableEntityException('This is your own. Delete it if it should not be here');
 const noSuchComment = () => new NotFoundException('No such comment');
+const takenDown = () =>
+  new ForbiddenException('A moderator took this tree down, so it cannot be published');
+
+/** How many of somebody's own comments that were taken down on one tree are listed to them. */
+const TAKEN_DOWN_COMMENTS = 20;
 
 const publicationCursorSchema = z.tuple([z.union([z.iso.datetime(), z.number().int()]), z.uuid()]);
 const commentCursorSchema = z.tuple([z.iso.datetime(), z.uuid()]);
@@ -80,6 +90,7 @@ export class CommunityService {
     private readonly treeStore: TreeStore,
     private readonly graph: GraphService,
     private readonly accounts: AccountsService,
+    private readonly reports: ReportsService,
   ) {}
 
   // Reading, for anybody.
@@ -173,6 +184,7 @@ export class CommunityService {
   async publish(account: Account, treeId: string, body: PublishTree): Promise<Publication> {
     this.requireConfirmed(account, 'publishing a tree');
     const tree = await this.trees.owned(account, treeId);
+    if (tree.takenDown) throw takenDown();
     const slugs = this.trees.live(tree.slugs);
     if (slugs.length + tree.storylines.length === 0) {
       throw new UnprocessableEntityException(
@@ -205,9 +217,7 @@ export class CommunityService {
       },
       { storylines: tree.storylines, texts: await this.treeStore.listNodeTexts(treeId) },
     );
-    if (!published) {
-      throw new ForbiddenException('This tree was taken down, so it cannot be published again');
-    }
+    if (!published) throw takenDown();
     return { card: this.card(published, account.handle), takenDown: null };
   }
 
@@ -218,7 +228,9 @@ export class CommunityService {
     if (!publication) return;
     // Else withdrawing and publishing again would undo a moderator's decision.
     if (publication.takenDown) {
-      throw new ForbiddenException('This tree was taken down, so there is nothing to withdraw');
+      throw new ForbiddenException(
+        'A moderator took this tree down, so there is nothing to withdraw',
+      );
     }
     await this.store.delete(publication.id);
   }
@@ -258,6 +270,17 @@ export class CommunityService {
     return toComment(comment, account.handle);
   }
 
+  /** The account's own comments on a tree that a moderator took down, and why. */
+  async takenDownComments(account: Account, id: string): Promise<TakenDownComments> {
+    await this.readable(id);
+    const comments = await this.store.listTakenDownComments(id, account.id, TAKEN_DOWN_COMMENTS);
+    return {
+      items: comments.flatMap(({ takenDown: why, ...comment }) =>
+        why ? { ...toComment(comment, account.handle), takenDown: why } : [],
+      ),
+    };
+  }
+
   /** Deletes a comment: one's own, or any on a tree one published. */
   async deleteComment(account: Account, id: string, commentId: string): Promise<void> {
     const { publication, comment } = await this.commentOn(id, commentId);
@@ -267,11 +290,12 @@ export class CommunityService {
     await this.store.deleteComment(commentId);
   }
 
-  // Reports. STUB until the safety groundwork is on main.
+  // Reports, for a moderator to decide about. Nobody is told that they were reported.
 
   async reportTree(account: Account, id: string, reason: string): Promise<void> {
-    const { publication } = await this.readable(id);
-    void [account, publication, reason];
+    const { title, authorId: ownerId } = (await this.readable(id)).publication;
+    if (ownerId === account.id) throw ownThing();
+    await this.reports.file(account, { kind: 'community_tree', id, title, ownerId }, reason);
   }
 
   async reportComment(
@@ -280,8 +304,18 @@ export class CommunityService {
     commentId: string,
     reason: string,
   ): Promise<void> {
-    const { comment } = await this.commentOn(id, commentId);
-    void [account, comment, reason];
+    const { publication, comment } = await this.commentOn(id, commentId);
+    if (comment.authorId === account.id) throw ownThing();
+    await this.reports.file(
+      account,
+      {
+        kind: 'community_comment',
+        id: commentId,
+        title: commentTitle(publication.title),
+        ownerId: comment.authorId,
+      },
+      reason,
+    );
   }
 
   /** A public tree with its author's handle. One whose author is gone or suspended is not shown. */
@@ -335,7 +369,7 @@ export class CommunityService {
   /** Somebody the author has blocked can read what is public, and do nothing with it. */
   private async requireWelcome(account: Account, publication: StoredPublication): Promise<void> {
     if (publication.authorId === account.id) return;
-    if (await this.accounts.isBlockedBy(account.id, publication.authorId)) {
+    if (await this.accounts.isBlockedBy(account, publication.authorId)) {
       throw new ForbiddenException('The author of this tree does not let you do that');
     }
   }
@@ -360,7 +394,10 @@ export class CommunityService {
   }
 }
 
-const toComment = ({ id, text, createdAt }: StoredComment, authorHandle: string): Comment => ({
+const toComment = (
+  { id, text, createdAt }: Omit<StoredComment, 'takenDown'>,
+  authorHandle: string,
+): Comment => ({
   id,
   authorHandle,
   text,

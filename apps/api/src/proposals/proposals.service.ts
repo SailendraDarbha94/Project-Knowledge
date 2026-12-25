@@ -21,9 +21,8 @@ import { ContentService } from '../db/content.service.js';
 import { ProposalStore, type StoredProposal } from './proposal-store.js';
 
 /**
- * How many proposals one account may have waiting at once. A stand-in for
- * real rate limits, which are not built: it bounds what one account can pile
- * onto reviewers. Counting and then writing is not one step, so two requests
+ * How many proposals one account may have waiting at once. It bounds what one
+ * account can pile onto reviewers, however slowly it goes about it. Counting and then writing is not one step, so two requests
  * sent together can both get in; that only lets a person go one or two over.
  */
 export const MAX_OPEN_PROPOSALS = 5;

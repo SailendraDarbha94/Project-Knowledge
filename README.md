@@ -205,6 +205,45 @@ accounts on the Auth emulator and the data in memory. The storage code passes it
 the Firestore emulator. **Not tried against the real Firestore or on a phone.** Nothing
 needs setting up for it: the collections appear on first use.
 
+## Reports and moderators
+
+A moderator decides about what people report. Name yourself one: in the Firebase console,
+under Authentication, copy your **User UID**, set `MODERATORS=<that id>` in `apps/api/.env`
+and restart the API. Several ids go in a list with commas. It is an id and not a handle,
+because a handle can be given up and taken by somebody else.
+
+- **A report** waits until a moderator decides. Several reports of one tree are one item.
+  A moderator can read a tree that somebody reported, and no other.
+- **Dismiss** closes the reports and changes nothing.
+- **Take down** hides the tree from everybody but its owner, who is told why. It is not
+  deleted, and **put back** undoes it.
+- **Suspend** stops an account from adding or changing anything, and hides its trees from
+  the people they are shared with. The person can still read, delete what is theirs, and
+  delete the account. **Reinstate** undoes it.
+
+Every decision is kept with who made it, when and why (`decisions` in Firestore), until the
+person it concerns deletes their account. Nobody is notified of a new report: the API logs
+a warning.
+
+**Blocking** needs no moderator. Anybody can block a person by handle: whatever the two
+share with each other stops being shared, and neither can share with the other again until
+the block is lifted.
+
+## Rate limits
+
+The API limits how often things may be done, and answers 429 with how long to wait. Every
+limit is in one table, `apps/api/src/limits/limits.ts`: 600 requests a minute from one
+network address, 240 a minute and 5,000 a day from one account, 60 changes a minute and
+1,000 a day, and tighter ones for sharing (30 an hour), reporting and proposing (10 an hour
+each). Signing in happens at Firebase, which has its own.
+
+The counts are kept in the API's memory, so a restart forgets them and two servers count
+separately. A limit marked `kept` is counted in Firestore instead.
+
+**When you deploy, check `TRUSTED_PROXIES`.** Behind a load balancer with a public address,
+or with the website hosted somewhere else than the API, name those machines there. Until
+then all their visitors count as one address and share its 600 requests.
+
 ## Content
 
 The storylines are JSON files under `apps/api/content/storylines`, one per storyline,
@@ -277,6 +316,9 @@ mobile app reads `apps/mobile/.env`, and borrows the website's sign-in settings.
 | `CONTENT_SET` | api | `drafts` | What is held in memory, and what `db:seed` writes to Firestore: `drafts` for the AI-drafted storylines, `demo` for the invented fixture the tests use |
 | `PORT`, `HOST` | api | `4000`, `0.0.0.0` | Listen address |
 | `WEB_ORIGINS` | api | empty | Comma-separated origins allowed to call the API directly from a browser. Empty allows any localhost port in development and none in production. The website itself needs no entry |
+| `MODERATORS` | api | empty | Who decides about reports: comma-separated Firebase user ids, from the **User UID** column under Authentication in the Firebase console ([Reports and moderators](#reports-and-moderators)) |
+| `TRUSTED_PROXIES` | api | `loopback,linklocal,uniquelocal` | The machines whose word is taken for a visitor's address: load balancers and the website's own server, as addresses, networks or those three names for private networks. What these machines ask themselves is not limited by address ([Rate limits](#rate-limits)) |
+| `RATE_LIMITS` | api | `on` | `off` lifts every limit, for tests and measurements. Refused in production |
 | `FIREBASE_PROJECT_ID` | api | unset | Firebase project whose sign-in tokens are accepted. Unset turns sign-in off |
 | `FIREBASE_AUTH_EMULATOR_HOST` | api | unset | Address of the local Auth emulator. The API refuses to start with this set in production, because the emulator's tokens are unsigned |
 | `API_URL` | web | `http://127.0.0.1:4000` | Where the web server reaches the API. Also read at build time, for the `/api` forwarding |
