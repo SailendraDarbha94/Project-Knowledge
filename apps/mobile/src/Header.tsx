@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent }
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccount } from './account/AccountProvider';
 import { colors, fonts } from './theme';
+import { useTrees } from './trees/TreesProvider';
 
 /** Readers are told what they are looking at for as long as any of it is unchecked. */
 function noticeFor(tree: TreeSnapshot): string | null {
@@ -70,6 +71,9 @@ export function Header({
 }) {
   const insets = useSafeAreaInsets();
   const { account } = useAccount();
+  const { shared, invitations } = useTrees();
+  // An invitation counts until it is answered, a shared tree until it has been seen.
+  const waiting = invitations.length + (shared ?? []).filter((each) => each.isNew).length;
   const notice = tree ? noticeFor(tree) : null;
 
   return (
@@ -106,6 +110,7 @@ export function Header({
           {account.status !== 'unconfigured' && (
             <RealmTab
               name="My trees"
+              count={waiting}
               selected={tree.personal?.published === false}
               onPress={onTrees}
             />
@@ -123,11 +128,14 @@ export function Header({
 
 function RealmTab({
   name,
+  count = 0,
   color = colors.gold,
   selected,
   onPress,
 }: {
   name: string;
+  /** How many things wait to be seen there. */
+  count?: number;
   color?: string;
   selected: boolean;
   onPress: () => void;
@@ -136,12 +144,18 @@ function RealmTab({
     <Pressable
       onPress={onPress}
       accessibilityRole="tab"
+      accessibilityLabel={count > 0 ? `${name}, ${count} new` : name}
       accessibilityState={{ selected }}
       hitSlop={4}
       style={[styles.tab, selected && { borderColor: color, backgroundColor: 'rgba(255, 255, 255, 0.06)' }]}
     >
       <View style={[styles.tabDot, { backgroundColor: color }]} />
       <Text style={[styles.tabText, selected && styles.tabTextOn]}>{name}</Text>
+      {count > 0 && (
+        <View style={styles.count}>
+          <Text style={styles.countText}>{count}</Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -234,5 +248,18 @@ const styles = StyleSheet.create({
   },
   tabTextOn: {
     color: colors.ink,
+  },
+  count: {
+    minWidth: 17,
+    paddingHorizontal: 5,
+    borderRadius: 999,
+    backgroundColor: colors.gold,
+  },
+  countText: {
+    fontSize: 11,
+    lineHeight: 17,
+    fontWeight: '600',
+    textAlign: 'center',
+    color: '#1a1305',
   },
 });

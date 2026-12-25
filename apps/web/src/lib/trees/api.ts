@@ -13,6 +13,8 @@ import {
   personalTreeSchema,
   personalTreeSummarySchema,
   sharedTreeListSchema,
+  sharedTreeSchema,
+  treeInvitedSchema,
   treeReadersSchema,
   writtenEntrySavedSchema,
   type BlockedList,
@@ -23,6 +25,8 @@ import {
   type PersonalTree,
   type PersonalTreeSummary,
   type SharedTree,
+  type SharedTreeList,
+  type TreeInvited,
   type TreeReaders,
   type UpdateStoryline,
   type WrittenEntrySaved,
@@ -262,11 +266,42 @@ export async function unshareTree(
   );
 }
 
-/** The trees others share with this person. */
-export async function listSharedTrees(token: string): Promise<SharedTree[]> {
-  return sharedTreeListSchema.parse(await call('me/shared-trees', token)).items;
+/** Invites whoever an email address belongs to. */
+export async function inviteToTree(
+  token: string,
+  treeId: string,
+  email: string,
+): Promise<TreeInvited> {
+  return treeInvitedSchema.parse(
+    await call(`me/trees/${treeId}/invites`, token, { method: 'POST', body: { email } }),
+  );
 }
 
+export async function takeInviteBack(
+  token: string,
+  treeId: string,
+  inviteId: string,
+): Promise<TreeReaders> {
+  return treeReadersSchema.parse(
+    await call(`me/trees/${treeId}/invites/${inviteId}`, token, { method: 'DELETE' }),
+  );
+}
+
+/** The trees others share with this person, and the ones they are invited to. */
+export async function listSharedTrees(token: string): Promise<SharedTreeList> {
+  return sharedTreeListSchema.parse(await call('me/shared-trees', token));
+}
+
+export async function acceptInvitation(token: string, treeId: string): Promise<SharedTree> {
+  return sharedTreeSchema.parse(await call(`me/shared-trees/${treeId}`, token, { method: 'PUT' }));
+}
+
+/** Tells the server that this person has heard about these trees and invitations. */
+export async function markTreesSeen(token: string, ids: readonly string[]): Promise<void> {
+  await call('me/shared-trees/seen', token, { method: 'POST', body: { ids } });
+}
+
+/** Takes a shared tree off this person's list, or turns down the invitation to it. */
 export async function leaveSharedTree(token: string, treeId: string): Promise<void> {
   await call(`me/shared-trees/${treeId}`, token, { method: 'DELETE' });
 }

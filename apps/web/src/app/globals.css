@@ -2059,6 +2059,84 @@ button {
   visibility: hidden;
 }
 
+/* How many shared trees the reader has not seen, and invitations they have not answered. */
+.realm-nav__count {
+  display: inline-block;
+  min-width: 17px;
+  margin-left: 7px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-gold);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 17px;
+  text-align: center;
+  color: #1a1305;
+}
+
+/* Under the header: somebody shared a tree with the reader. Below the overlays, which it must not cover. */
+.share-notice {
+  position: fixed;
+  top: 84px;
+  right: 26px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(330px, calc(100vw - 20px));
+  padding: 15px 42px 15px 17px;
+  border: 1px solid rgba(255, 207, 122, 0.4);
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(13, 17, 34, 0.9), rgba(5, 7, 16, 0.94));
+  backdrop-filter: blur(16px);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--color-mute);
+  animation: label-in 0.6s 0.4s both;
+}
+
+.share-notice strong {
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.share-notice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.share-notice__actions > a,
+.share-notice__actions > button {
+  padding: 5px 14px;
+  border: 1px solid rgba(255, 207, 122, 0.45);
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: #fff3d6;
+}
+
+.share-notice__actions > a:hover,
+.share-notice__actions > button:hover {
+  border-color: rgba(255, 207, 122, 0.85);
+  background: rgba(255, 207, 122, 0.1);
+}
+
+.share-notice__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--color-mute);
+}
+
+.share-notice__close:hover {
+  color: var(--color-ink);
+}
+
 /* On a storyline's panel. */
 .pin-button {
   align-self: flex-start;
@@ -2254,6 +2332,24 @@ button {
   justify-content: space-between;
 }
 
+.tree-list__row > span {
+  min-width: 0;
+}
+
+.tree-list__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.tree-list strong em {
+  margin-left: 8px;
+  font-size: 11px;
+  font-style: normal;
+  color: var(--color-gold);
+}
+
+.tree-list__row a,
 .tree-list__row button {
   font-size: 12.5px;
   color: #ffdf9e;
@@ -2460,6 +2556,12 @@ button {
     padding: 5px 11px;
   }
 
+  /* The header is two rows here. */
+  .share-notice {
+    top: 140px;
+    right: 10px;
+  }
+
   /* Clear of the home indicator, and of the thumb. */
   .tree-bar {
     bottom: 14px;
@@ -2570,6 +2672,13 @@ button {
   .step i {
     width: 36px;
     height: 36px;
+  }
+}
+
+/* The smallest phones, where the header takes a third row. */
+@media (max-width: 359px) {
+  .share-notice {
+    top: 200px;
   }
 }
 

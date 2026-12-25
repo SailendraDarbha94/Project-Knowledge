@@ -11,7 +11,7 @@ import { ProposalStore } from '../proposals/proposal-store.js';
 import { TreeStore } from '../trees/tree-store.js';
 import { AccountStore } from './account-store.js';
 import { SignInDirectory } from './sign-in-directory.js';
-import type { Identity } from './token-verifier.js';
+import { confirmedEmail, type Identity } from './token-verifier.js';
 
 /** How long ago the password may have been typed for an account to be deleted. */
 export const RECENT_SIGN_IN_MS = 5 * 60 * 1000;
@@ -62,6 +62,9 @@ export class AccountDeletionService {
         await this.community.deleteAllOf(account.id);
         await this.trees.deleteAllOf(account.id);
         await this.trees.removeReader(account.id);
+        // Only a confirmed address: otherwise anybody could cancel somebody else's invitations.
+        const email = confirmedEmail(identity);
+        if (email) await this.trees.removeInvites(email);
         await this.reports.deleteAllOf(account.id);
         await this.proposals.deleteAllBy(account.id);
         await this.limits.deleteAllOf(account.id);

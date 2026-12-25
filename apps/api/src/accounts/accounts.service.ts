@@ -41,6 +41,9 @@ function generatedHandle(): string {
   return `reader_${randomBytes(3).toString('hex')}`;
 }
 
+const handlesAmong = (accounts: Account[]): Map<string, string> =>
+  new Map(accounts.map((account) => [account.id, account.handle]));
+
 @Injectable()
 export class AccountsService {
   private readonly moderators = new Set(loadEnv().MODERATORS);
@@ -86,9 +89,7 @@ export class AccountsService {
 
   /** The handles these accounts go by now, by account id. An account that is gone has none. */
   async handlesOf(ids: readonly string[]): Promise<Map<string, string>> {
-    if (ids.length === 0) return new Map();
-    const accounts = await this.store.findByIds(ids);
-    return new Map(accounts.map((account) => [account.id, account.handle]));
+    return handlesAmong(await this.byIds(ids));
   }
 
   /**
@@ -98,13 +99,16 @@ export class AccountsService {
    * everybody is shown alike, nobody is blocked.
    */
   async authorsFor(reader: Account | null, ids: readonly string[]): Promise<Map<string, string>> {
-    if (ids.length === 0) return new Map();
-    const accounts = await this.store.findByIds(ids);
-    return new Map(
-      accounts
-        .filter((author) => !author.suspension && !(reader && hasBlocked(reader, author.id)))
-        .map((author) => [author.id, author.handle]),
-    );
+    return handlesAmong(await this.shownTo(reader, ids));
+  }
+
+  /**
+   * The handles of those among these accounts who can share a tree with this
+   * reader: as `authorsFor`, and without the ones who blocked the reader.
+   */
+  async sharersFor(reader: Account, ids: readonly string[]): Promise<Map<string, string>> {
+    const owners = await this.shownTo(reader, ids);
+    return handlesAmong(owners.filter((owner) => !hasBlocked(owner, reader.id)));
   }
 
   /** Whether the other person has blocked this account. */
@@ -151,6 +155,16 @@ export class AccountsService {
       suspension: account.suspension,
       createdAt: account.createdAt.toISOString(),
     };
+  }
+
+  private async byIds(ids: readonly string[]): Promise<Account[]> {
+    return ids.length === 0 ? [] : this.store.findByIds(ids);
+  }
+
+  private async shownTo(reader: Account | null, ids: readonly string[]): Promise<Account[]> {
+    return (await this.byIds(ids)).filter(
+      (author) => !author.suspension && !(reader && hasBlocked(reader, author.id)),
+    );
   }
 
   /** Keeps our copy of "has confirmed their email" in step with the token. */

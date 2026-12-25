@@ -17,6 +17,7 @@
     "@nestjs/platform-fastify": "^12.6.3",
     "@yggdrasil/shared": "workspace:*",
     "firebase-admin": "^14.5.1",
+    "nodemailer": "^11.1.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "uuid": "^14.0.3",

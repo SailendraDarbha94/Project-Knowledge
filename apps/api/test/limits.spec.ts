@@ -142,6 +142,27 @@ describe('limits on how often something may be done', () => {
     });
     expect(rename.statusCode).toBe(200);
   });
+
+  it('holds invitations to a number a day, and fewer to one address', async () => {
+    const made = await call('/me/trees', { who: 'eve', method: 'POST', payload: { title: 'Mine' } });
+    const invites = `/me/trees/${made.json().id}/invites`;
+    const inviteAndTakeBack = async (email: string) => {
+      const answer = await call(invites, { who: 'eve', method: 'POST', payload: { email } });
+      for (const { id } of answer.json().invited ?? []) {
+        await call(`${invites}/${id}`, { who: 'eve', method: 'DELETE' });
+      }
+      return answer;
+    };
+
+    const again = () => inviteAndTakeBack('ann@example.com');
+    expect(await times(LIMITS.inviteAgain.most, again)).toEqual([200]);
+    expect((await again()).json().message).toMatch(/Try again in 8 hours/);
+
+    let next = 0;
+    const others = () => inviteAndTakeBack(`person-${next++}@example.com`);
+    expect(await times(LIMITS.invite.most - LIMITS.inviteAgain.most - 1, others)).toEqual([200]);
+    expect((await others()).statusCode).toBe(429);
+  });
 });
 
 describe('addresses', () => {

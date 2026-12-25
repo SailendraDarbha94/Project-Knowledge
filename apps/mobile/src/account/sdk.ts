@@ -71,7 +71,9 @@ export async function resendVerification(): Promise<void> {
 export async function refreshUser(): Promise<User | null> {
   const auth = openAuth();
   if (!auth.currentUser) return null;
-  await reload(auth.currentUser);
+  // In this order: "confirmed" reaches the app with `reload`, and by then the
+  // token must say so too, or what the app asks the API next is refused.
   await auth.currentUser.getIdToken(true);
+  await reload(auth.currentUser);
   return auth.currentUser;
 }

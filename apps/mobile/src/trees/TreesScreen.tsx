@@ -94,10 +94,20 @@ function TreeList({
   onShow: (id: string) => void;
   onEdit: (id: string) => void;
 }) {
-  const { trees } = useTrees();
+  const { trees, shared, invitations } = useTrees();
+  // What is new comes first. Decided once, so that nothing moves under the reader's finger.
+  const [sharedFirst] = useState(
+    () => invitations.length > 0 || Boolean(shared?.some((tree) => tree.isNew)),
+  );
 
   return (
     <>
+      {sharedFirst && (
+        <>
+          <SharedTrees onShow={onShow} />
+          <Text style={styles.heading}>Your own trees</Text>
+        </>
+      )}
       <Lead>
         A tree of your own holds the public storylines you choose to follow and the ones you write
         yourself, up to {TREE_LIMITS.branches} on each. Only you can see it, and the people you
@@ -135,7 +145,7 @@ function TreeList({
             to make another.
           </Lead>
         ))}
-      <SharedTrees onShow={onShow} />
+      {!sharedFirst && <SharedTrees onShow={onShow} />}
     </>
   );
 }

@@ -13,17 +13,21 @@ import {
 } from '@nestjs/common';
 import {
   handleSchema,
+  newInviteSchema,
   personalTreeTitleSchema,
   slugSchema,
+  type NewInvite,
   type PersonalTree,
   type PersonalTreeList,
   type PersonalTreeSummary,
   type PersonalTreeTitle,
+  type TreeInvited,
   type TreeReaders,
 } from '@yggdrasil/shared';
 import { z } from 'zod';
 import type { Account } from '../accounts/account-store.js';
-import { AuthGuard, CurrentAccount } from '../accounts/auth.guard.js';
+import { AuthGuard, CurrentAccount, CurrentIdentity } from '../accounts/auth.guard.js';
+import type { Identity } from '../accounts/token-verifier.js';
 import { Limit } from '../limits/limits.js';
 import { SharingService } from './sharing.service.js';
 import { TreesService } from './trees.service.js';
@@ -140,5 +144,30 @@ export class TreesController {
     @Param('handle', { schema: handleSchema }) handle: string,
   ): Promise<TreeReaders> {
     return this.sharing.unshare(account, id, handle);
+  }
+
+  /** Invites whoever an email address belongs to, to read the tree. */
+  @Post(':id/invites')
+  @Limit('invite')
+  @HttpCode(200)
+  @Header('Cache-Control', PRIVATE)
+  invite(
+    @CurrentAccount() account: Account,
+    @CurrentIdentity() identity: Identity,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Body({ schema: newInviteSchema }) body: NewInvite,
+  ): Promise<TreeInvited> {
+    return this.sharing.invite(account, identity, id, body.email);
+  }
+
+  /** Takes an invitation back. By its id: an email address in an address would end up in logs. */
+  @Delete(':id/invites/:inviteId')
+  @Header('Cache-Control', PRIVATE)
+  uninvite(
+    @CurrentAccount() account: Account,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Param('inviteId', { schema: z.uuid() }) inviteId: string,
+  ): Promise<TreeReaders> {
+    return this.sharing.uninvite(account, id, inviteId);
   }
 }

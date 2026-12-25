@@ -33,6 +33,7 @@ import {
 import { FirestoreTreeStore } from '../src/trees/firestore-tree-store.js';
 import {
   MemoryTreeStore,
+  type StoredInvite,
   type StoredNode,
   type StoredNodeText,
   type StoredStoryline,
@@ -542,12 +543,21 @@ function treeStoreContract(open: () => Promise<TreeStore>) {
       slugs: [],
       storylines: [],
       readerIds: [],
+      unseenBy: [],
+      invites: [],
       takenDown: null,
       createdAt: at,
       updatedAt: at,
     };
   };
 
+  const invite = (email: string): StoredInvite => ({
+    id: randomUUID(),
+    email,
+    invitedAt: '2026-12-01T00:00:00.000Z',
+    seen: false,
+    declined: false,
+  });
   const entry = (headline: string, causes: string[] = []): StoredNode => ({
     id: randomUUID(),
     headline,
@@ -575,6 +585,8 @@ function treeStoreContract(open: () => Promise<TreeStore>) {
       slugs: ['b', 'a'],
       storylines: [storyline(entry('One'), entry('Two', [randomUUID()]))],
       readerIds: [randomUUID(), randomUUID()],
+      unseenBy: [randomUUID()],
+      invites: [invite('bea@example.com')],
     };
     expect(await store.create(mine, 3)).toEqual(mine);
     expect(await store.find(mine.id)).toEqual(mine);
@@ -740,16 +752,35 @@ function treeStoreContract(open: () => Promise<TreeStore>) {
 
   it('takes an account off every tree shared with it, and nobody else', async () => {
     const [bob, cy] = [randomUUID(), randomUUID()];
-    const both = { ...tree(randomUUID()), readerIds: [bob, cy] };
+    const both = { ...tree(randomUUID()), readerIds: [bob, cy], unseenBy: [cy, bob] };
     const one = { ...tree(randomUUID()), readerIds: [bob] };
     for (const each of [both, one]) await store.create(each, 3);
 
     await store.removeReader(bob);
     expect(await store.listSharedWith(bob, 10)).toEqual([]);
-    expect(await store.find(both.id)).toEqual({ ...both, readerIds: [cy] });
+    expect(await store.find(both.id)).toEqual({ ...both, readerIds: [cy], unseenBy: [cy] });
     expect(await store.find(one.id)).toEqual({ ...one, readerIds: [] });
     // Nothing left to do is not an error.
     await store.removeReader(bob);
+  });
+
+  it('finds the trees that invited an address, and removes its invitations and no others', async () => {
+    const [bea, cy] = ['bea@example.com', 'cy@example.com'];
+    const both = { ...tree(randomUUID(), 'Both'), invites: [invite(bea), invite(cy)] };
+    const later = tree(randomUUID(), 'Later');
+    for (const each of [both, later, tree(randomUUID())]) await store.create(each, 3);
+    await store.update(later.id, (stored) => ({ ...stored, invites: [invite(bea)] }));
+
+    const inviting = await store.listInviting(bea, 10);
+    expect(inviting.map((each) => each.title).sort()).toEqual(['Both', 'Later']);
+    expect(await store.listInviting(bea, 1)).toHaveLength(1);
+    expect(await store.listInviting('nobody@example.com', 10)).toEqual([]);
+
+    await store.removeInvites(bea);
+    expect(await store.listInviting(bea, 10)).toEqual([]);
+    expect(await store.find(both.id)).toEqual({ ...both, invites: [both.invites[1]] });
+    expect(await store.listInviting(cy, 10)).toHaveLength(1);
+    await store.removeInvites(bea);
   });
 }
 

@@ -46,6 +46,7 @@ export class FirebaseTokenVerifier extends TokenVerifier {
       const claims = await this.auth.verifyIdToken(token);
       return {
         uid: claims.uid,
+        email: claims.email?.toLowerCase(),
         emailVerified: claims.email_verified === true,
         signedInAt: new Date(claims.auth_time * 1000),
       };

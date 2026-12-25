@@ -2,6 +2,12 @@
 export interface Identity {
   /** The identity provider's permanent id for this person. */
   uid: string;
+  /**
+   * The address they sign in with, in lower case. Anybody can sign up with
+   * anybody's address, so it says who somebody is only once it is confirmed:
+   * see `confirmedEmail`.
+   */
+  email?: string;
   emailVerified: boolean;
   /**
    * When this person last proved who they are by typing their password. A
@@ -10,6 +16,10 @@ export interface Identity {
    */
   signedInAt?: Date;
 }
+
+/** The email address that certainly belongs to this person. Null until they have confirmed it. */
+export const confirmedEmail = (identity: Identity): string | null =>
+  identity.emailVerified && identity.email ? identity.email : null;
 
 /**
  * Checks sign-in tokens. A class rather than a call to Firebase so that the

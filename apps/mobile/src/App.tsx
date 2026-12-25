@@ -46,6 +46,7 @@ import { BlockForm } from './trees/BlockForm';
 import { EntrySheet } from './trees/EntrySheet';
 import { PinScreen } from './trees/PinScreen';
 import { LeaveTreeScreen, ReportTreeScreen } from './trees/sharing';
+import { ShareNotice } from './trees/ShareNotice';
 import { StorylineSheet } from './trees/StorylineSheet';
 import { TreesProvider, useTrees } from './trees/TreesProvider';
 import { TreesScreen, type TreesView } from './trees/TreesScreen';
@@ -104,7 +105,7 @@ function World() {
   const focus = currentFocus(trail);
 
   const { account, nodeOrder, idToken } = useAccount();
-  const { trees, shared } = useTrees();
+  const { trees, shared, markSeen } = useTrees();
   const [over, setOver] = useState<Over>(null);
   const signedIn = account.status === 'signedIn';
   const who = signedIn ? account.email : null;
@@ -269,6 +270,11 @@ function World() {
   // on it as they last set it, which the snapshot may not have caught up with.
   const mark = tree?.personal ?? null;
   const summary = (mark && personal(mark.id).mine) ?? shown?.summary ?? null;
+  // Whoever has the tree on screen need not be told that it was shared with them.
+  const news = mark && personal(mark.id).theirs?.isNew ? mark.id : null;
+  useEffect(() => {
+    if (news) markSeen([news]);
+  }, [news, markSeen]);
   const ownCount = summary ? storylineCount(summary) : 0;
   const treeName = summary?.title ?? mark?.title ?? (tree?.realm ? REALMS[tree.realm].name : 'World tree');
   const nameOf = (id: string) =>
@@ -308,6 +314,14 @@ function World() {
         onLayout={(event) => setHeaderHeight(Math.round(event.nativeEvent.layout.height))}
       />
 
+      {/* Over the whole tree only: a panel is being read. */}
+      {tree && focus.kind === 'tree' && (
+        <ShareNotice
+          top={headerHeight}
+          onShow={(id) => showPersonal({ id })}
+          onList={() => setOver({ kind: 'trees', open: { view: 'list' } })}
+        />
+      )}
       {tree && focus.kind === 'tree' && mark && (
         <Foot onHeight={setFootHeight}>
           {card ? (

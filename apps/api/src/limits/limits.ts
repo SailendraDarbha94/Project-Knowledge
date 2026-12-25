@@ -44,6 +44,10 @@ export const LIMITS = {
   changeDaily: { most: 1000, per: 'day' },
 
   share: { most: 30, per: 'hour' },
+  /** Each one can make this server write to an address its owner never gave it. */
+  invite: { most: 20, per: 'day', kept: true },
+  /** The same, to one address from one account: taken back and sent again, on any of its trees. */
+  inviteAgain: { most: 3, per: 'day' },
   report: { most: 10, per: 'hour' },
   propose: { most: 10, per: 'hour' },
   publish: { most: 10, per: 'hour' },

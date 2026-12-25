@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import { Cinzel, Geist, Newsreader } from 'next/font/google';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { AccountButton } from '@/components/account/AccountButton';
 import { AccountProvider } from '@/components/account/AccountProvider';
+import { ShareNotice } from '@/components/trees/ShareNotice';
 import { TreesProvider } from '@/components/trees/TreesProvider';
 import { RealmNav } from '@/components/universe/RealmNav';
 import { TreeProvider } from '@/components/universe/TreeProvider';
@@ -77,6 +79,10 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
                   <AccountButton />
                 </div>
               </header>
+              {/* It asks which page is open, which is not known while a page is prerendered. */}
+              <Suspense fallback={null}>
+                <ShareNotice />
+              </Suspense>
               <main>{children}</main>
             </TreeProvider>
           </TreesProvider>

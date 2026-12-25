@@ -4,7 +4,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { MAX_BLOCKED, type BlockedList } from '@yggdrasil/shared';
-import { TreeStore } from '../trees/tree-store.js';
+import { TreeStore, without } from '../trees/tree-store.js';
 import { AccountStore, type Account } from './account-store.js';
 import { AccountsService } from './accounts.service.js';
 
@@ -12,6 +12,10 @@ import { AccountsService } from './accounts.service.js';
  * Keeping somebody away: neither can share a tree with the other, and what
  * they shared before stops being shared. The other person is not told, but
  * can work it out when they try to share again.
+ *
+ * An invitation that one of them sent to the other's email address stays on
+ * the owner's list, but the other is no longer shown it and cannot accept it.
+ * Taking it away would tell the owner whose address it is.
  */
 @Injectable()
 export class BlocksService {
@@ -69,10 +73,7 @@ export class BlocksService {
   private async stopSharing(ownerId: string, readerId: string): Promise<void> {
     for (const { id, readerIds } of await this.trees.listByOwner(ownerId)) {
       if (!readerIds.includes(readerId)) continue;
-      await this.trees.update(id, (tree) => ({
-        ...tree,
-        readerIds: tree.readerIds.filter((reader) => reader !== readerId),
-      }));
+      await this.trees.update(id, (tree) => without(tree, readerId));
     }
   }
 }

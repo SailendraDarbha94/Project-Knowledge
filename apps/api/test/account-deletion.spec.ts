@@ -103,6 +103,7 @@ describe('deleting an account', () => {
   const signIn = (uid: string, passwordTypedAgo = 1000) =>
     verifier.people.set(uid, {
       uid,
+      email: `${uid}@example.com`,
       emailVerified: true,
       signedInAt: new Date(Date.now() - passwordTypedAgo),
     });
@@ -190,6 +191,25 @@ describe('deleting an account', () => {
       commentCount: 0,
     });
     expect((await call('GET', `/community/${his}/comments`)).body.items).toEqual([]);
+  });
+
+  it('removes the invitations to the person’s confirmed address, and only then', async () => {
+    const ivy = await person('uid-ivy');
+    await person('uid-jo');
+    for (const email of ['uid-jo@example.com', 'uid-kim@example.com']) {
+      const sent = await call('POST', `/me/trees/${ivy.tree.id}/invites`, 'uid-ivy', { email });
+      expect(sent.status).toBe(200);
+    }
+    const invited = async () =>
+      (await trees.find(ivy.tree.id))!.invites.map((invite) => invite.email);
+
+    // Somebody who signed up with Kim's address without being Kim takes nothing from Kim.
+    await person('uid-kim');
+    verifier.people.set('uid-kim', { ...verifier.people.get('uid-kim')!, emailVerified: false });
+    expect((await call('DELETE', '/me', 'uid-kim')).status).toBe(204);
+    expect(await invited()).toEqual(['uid-jo@example.com', 'uid-kim@example.com']);
+    expect((await call('DELETE', '/me', 'uid-jo')).status).toBe(204);
+    expect(await invited()).toEqual(['uid-kim@example.com']);
   });
 
   it('does not let a token from before the deletion bring the account back', async () => {

@@ -1,11 +1,16 @@
 import {
+  emailAddressSchema,
   handleSchema,
+  inviteMailto,
   TREE_LIMITS,
   type PersonalTreeSummary,
+  type SentInvite,
   type SharedTree,
+  type TreeInvitation,
+  type TreeReaders,
 } from '@yggdrasil/shared';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { useAccount } from '../account/AccountProvider';
 import { ConfirmEmail } from '../account/AccountScreen';
 import {
@@ -21,6 +26,7 @@ import {
   Screen,
   useTask,
 } from '../forms';
+import { formatDay } from '../format';
 import { colors } from '../theme';
 import { ReportForm } from './ReportForm';
 import { useTrees } from './TreesProvider';
@@ -31,20 +37,23 @@ import { storylinesWord } from './words';
  * and what they may do with a tree that somebody shared with them.
  */
 
-/** Who a tree is shared with, and the way to add somebody by their handle or take them off. */
+/**
+ * Who a tree is shared with, and the way to add somebody, by their handle or
+ * their email address, or take them off.
+ */
 export function ShareTree({ tree }: { tree: PersonalTreeSummary }) {
   const { account } = useAccount();
-  const { readers, share, unshare } = useTrees();
-  const [handles, setHandles] = useState<string[] | null>(null);
+  const { readers, share, unshare, invite, uninvite } = useTrees();
+  const [sharedWith, setSharedWith] = useState<TreeReaders | null>(null);
   const [failed, setFailed] = useState(false);
-  const [handle, setHandle] = useState('');
+  const [whom, setWhom] = useState('');
   const task = useTask();
 
   useEffect(() => {
     let cancelled = false;
     readers(tree.id).then(
-      ({ items }) => {
-        if (!cancelled) setHandles(items.map((reader) => reader.handle));
+      (list) => {
+        if (!cancelled) setSharedWith(list);
       },
       () => {
         if (!cancelled) setFailed(true);
@@ -57,21 +66,42 @@ export function ShareTree({ tree }: { tree: PersonalTreeSummary }) {
 
   const submit = () =>
     void task.run(async () => {
-      // People write a handle with its @, and phones like to capitalise it.
-      const wanted = handleSchema.safeParse(handle.trim().replace(/^@/, '').toLowerCase());
-      if (!wanted.success) {
-        throw new Error('A handle is 3 to 24 lower-case letters, digits or underscores.');
+      const email = emailAddressSchema.safeParse(whom);
+      if (email.success) {
+        const { emailed, ...list } = await invite(tree.id, email.data);
+        setSharedWith(list);
+        setWhom('');
+        return emailed
+          ? `An invitation is on its way to ${email.data}.`
+          : `${email.data} is invited, but no email was sent. Use “Write to them” below to tell them.`;
       }
-      const { items } = await share(tree.id, wanted.data);
-      setHandles(items.map((reader) => reader.handle));
-      setHandle('');
+      // People write a handle with its @, and phones like to capitalise it.
+      const handle = handleSchema.safeParse(whom.trim().replace(/^@/, '').toLowerCase());
+      if (!handle.success) {
+        throw new Error(
+          'That is neither an email address nor a handle, which is 3 to 24 letters, digits or underscores.',
+        );
+      }
+      setSharedWith(await share(tree.id, handle.data));
+      setWhom('');
+      return `Shared with @${handle.data}.`;
     });
 
-  const remove = (who: string) =>
+  const stop = (work: () => Promise<TreeReaders>) =>
+    void task.run(async () => setSharedWith(await work()));
+
+  /** Opens an invitation in the owner's own words, or nearly, in their mail app. */
+  const write = ({ email, expiresAt }: SentInvite) =>
     void task.run(async () => {
-      const { items } = await unshare(tree.id, who);
-      setHandles(items.map((reader) => reader.handle));
+      const until = formatDay(expiresAt);
+      const address = sharedWith?.address ?? null;
+      try {
+        await Linking.openURL(inviteMailto({ email, title: tree.title, address, until }));
+      } catch {
+        throw new Error('No mail app could be opened on this phone.');
+      }
     });
+  const count = sharedWith && sharedWith.items.length + sharedWith.invited.length;
 
   return (
     <>
@@ -94,16 +124,20 @@ export function ShareTree({ tree }: { tree: PersonalTreeSummary }) {
       ) : (
         <>
           <Field
-            label="Their handle"
-            prefix="@"
-            value={handle}
-            onChangeText={setHandle}
+            label="Their handle or email address"
+            placeholder="@handle or name@example.com"
+            value={whom}
+            onChangeText={setWhom}
+            keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete="off"
             returnKeyType="done"
             onSubmitEditing={submit}
-            hint="They find it under “My trees”. No message is sent, so tell them yourself."
+            hint={
+              'By handle, they are told the next time they open Yggdrasil. An email address gets ' +
+              `an invitation, open for ${TREE_LIMITS.inviteDays} days.`
+            }
           />
           <PrimaryButton
             label={task.busy ? 'One moment…' : 'Share'}
@@ -114,9 +148,9 @@ export function ShareTree({ tree }: { tree: PersonalTreeSummary }) {
       )}
       <Note message={task.message} />
       <GroupLabel>
-        Shared with{handles ? ` · ${handles.length} of ${TREE_LIMITS.readers}` : ''}
+        Shared with{sharedWith ? ` · ${count} of ${TREE_LIMITS.readers}` : ''}
       </GroupLabel>
-      {!handles &&
+      {!sharedWith &&
         (failed ? (
           <Note
             message={{ kind: 'error', text: 'The list could not be loaded. Close this and try again.' }}
@@ -124,19 +158,41 @@ export function ShareTree({ tree }: { tree: PersonalTreeSummary }) {
         ) : (
           <Lead>Loading…</Lead>
         ))}
-      {handles?.length === 0 && <Lead>Nobody yet. Only you can see it.</Lead>}
-      {handles && handles.length > 0 && (
+      {count === 0 && <Lead>Nobody yet. Only you can see it.</Lead>}
+      {sharedWith && count !== 0 && (
         <Group>
-          {handles.map((who) => (
-            <View key={who} style={styles.reader}>
-              <Text style={styles.handle}>@{who}</Text>
+          {sharedWith.items.map(({ handle }) => (
+            <View key={handle} style={styles.reader}>
+              <Text style={styles.handle}>@{handle}</Text>
               <PlainButton
                 quiet
                 label="Stop sharing"
-                accessibilityLabel={`Stop sharing with @${who}`}
+                accessibilityLabel={`Stop sharing with @${handle}`}
                 disabled={task.busy}
-                onPress={() => remove(who)}
+                onPress={() => stop(() => unshare(tree.id, handle))}
               />
+            </View>
+          ))}
+          {sharedWith.invited.map((sent) => (
+            <View key={sent.id} style={styles.invitation}>
+              <Text style={styles.handle}>{sent.email}</Text>
+              <Text style={styles.detail}>Invited · open until {formatDay(sent.expiresAt)}</Text>
+              <View style={styles.answers}>
+                <PlainButton
+                  quiet
+                  label="Write to them"
+                  accessibilityLabel={`Write to ${sent.email}`}
+                  disabled={task.busy}
+                  onPress={() => write(sent)}
+                />
+                <PlainButton
+                  quiet
+                  label="Take back"
+                  accessibilityLabel={`Take back the invitation to ${sent.email}`}
+                  disabled={task.busy}
+                  onPress={() => stop(() => uninvite(tree.id, sent.id))}
+                />
+              </View>
             </View>
           ))}
         </Group>
@@ -145,15 +201,92 @@ export function ShareTree({ tree }: { tree: PersonalTreeSummary }) {
   );
 }
 
-/** The trees others share with the reader, as a part of "My trees". */
+/** What accepting an invitation gives away. Said wherever one can be accepted. */
+export const acceptingShows = (invitation: TreeInvitation) =>
+  `If you accept, @${invitation.ownerHandle} sees your handle.`;
+
+/** The two answers to an invitation. */
+export function AnswerInvitation({
+  invitation,
+  onAccepted,
+}: {
+  invitation: TreeInvitation;
+  onAccepted: () => void;
+}) {
+  const { accept, leave } = useTrees();
+  const task = useTask();
+
+  return (
+    <>
+      <View style={styles.answers}>
+        <PlainButton
+          label="Accept"
+          accessibilityLabel={`Accept the invitation to ${invitation.title}`}
+          disabled={task.busy}
+          onPress={() =>
+            void task.run(async () => {
+              await accept(invitation.id);
+              onAccepted();
+            })
+          }
+        />
+        {/* Whoever sent it is not told. */}
+        <PlainButton
+          quiet
+          label="No thanks"
+          accessibilityLabel={`Turn down the invitation to ${invitation.title}`}
+          disabled={task.busy}
+          onPress={() => void task.run(() => leave(invitation.id))}
+        />
+      </View>
+      <Note message={task.message} />
+    </>
+  );
+}
+
+/** The trees others share with the reader or invite them to, as a part of "My trees". */
 export function SharedTrees({ onShow }: { onShow: (id: string) => void }) {
-  const { shared, reloadShared } = useTrees();
+  const { shared, invitations, reloadShared, markSeen } = useTrees();
+  /** What was new when it came up here. It stays marked until this is closed. */
+  const [news, setNews] = useState<readonly string[]>([]);
   // Somebody may have shared another one since the app was opened.
   useEffect(reloadShared, [reloadShared]);
+  useEffect(() => {
+    const unseen = [...invitations, ...(shared ?? [])].filter((tree) => tree.isNew);
+    if (unseen.length === 0) return;
+    const ids = unseen.map((tree) => tree.id);
+    setNews((before) => [...before, ...ids]);
+    markSeen(ids);
+  }, [shared, invitations, markSeen]);
+  const mark = (id: string) => (news.includes(id) ? 'New · ' : '');
 
   return (
     <>
       <Text style={styles.heading}>Shared with you</Text>
+      {invitations.length > 0 && (
+        <>
+          <GroupLabel>Invitations</GroupLabel>
+          <Group>
+            {invitations.map((invitation) => (
+              <View key={invitation.id} style={styles.invitation}>
+                <Text style={styles.handle}>{invitation.title}</Text>
+                <Text style={styles.detail}>
+                  {mark(invitation.id)}@{invitation.ownerHandle} · open until{' '}
+                  {formatDay(invitation.expiresAt)}
+                </Text>
+                <AnswerInvitation
+                  invitation={invitation}
+                  onAccepted={() => onShow(invitation.id)}
+                />
+              </View>
+            ))}
+          </Group>
+          <Lead>
+            If you accept, the person who invited you sees your handle. If you do not, they are not
+            told.
+          </Lead>
+        </>
+      )}
       {shared && shared.length > 0 ? (
         <>
           <Lead>
@@ -164,14 +297,16 @@ export function SharedTrees({ onShow }: { onShow: (id: string) => void }) {
               <PickRow
                 key={tree.id}
                 title={tree.title}
-                detail={`@${tree.ownerHandle} · ${storylinesWord(tree.storylineCount)}`}
+                detail={`${mark(tree.id)}@${tree.ownerHandle} · ${storylinesWord(tree.storylineCount)}`}
                 onPress={() => onShow(tree.id)}
               />
             ))}
           </Group>
         </>
       ) : (
-        <Lead>A tree that somebody shares with your handle is listed here.</Lead>
+        invitations.length === 0 && (
+          <Lead>A tree that somebody shares with your handle or email address is listed here.</Lead>
+        )
       )}
     </>
   );
@@ -260,6 +395,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
+  },
+  invitation: {
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
+  },
+  detail: {
+    fontSize: 12.5,
+    color: colors.mute,
+  },
+  answers: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 18,
+    marginTop: 4,
   },
   handle: {
     flexShrink: 1,
