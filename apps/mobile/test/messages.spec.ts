@@ -31,6 +31,14 @@ describe('what a person is told when signing in goes wrong', () => {
     expect(explain(new ApiError(503, 'Unavailable')).message).toMatch(/could not be reached/);
   });
 
+  it('passes on that the account is suspended, or that it was too much at once', () => {
+    const suspended = 'Your account is suspended. You can read and delete, but not add or change anything';
+    expect(explain(new ApiError(403, suspended)).message).toBe(`${suspended}.`);
+    expect(
+      explain(new ApiError(429, 'That is a lot in a short time. Try again in 20 seconds')).message,
+    ).toBe('That is a lot in a short time. Try again in 20 seconds.');
+  });
+
   it('keeps a plain sentence as it is', () => {
     expect(explain(new Error('You are signed out. Sign in again.')).message).toBe(
       'You are signed out. Sign in again.',
