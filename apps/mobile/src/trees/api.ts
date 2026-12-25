@@ -1,13 +1,26 @@
 /**
- * Calls for the signed-in reader's own trees. Each carries their sign-in
- * token; the API answers for nobody else's trees.
+ * Calls for the signed-in reader's own trees and the ones shared with them.
+ * Each carries their sign-in token; the API answers for nobody else's trees.
  */
 import {
+  branchDetailSchema,
+  nodeDetailSchema,
   personalTreeListSchema,
   personalTreeSchema,
   personalTreeSummarySchema,
+  sharedTreeListSchema,
+  treeReadersSchema,
+  writtenEntrySavedSchema,
+  type BranchDetail,
+  type NewStoryline,
+  type NodeDetail,
   type PersonalTree,
   type PersonalTreeSummary,
+  type SharedTree,
+  type TreeReaders,
+  type UpdateStoryline,
+  type WrittenEntrySaved,
+  type WrittenNode,
 } from '@yggdrasil/shared';
 import { authed } from '../account/api';
 import { ApiError } from '../account/messages';
@@ -22,14 +35,40 @@ export async function createTree(token: string, title: string): Promise<Personal
   );
 }
 
-/** One tree with everything its scene draws. Null when there is no such tree of this person's. */
-export async function fetchTree(token: string, id: string): Promise<PersonalTree | null> {
+/** Null when the server says there is no such thing for this person to see. */
+async function orNull<T>(asked: Promise<T>): Promise<T | null> {
   try {
-    return personalTreeSchema.parse(await authed(token, `/me/trees/${id}`));
+    return await asked;
   } catch (error) {
     if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return null;
     throw error;
   }
+}
+
+/** One tree with everything its scene draws. Null when it is neither theirs nor shared with them. */
+export async function fetchTree(token: string, id: string): Promise<PersonalTree | null> {
+  const body = await orNull(authed(token, `/me/trees/${id}`));
+  return body === null ? null : personalTreeSchema.parse(body);
+}
+
+/** A storyline written on a tree, with all its entries. */
+export async function fetchStoryline(
+  token: string,
+  treeId: string,
+  storylineId: string,
+): Promise<BranchDetail | null> {
+  const body = await orNull(authed(token, `/me/trees/${treeId}/storylines/${storylineId}`));
+  return body === null ? null : branchDetailSchema.parse(body);
+}
+
+/** A written entry, whole. */
+export async function fetchEntry(
+  token: string,
+  treeId: string,
+  nodeId: string,
+): Promise<NodeDetail | null> {
+  const body = await orNull(authed(token, `/me/trees/${treeId}/nodes/${nodeId}`));
+  return body === null ? null : nodeDetailSchema.parse(body);
 }
 
 export async function renameTree(
@@ -66,11 +105,126 @@ export async function unpinBranch(
   );
 }
 
-/** Turns a refusal from the server into a sentence a person can act on. */
-export function explainTreeError(error: unknown): Error {
+export async function createStoryline(
+  token: string,
+  treeId: string,
+  body: NewStoryline,
+): Promise<WrittenEntrySaved> {
+  return writtenEntrySavedSchema.parse(
+    await authed(token, `/me/trees/${treeId}/storylines`, { method: 'POST', body }),
+  );
+}
+
+export async function updateStoryline(
+  token: string,
+  treeId: string,
+  storylineId: string,
+  body: UpdateStoryline,
+): Promise<PersonalTreeSummary> {
+  return personalTreeSummarySchema.parse(
+    await authed(token, `/me/trees/${treeId}/storylines/${storylineId}`, { method: 'PATCH', body }),
+  );
+}
+
+export async function deleteStoryline(
+  token: string,
+  treeId: string,
+  storylineId: string,
+): Promise<PersonalTreeSummary> {
+  return personalTreeSummarySchema.parse(
+    await authed(token, `/me/trees/${treeId}/storylines/${storylineId}`, { method: 'DELETE' }),
+  );
+}
+
+export async function createEntry(
+  token: string,
+  treeId: string,
+  storylineId: string,
+  body: WrittenNode,
+): Promise<WrittenEntrySaved> {
+  return writtenEntrySavedSchema.parse(
+    await authed(token, `/me/trees/${treeId}/storylines/${storylineId}/nodes`, {
+      method: 'POST',
+      body,
+    }),
+  );
+}
+
+export async function updateEntry(
+  token: string,
+  treeId: string,
+  nodeId: string,
+  body: WrittenNode,
+): Promise<WrittenEntrySaved> {
+  return writtenEntrySavedSchema.parse(
+    await authed(token, `/me/trees/${treeId}/nodes/${nodeId}`, { method: 'PUT', body }),
+  );
+}
+
+export async function deleteEntry(
+  token: string,
+  treeId: string,
+  nodeId: string,
+): Promise<PersonalTreeSummary> {
+  return personalTreeSummarySchema.parse(
+    await authed(token, `/me/trees/${treeId}/nodes/${nodeId}`, { method: 'DELETE' }),
+  );
+}
+
+/** Who a tree is shared with. */
+export async function listReaders(token: string, treeId: string): Promise<TreeReaders> {
+  return treeReadersSchema.parse(await authed(token, `/me/trees/${treeId}/readers`));
+}
+
+export async function shareTree(
+  token: string,
+  treeId: string,
+  handle: string,
+): Promise<TreeReaders> {
+  return treeReadersSchema.parse(
+    await authed(token, `/me/trees/${treeId}/readers/${encodeURIComponent(handle)}`, {
+      method: 'PUT',
+    }),
+  );
+}
+
+export async function unshareTree(
+  token: string,
+  treeId: string,
+  handle: string,
+): Promise<TreeReaders> {
+  return treeReadersSchema.parse(
+    await authed(token, `/me/trees/${treeId}/readers/${encodeURIComponent(handle)}`, {
+      method: 'DELETE',
+    }),
+  );
+}
+
+/** The trees others share with this person. */
+export async function listSharedTrees(token: string): Promise<SharedTree[]> {
+  return sharedTreeListSchema.parse(await authed(token, '/me/shared-trees')).items;
+}
+
+export async function leaveSharedTree(token: string, treeId: string): Promise<void> {
+  await authed(token, `/me/shared-trees/${treeId}`, { method: 'DELETE' });
+}
+
+export async function reportSharedTree(
+  token: string,
+  treeId: string,
+  reason: string,
+): Promise<void> {
+  await authed(token, `/me/shared-trees/${treeId}/report`, { method: 'POST', body: { reason } });
+}
+
+/**
+ * Turns a refusal from the server into a sentence a person can act on.
+ * `unfilled` is what to say when it did not accept what was typed.
+ */
+export function explainTreeError(error: unknown, unfilled: string): Error {
   if (error instanceof ApiError) {
     if (error.status === 401) return new Error('Your session has expired. Sign in again.');
-    if (error.status === 400) return new Error('Give the tree a name of up to 60 characters.');
+    if (error.status === 400) return new Error(unfilled);
     if (error.status >= 500) {
       return new Error('The server could not take it just now. Try again in a moment.');
     }

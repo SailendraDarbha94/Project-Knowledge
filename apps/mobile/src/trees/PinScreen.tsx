@@ -1,4 +1,4 @@
-import { TREE_LIMITS, type PersonalTreeSummary } from '@yggdrasil/shared';
+import { storylineCount, TREE_LIMITS, type PersonalTreeSummary } from '@yggdrasil/shared';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useAccount } from '../account/AccountProvider';
@@ -22,7 +22,7 @@ function TreeRow({ tree, slug }: { tree: PersonalTreeSummary; slug: string }) {
   const { pin, unpin } = useTrees();
   const task = useTask();
   const pinned = tree.branches.includes(slug);
-  const full = !pinned && tree.branches.length >= TREE_LIMITS.branches;
+  const full = !pinned && storylineCount(tree) >= TREE_LIMITS.branches;
 
   return (
     <>
@@ -31,7 +31,7 @@ function TreeRow({ tree, slug }: { tree: PersonalTreeSummary; slug: string }) {
         detail={
           full
             ? `Full: it holds ${TREE_LIMITS.branches} storylines`
-            : `${tree.branches.length} of ${TREE_LIMITS.branches} storylines`
+            : `${storylineCount(tree)} of ${TREE_LIMITS.branches} storylines`
         }
         checked={pinned}
         disabled={task.busy || full}

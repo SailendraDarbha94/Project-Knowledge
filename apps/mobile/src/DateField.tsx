@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { PlainButton } from './forms';
 import { colors } from './theme';
 
 export interface DateFieldProps {
@@ -11,13 +12,15 @@ export interface DateFieldProps {
   max?: string;
   /** The day the calendar opens on while none has been chosen. Today, unless told otherwise. */
   openOn?: string;
+  /** Whether a chosen day can be taken away again. */
+  optional?: boolean;
 }
 
 /**
  * A day, chosen from a calendar. This is the browser preview's, which leaves
  * it to the browser; the phones have their own in `DateField.native.tsx`.
  */
-export function DateField({ label, value, onChange, min, max }: DateFieldProps) {
+export function DateField({ label, value, onChange, min, max, optional }: DateFieldProps) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -40,6 +43,9 @@ export function DateField({ label, value, onChange, min, max }: DateFieldProps) 
           font: '16px system-ui, sans-serif',
         }}
       />
+      {optional && value !== '' && (
+        <PlainButton quiet label="Clear the date" onPress={() => onChange('')} />
+      )}
     </View>
   );
 }

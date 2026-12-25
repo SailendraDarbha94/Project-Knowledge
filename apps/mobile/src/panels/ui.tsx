@@ -135,6 +135,30 @@ export function Chips({ children }: { children: ReactNode }) {
   return <View style={styles.chips}>{children}</View>;
 }
 
+/** What the reader can do with what the panel shows. `on` marks something already done. */
+export function SheetButton({
+  label,
+  on,
+  onPress,
+  style,
+}: {
+  label: string;
+  on?: boolean;
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      hitSlop={6}
+      style={[styles.button, on && styles.buttonOn, style]}
+    >
+      <Text style={styles.buttonText}>{label}</Text>
+    </Pressable>
+  );
+}
+
 /** The three numbers every storyline carries. */
 export function Stats({
   entries,
@@ -278,6 +302,23 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: 12,
     color: colors.mute,
+  },
+  button: {
+    alignSelf: 'flex-start',
+    minHeight: 32,
+    justifyContent: 'center',
+    paddingHorizontal: 13,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 207, 122, 0.45)',
+    borderRadius: 999,
+  },
+  buttonOn: {
+    backgroundColor: 'rgba(255, 207, 122, 0.14)',
+  },
+  buttonText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: colors.gold,
   },
   stats: {
     flexDirection: 'row',

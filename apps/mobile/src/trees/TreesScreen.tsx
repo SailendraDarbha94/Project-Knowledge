@@ -1,5 +1,6 @@
 import {
   REALMS,
+  storylineCount,
   TREE_LIMITS,
   type BranchStats,
   type PersonalTreeSummary,
@@ -12,11 +13,13 @@ import { getBranches } from '../api';
 import {
   Actions,
   CheckRow,
+  Delete,
   Field,
   Group,
   GroupLabel,
   Lead,
   Note,
+  PickRow,
   PlainButton,
   PrimaryButton,
   Screen,
@@ -25,10 +28,10 @@ import {
 import { describeError } from '../panels/ui';
 import { colors } from '../theme';
 import { useResource } from '../useResource';
+import { SharedTrees, ShareTree } from './sharing';
 import { useTrees } from './TreesProvider';
-
-export const storylinesWord = (count: number) =>
-  `${count} ${count === 1 ? 'storyline' : 'storylines'}`;
+import { entriesWord, storylinesWord } from './words';
+import { WriteStoryline } from './writing';
 
 /** Names a new tree and makes it. Tells the caller which tree was made. */
 export function NewTreeForm({
@@ -94,8 +97,9 @@ function TreeList({
   return (
     <>
       <Lead>
-        A tree of your own holds the storylines you choose to follow, up to{' '}
-        {TREE_LIMITS.branches} on each. Only you can see it.
+        A tree of your own holds the public storylines you choose to follow and the ones you write
+        yourself, up to {TREE_LIMITS.branches} on each. Only you can see it, and the people you
+        share it with.
       </Lead>
       <TreesPending />
       {trees && trees.length > 0 && (
@@ -109,7 +113,10 @@ function TreeList({
                 style={styles.treeText}
               >
                 <Text style={styles.treeTitle}>{tree.title}</Text>
-                <Text style={styles.treeCount}>{storylinesWord(tree.branches.length)}</Text>
+                <Text style={styles.treeCount}>
+                  {storylinesWord(storylineCount(tree))}
+                  {tree.readerCount ? ' · shared' : ''}
+                </Text>
               </Pressable>
               <PlainButton quiet label="Edit" onPress={() => onEdit(tree.id)} />
             </View>
@@ -126,6 +133,7 @@ function TreeList({
             to make another.
           </Lead>
         ))}
+      <SharedTrees onShow={onShow} />
     </>
   );
 }
@@ -135,7 +143,7 @@ function BranchRow({ tree, branch }: { tree: PersonalTreeSummary; branch: Branch
   const { pin, unpin } = useTrees();
   const task = useTask();
   const pinned = tree.branches.includes(branch.slug);
-  const full = !pinned && tree.branches.length >= TREE_LIMITS.branches;
+  const full = !pinned && storylineCount(tree) >= TREE_LIMITS.branches;
 
   return (
     <>
@@ -162,16 +170,19 @@ function EditTree({
   tree,
   onBack,
   onShow,
+  onView,
+  onOpenStoryline,
   onDeleted,
 }: {
   tree: PersonalTreeSummary;
   onBack: () => void;
   onShow: (id: string) => void;
+  onView: (view: 'write' | 'share') => void;
+  onOpenStoryline: (id: string) => void;
   onDeleted: (id: string) => void;
 }) {
   const { rename, remove } = useTrees();
   const [title, setTitle] = useState(tree.title);
-  const [confirming, setConfirming] = useState(false);
   const naming = useTask();
   const deleting = useTask();
   const branches = useResource('branches', getBranches);
@@ -208,14 +219,36 @@ function EditTree({
         </Actions>
       )}
       <Note message={naming.message} />
+      <Actions>
+        <PlainButton label="Write a storyline" onPress={() => onView('write')} />
+        <PlainButton label="Share" onPress={() => onView('share')} />
+      </Actions>
 
       <Text style={styles.heading}>
         Storylines{'  '}
         <Text style={styles.headingCount}>
-          {tree.branches.length} of {TREE_LIMITS.branches} pinned
+          {storylineCount(tree)} of {TREE_LIMITS.branches}
         </Text>
       </Text>
-      <Lead>Tick the storylines this tree should show. You can also pin one from its own panel.</Lead>
+      {tree.written.length > 0 && (
+        <View style={styles.realm}>
+          <GroupLabel>Written by you</GroupLabel>
+          <Group>
+            {tree.written.map((storyline) => (
+              <PickRow
+                key={storyline.id}
+                title={storyline.title}
+                detail={entriesWord(storyline.nodeCount)}
+                color={storyline.color}
+                onPress={() => onOpenStoryline(storyline.id)}
+              />
+            ))}
+          </Group>
+        </View>
+      )}
+      <Lead>
+        Tick the public storylines this tree should show. You can also pin one from its own panel.
+      </Lead>
       {!branches.data &&
         (branches.error ? (
           <>
@@ -241,57 +274,67 @@ function EditTree({
       <PrimaryButton label="Show this tree" onPress={() => onShow(tree.id)} />
 
       <Note message={deleting.message} />
-      {confirming ? (
-        <View style={styles.realm}>
-          <Text style={styles.ask}>Delete “{tree.title}”? This cannot be undone.</Text>
-          <Actions>
-            <PlainButton
-              danger
-              label="Delete it"
-              disabled={deleting.busy}
-              onPress={() =>
-                void deleting.run(async () => {
-                  await remove(tree.id);
-                  onDeleted(tree.id);
-                })
-              }
-            />
-            <PlainButton label="Keep it" disabled={deleting.busy} onPress={() => setConfirming(false)} />
-          </Actions>
-        </View>
-      ) : (
-        <Actions>
-          <PlainButton quiet danger label="Delete this tree" onPress={() => setConfirming(true)} />
-        </Actions>
-      )}
+      <Delete
+        label="Delete this tree"
+        question={
+          `Delete “${tree.title}”` +
+          (tree.written.length > 0
+            ? ` and the ${storylinesWord(tree.written.length)} you wrote on it`
+            : '') +
+          `${tree.readerCount ? ', also for the people you share it with' : ''}?`
+        }
+        busy={deleting.busy}
+        onDelete={() =>
+          void deleting.run(async () => {
+            await remove(tree.id);
+            onDeleted(tree.id);
+          })
+        }
+      />
     </>
   );
 }
 
+/** What the screen shows: the list, or something about one of the reader's own trees. */
+export type TreesView = { view: 'list' } | { view: 'edit' | 'write' | 'share'; id: string };
+
+const TITLES = {
+  list: 'My trees',
+  edit: 'Edit tree',
+  write: 'Write a storyline',
+  share: 'Share this tree',
+} as const;
+
 /**
- * The reader's own trees: choose one to show, make one, or change what is on
- * one. Asks them to sign in first when nobody is.
+ * The reader's own trees and the ones shared with them: choose one to show,
+ * make one, change what is on one, write on it, or share it. All one screen
+ * that changes what it shows, because an iPhone drops a screen that opens
+ * while another is closing. Asks them to sign in first when nobody is.
  */
 export function TreesScreen({
-  edit = null,
+  open,
   onShow,
+  onOpenStoryline,
   onDeleted,
   onClose,
 }: {
-  /** A tree to open for editing straight away. */
-  edit?: string | null;
+  /** What to start with. */
+  open: TreesView;
   /** Puts a tree on screen. */
   onShow: (id: string) => void;
+  /** Puts a tree on screen with one of its written storylines open. */
+  onOpenStoryline: (treeId: string, storylineId: string) => void;
   onDeleted: (id: string) => void;
   onClose: () => void;
 }) {
   const { account } = useAccount();
   const { trees } = useTrees();
-  const [editing, setEditing] = useState<string | null>(edit);
+  const [current, setCurrent] = useState<TreesView>(open);
+  const [unsaved, setUnsaved] = useState(false);
 
   if (account.status !== 'signedIn') {
     return (
-      <Screen title="My trees" onClose={onClose}>
+      <Screen title={TITLES.list} onClose={onClose}>
         {account.status === 'loading' ? (
           <Lead>Loading…</Lead>
         ) : account.status === 'unconfigured' ? (
@@ -300,7 +343,7 @@ export function TreesScreen({
             The README explains how to connect one: “Sign-in in the mobile app”.
           </Lead>
         ) : (
-          <SignInForm lead="Sign in to keep trees of your own: the storylines you choose, on a tree only you can see." />
+          <SignInForm lead="Sign in to keep trees of your own, with the storylines you choose and the ones you write, and to see the trees others share with you." />
         )}
       </Screen>
     );
@@ -310,25 +353,40 @@ export function TreesScreen({
     onShow(id);
     onClose();
   };
-  const tree = editing ? trees?.find((candidate) => candidate.id === editing) : undefined;
+  const openStoryline = (treeId: string, storylineId: string) => {
+    onOpenStoryline(treeId, storylineId);
+    onClose();
+  };
+  const tree =
+    current.view === 'list' ? undefined : trees?.find((candidate) => candidate.id === current.id);
+  const view = tree ? current.view : 'list';
 
   return (
-    <Screen title={tree ? 'Edit tree' : 'My trees'} onClose={onClose}>
-      {tree ? (
+    <Screen title={TITLES[view]} unsaved={view === 'write' && unsaved} onClose={onClose}>
+      {!tree && <TreeList onShow={show} onEdit={(id) => setCurrent({ view: 'edit', id })} />}
+      {tree && view === 'edit' && (
         // Keyed by tree, so the name field starts from this tree's own name.
         <EditTree
           key={tree.id}
           tree={tree}
-          onBack={() => setEditing(null)}
+          onBack={() => setCurrent({ view: 'list' })}
           onShow={show}
+          onView={(next) => setCurrent({ view: next, id: tree.id })}
+          onOpenStoryline={(id) => openStoryline(tree.id, id)}
           onDeleted={(id) => {
-            setEditing(null);
+            setCurrent({ view: 'list' });
             onDeleted(id);
           }}
         />
-      ) : (
-        <TreeList onShow={show} onEdit={setEditing} />
       )}
+      {tree && view === 'write' && (
+        <WriteStoryline
+          tree={tree}
+          onTouched={() => setUnsaved(true)}
+          onWritten={(id) => openStoryline(tree.id, id)}
+        />
+      )}
+      {tree && view === 'share' && <ShareTree tree={tree} />}
     </Screen>
   );
 }
@@ -373,10 +431,5 @@ const styles = StyleSheet.create({
   rowNote: {
     paddingHorizontal: 14,
     paddingBottom: 9,
-  },
-  ask: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.danger,
   },
 });

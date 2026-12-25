@@ -1,4 +1,13 @@
-import { REALMS, type NodeDetail, type RealmSlug, type TreeSnapshot } from '@yggdrasil/shared';
+import {
+  REALMS,
+  storylineCount,
+  type NodeDetail,
+  type PersonalTree,
+  type RealmSlug,
+  type SharedTree,
+  type TreeSnapshot,
+  type WrittenStoryline,
+} from '@yggdrasil/shared';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
@@ -15,7 +24,7 @@ import { AccountProvider, useAccount } from './account/AccountProvider';
 import { AccountScreen } from './account/AccountScreen';
 import { getTree } from './api';
 import { Header } from './Header';
-import { currentFocus, navigate } from './nav';
+import { branchFocus, currentFocus, focusOn, navigate } from './nav';
 import { BranchSheet } from './panels/BranchSheet';
 import { NodeSheet } from './panels/NodeSheet';
 import { TagSheet } from './panels/TagSheet';
@@ -26,24 +35,37 @@ import type { Hit } from './scene/picking';
 import { TreeScene } from './scene/TreeScene';
 import { colors } from './theme';
 import { fetchTree } from './trees/api';
+import { EntrySheet } from './trees/EntrySheet';
 import { PinScreen } from './trees/PinScreen';
+import { LeaveTreeScreen, ReportTreeScreen } from './trees/sharing';
+import { StorylineSheet } from './trees/StorylineSheet';
 import { TreesProvider, useTrees } from './trees/TreesProvider';
-import { storylinesWord, TreesScreen } from './trees/TreesScreen';
+import { TreesScreen, type TreesView } from './trees/TreesScreen';
+import { peopleWord, storylinesWord } from './trees/words';
+import { AddEntryScreen, EditEntryScreen, EditStorylineScreen } from './trees/writing';
 import { useResource } from './useResource';
 
 /** How much of the screen's height each kind of panel takes. An entry has the most to say. */
 const SHEET_SHARE = { branch: 0.46, tag: 0.46, node: 0.64 } as const;
 
-/** What the name of a reader's own tree and its button take at the foot of the screen, in points. */
-const OWN_TREE_FOOT = 104;
-
 /** A screen that slides up over the tree to be typed into. One at a time. */
 type Over =
   | { kind: 'account' }
-  | { kind: 'trees'; edit: string | null }
+  | { kind: 'trees'; open: TreesView }
   | { kind: 'pin'; slug: string; title: string }
   | { kind: 'new-info' | 'edit'; node: NodeDetail }
+  /** What an owner writes on their tree. */
+  | { kind: 'add-entry' | 'edit-storyline'; treeId: string; storyline: WrittenStoryline }
+  | { kind: 'edit-entry'; treeId: string; node: NodeDetail; only: boolean }
+  /** What a reader may do with a tree that was shared with them. */
+  | { kind: 'report' | 'leave'; tree: Pick<SharedTree, 'id' | 'title' | 'ownerHandle'> }
   | null;
+
+/** A tree to draw. `summary` says what is on it, when it is somebody's own. */
+interface Shown {
+  tree: TreeSnapshot;
+  summary: PersonalTree | null;
+}
 
 export default function App() {
   return (
@@ -72,35 +94,57 @@ function World() {
   const focus = currentFocus(trail);
 
   const { account, nodeOrder, idToken } = useAccount();
-  const { trees } = useTrees();
+  const { trees, shared } = useTrees();
   const [over, setOver] = useState<Over>(null);
-
-  /** The tree asked for: one of the reader's own, a realm's, or the "Now" tree. */
-  const [realm, setRealm] = useState<RealmSlug | null>(null);
-  const [ownId, setOwnId] = useState<string | null>(null);
-  const own = ownId ? trees?.find((candidate) => candidate.id === ownId) : undefined;
-  const resource = useResource(
-    // A reader's own tree is read again whenever something is pinned to it or taken off.
-    ownId ? `tree:own:${ownId}:${own?.updatedAt ?? ''}` : `tree:${realm ?? 'now'}`,
-    () =>
-      ownId
-        ? idToken()
-            .then((token) => fetchTree(token, ownId))
-            .then((found) => found?.tree ?? null)
-        : getTree(realm),
-  );
-  // While another tree loads, the one on screen stays.
-  const lastTree = useRef<TreeSnapshot | undefined>(undefined);
-  if (resource.data) lastTree.current = resource.data;
-  const tree = resource.data ?? lastTree.current;
-
-  // A reader's own tree leaves the screen with them: when they sign out, and
-  // when the tree turns out to be gone, deleted on another device.
   const signedIn = account.status === 'signedIn';
-  const ownGone = ownId !== null && resource.data === null && !resource.loading && !resource.error;
+  const who = signedIn ? account.email : null;
+
+  /** The tree asked for: a personal one, a realm's, or the "Now" tree. */
+  const [realm, setRealm] = useState<RealmSlug | null>(null);
+  const [personalId, setPersonalId] = useState<string | null>(null);
+  /** Counts the times a personal tree was asked for. */
+  const [visit, setVisit] = useState(0);
+  /** The tree last asked for could not be shown: it is gone, or no longer shared with the reader. */
+  const [lost, setLost] = useState(false);
+  const askedId = signedIn ? personalId : null;
+  const asked = askedId ? trees?.find((candidate) => candidate.id === askedId) : undefined;
+  const resource = useResource<Shown | null>(
+    // By reader too: the same tree is one person's own and another's to read.
+    askedId ? `tree:own:${who}:${askedId}` : `tree:${realm ?? 'now'}`,
+    () =>
+      askedId
+        ? idToken()
+            .then((token) => fetchTree(token, askedId))
+            .then((found) => found && { tree: found.tree, summary: found })
+        : getTree(realm).then((tree) => tree && { tree, summary: null }),
+    // The reader's own tree is read again whenever something drawn on it changes. Of somebody
+    // else's only the server knows that, so it is read again each time the reader comes to it.
+    askedId ? (asked?.updatedAt ?? `visit ${visit}`) : '',
+  );
+  // While another tree loads, the one on screen stays. Except that a personal one leaves the
+  // screen with whoever signs out.
+  const last = useRef<{ shown: Shown; who: string | null } | null>(null);
+  if (resource.data) last.current = { shown: resource.data, who };
+  if (last.current?.shown.summary && last.current.who !== who) last.current = null;
+  const shown = resource.data ?? last.current?.shown;
+  const tree = shown?.tree;
+
+  // Out of a personal tree when they sign out, and when it turns out to be
+  // gone: deleted on another device, or no longer shared with them.
   useEffect(() => {
-    if (ownId !== null && (!signedIn || ownGone)) setOwnId(null);
-  }, [ownId, signedIn, ownGone]);
+    if (who === null) return;
+    return () => {
+      go({ type: 'signed-out' });
+      setPersonalId(null);
+    };
+  }, [who]);
+  const gone = askedId !== null && resource.data === null && !resource.loading && !resource.error;
+  useEffect(() => {
+    if (!gone) return;
+    go({ type: 'home' });
+    setPersonalId(null);
+    setLost(true);
+  }, [gone]);
 
   // The phone's own back button or gesture steps back through the trail, and leaves the app from the tree.
   useEffect(() => {
@@ -114,20 +158,33 @@ function World() {
     return () => subscription.remove();
   }, [trail.length]);
 
+  // Something written on a personal tree is read with that tree behind it,
+  // also when the reader steps back to it from somewhere else.
+  const writtenOn =
+    focus.kind === 'branch' || focus.kind === 'node' ? (focus.treeId ?? null) : null;
+  useEffect(() => {
+    if (writtenOn) setPersonalId(writtenOn);
+  }, [writtenOn]);
+
   const [headerHeight, setHeaderHeight] = useState(insets.top + 84);
+  const [footHeight, setFootHeight] = useState(0);
   const sheetHeight = focus.kind === 'tree' ? 0 : Math.round(height * SHEET_SHARE[focus.kind]);
-  // On the whole of a reader's own tree, its name and its button stand along the foot.
-  const foot = focus.kind === 'tree' && tree?.personal ? OWN_TREE_FOOT + insets.bottom : sheetHeight;
+  // On the whole of a personal tree, its name and its buttons stand along the foot.
+  const foot =
+    focus.kind === 'tree' && tree?.personal ? footHeight + insets.bottom + 26 : sheetHeight;
   const covered = useMemo(() => ({ top: headerHeight, bottom: foot }), [headerHeight, foot]);
 
   const chooseRealm = useCallback((next: RealmSlug | null) => {
     go({ type: 'home' });
-    setOwnId(null);
+    setLost(false);
+    setPersonalId(null);
     setRealm(next);
   }, []);
-  const showOwn = useCallback((id: string) => {
+  const showPersonal = useCallback((id: string) => {
     go({ type: 'home' });
-    setOwnId(id);
+    setLost(false);
+    setPersonalId(id);
+    setVisit((count) => count + 1);
   }, []);
   const home = useCallback(() => go({ type: 'home' }), []);
   const openNode = useCallback((id: string) => go({ type: 'open', focus: { kind: 'node', id } }), []);
@@ -140,12 +197,8 @@ function World() {
     [],
   );
   const openHit = useCallback(
-    (hit: Hit) => {
-      if (hit.kind === 'node') openNode(hit.id);
-      else if (hit.kind === 'branch') openBranch(hit.slug);
-      else openTag(hit.slug);
-    },
-    [openNode, openBranch, openTag],
+    (hit: Hit) => go({ type: 'open', focus: focusOn(hit, last.current?.shown.tree) }),
+    [],
   );
 
   /**
@@ -155,23 +208,40 @@ function World() {
    */
   const showTreeOf = useCallback(
     (branchSlug: string, branchRealm: RealmSlug | null) => {
-      const current = lastTree.current;
+      const current = last.current?.shown.tree;
       if (!current || current.branches.some((branch) => branch.slug === branchSlug)) return;
       if (current.personal || branchRealm !== current.realm) {
-        setOwnId(null);
+        setPersonalId(null);
         setRealm(branchRealm);
       }
     },
     [],
   );
 
-  // The name as the reader last set it, which the snapshot on screen may not have caught up with.
-  const ownTitle = tree?.personal ? (own?.title ?? tree.personal.title) : null;
-  const ownCount =
-    own?.branches.length ??
-    tree?.branches.filter((branch) => branch.attachToNodeId === null).length ??
-    0;
-  const treeName = ownTitle ?? (tree?.realm ? REALMS[tree.realm].name : 'World tree');
+  /** The personal tree with this id, as the list it is in has it: the reader's own, or shared. */
+  const personal = (id: string) => ({
+    mine: trees?.find((candidate) => candidate.id === id),
+    theirs: shared?.find((candidate) => candidate.id === id),
+  });
+
+  // The tree on screen, when it is a personal one. The reader's own list has its name and what is
+  // on it as they last set it, which the snapshot may not have caught up with.
+  const mark = tree?.personal ?? null;
+  const summary = (mark && personal(mark.id).mine) ?? shown?.summary ?? null;
+  const ownCount = summary ? storylineCount(summary) : 0;
+  const treeName = summary?.title ?? (tree?.realm ? REALMS[tree.realm].name : 'World tree');
+  const nameOf = (id: string) =>
+    personal(id).mine?.title ?? personal(id).theirs?.title ?? (mark?.id === id ? mark.title : 'Back');
+  const sharerOf = (id: string) =>
+    personal(id).theirs?.ownerHandle ?? (mark?.id === id ? mark.sharedBy : null);
+  // Another tree is on screen, because the personal one asked for could not be shown.
+  const notice = lost
+    ? 'That tree could not be found. It may have been deleted, or is no longer shared with you.'
+    : askedId && resource.error && !resource.data
+      ? 'Your tree could not be loaded.'
+      : null;
+  /** For the forms: one of the reader's own trees. */
+  const written = over && 'treeId' in over ? personal(over.treeId).mine : undefined;
 
   return (
     <View style={styles.world}>
@@ -188,31 +258,72 @@ function World() {
         tree={tree}
         onRealm={chooseRealm}
         onAccount={() => setOver({ kind: 'account' })}
-        onTrees={() => setOver({ kind: 'trees', edit: null })}
+        onTrees={() => setOver({ kind: 'trees', open: { view: 'list' } })}
         onLayout={(event) => setHeaderHeight(Math.round(event.nativeEvent.layout.height))}
       />
 
-      {tree && focus.kind === 'tree' && tree.personal && (
-        <View style={[styles.own, { bottom: insets.bottom + 14 }]} pointerEvents="box-none">
+      {tree && focus.kind === 'tree' && mark && (
+        <View
+          style={[styles.own, { bottom: insets.bottom + 14 }]}
+          pointerEvents="box-none"
+          onLayout={(event) => setFootHeight(Math.round(event.nativeEvent.layout.height))}
+        >
           <Text style={styles.ownHint}>
-            <Text style={styles.hintStrong}>{ownTitle}</Text> · your own tree ·{' '}
-            {ownCount === 0 ? 'nothing pinned yet' : storylinesWord(ownCount)}
+            <Text style={styles.hintStrong}>{treeName}</Text> ·{' '}
+            {mark.sharedBy ? `@${mark.sharedBy}’s own tree, not reviewed` : 'your own tree'} ·{' '}
+            {ownCount === 0 ? 'nothing on it yet' : storylinesWord(ownCount)}
+            {summary?.readerCount ? ` · shared with ${peopleWord(summary.readerCount)}` : ''}
           </Text>
-          <Pressable
-            onPress={() => setOver({ kind: 'trees', edit: tree.personal!.id })}
-            accessibilityRole="button"
-            hitSlop={6}
-            style={styles.ownButton}
-          >
-            <Text style={styles.ownButtonText}>
-              {ownCount === 0 ? 'Add storylines' : 'Edit tree'}
-            </Text>
-          </Pressable>
+          <View style={styles.ownButtons}>
+            {mark.sharedBy ? (
+              <>
+                <FootButton
+                  label="Report"
+                  onPress={() =>
+                    setOver({ kind: 'report', tree: { ...mark, ownerHandle: mark.sharedBy! } })
+                  }
+                />
+                <FootButton
+                  label="Remove from my list"
+                  onPress={() =>
+                    setOver({ kind: 'leave', tree: { ...mark, ownerHandle: mark.sharedBy! } })
+                  }
+                />
+              </>
+            ) : (
+              <>
+                <FootButton
+                  label="Write a storyline"
+                  onPress={() => setOver({ kind: 'trees', open: { view: 'write', id: mark.id } })}
+                />
+                <FootButton
+                  label={ownCount === 0 ? 'Pin storylines' : 'Edit tree'}
+                  onPress={() => setOver({ kind: 'trees', open: { view: 'edit', id: mark.id } })}
+                />
+                <FootButton
+                  label="Share"
+                  onPress={() => setOver({ kind: 'trees', open: { view: 'share', id: mark.id } })}
+                />
+              </>
+            )}
+          </View>
         </View>
       )}
       {tree && focus.kind === 'tree' && !tree.personal && (
-        <Text style={[styles.hint, { bottom: insets.bottom + 14 }]}>
-          {tree.realm ? (
+        <Text
+          style={[styles.hint, { bottom: insets.bottom + 14 }]}
+          accessibilityRole={notice ? 'alert' : undefined}
+        >
+          {notice ? (
+            <>
+              {notice}
+              {resource.error && (
+                <Text style={styles.again} accessibilityRole="button" onPress={resource.retry}>
+                  {'  '}Try again
+                </Text>
+              )}
+            </>
+          ) : tree.realm ? (
             <>
               <Text style={styles.hintStrong}>{REALMS[tree.realm].name}</Text> ·{' '}
               {REALMS[tree.realm].about}
@@ -224,7 +335,67 @@ function World() {
         </Text>
       )}
 
-      {focus.kind === 'branch' && (
+      {focus.kind === 'branch' && focus.treeId && (
+        <StorylineSheet
+          key={focus.slug}
+          treeId={focus.treeId}
+          id={focus.slug}
+          height={sheetHeight}
+          treeName={nameOf(focus.treeId)}
+          mine={personal(focus.treeId).mine}
+          sharedBy={sharerOf(focus.treeId)}
+          onHome={home}
+          onOpenNode={(id) =>
+            go({
+              type: 'open',
+              focus: { kind: 'node', id, slug: focus.slug, treeId: focus.treeId },
+            })
+          }
+          onAdd={(storyline) =>
+            setOver({ kind: 'add-entry', treeId: focus.treeId!, storyline })
+          }
+          onEdit={(storyline) =>
+            setOver({ kind: 'edit-storyline', treeId: focus.treeId!, storyline })
+          }
+        />
+      )}
+      {focus.kind === 'node' && focus.treeId && (
+        // Not keyed by entry: stepping from one to the next keeps the panel up.
+        <EntrySheet
+          treeId={focus.treeId}
+          id={focus.id}
+          slug={focus.slug}
+          height={sheetHeight}
+          mine={personal(focus.treeId).mine}
+          sharedBy={sharerOf(focus.treeId)}
+          onClose={(branchSlug) =>
+            go(
+              branchSlug
+                ? { type: 'close-node', branchSlug, treeId: focus.treeId }
+                : { type: 'back' },
+            )
+          }
+          onOpenNode={(id, storyline) =>
+            go({
+              type: 'open',
+              // What led to an entry may be public. Then it opens as it does everywhere.
+              focus: storyline.written
+                ? { kind: 'node', id, slug: storyline.slug, treeId: focus.treeId }
+                : { kind: 'node', id },
+            })
+          }
+          onOpenBranch={(storyline) =>
+            go({
+              type: 'open',
+              focus: branchFocus(storyline.slug, storyline.written ? focus.treeId : undefined),
+            })
+          }
+          onEdit={(node, only) =>
+            setOver({ kind: 'edit-entry', treeId: focus.treeId!, node, only })
+          }
+        />
+      )}
+      {focus.kind === 'branch' && !focus.treeId && (
         <BranchSheet
           key={focus.slug}
           slug={focus.slug}
@@ -237,7 +408,7 @@ function World() {
           onPin={(slug, title) => setOver({ kind: 'pin', slug, title })}
         />
       )}
-      {focus.kind === 'node' && (
+      {focus.kind === 'node' && !focus.treeId && (
         // Not keyed by entry: stepping from one to the next keeps the panel up.
         <NodeSheet
           id={focus.id}
@@ -267,11 +438,15 @@ function World() {
       {over?.kind === 'account' && <AccountScreen onClose={() => setOver(null)} />}
       {over?.kind === 'trees' && (
         <TreesScreen
-          edit={over.edit}
-          onShow={showOwn}
+          open={over.open}
+          onShow={showPersonal}
+          onOpenStoryline={(treeId, storylineId) => {
+            showPersonal(treeId);
+            go({ type: 'open', focus: branchFocus(storylineId, treeId) });
+          }}
           onDeleted={(id) => {
             // The tree on screen is the one just deleted: back to the Now tree.
-            if (id === ownId) chooseRealm(null);
+            if (id === personalId) chooseRealm(null);
           }}
           onClose={() => setOver(null)}
         />
@@ -285,7 +460,55 @@ function World() {
       {over?.kind === 'edit' && (
         <SuggestEditScreen node={over.node} onClose={() => setOver(null)} />
       )}
+      {over?.kind === 'add-entry' && written && (
+        <AddEntryScreen tree={written} storyline={over.storyline} onClose={() => setOver(null)} />
+      )}
+      {over?.kind === 'edit-storyline' && written && (
+        <EditStorylineScreen
+          tree={written}
+          storyline={over.storyline}
+          onDeleted={() => {
+            setOver(null);
+            home();
+          }}
+          onClose={() => setOver(null)}
+        />
+      )}
+      {over?.kind === 'edit-entry' && written && (
+        <EditEntryScreen
+          tree={written}
+          node={over.node}
+          only={over.only}
+          onDeleted={() => {
+            setOver(null);
+            go({ type: 'close-node', branchSlug: over.node.branch.slug, treeId: over.treeId });
+          }}
+          onClose={() => setOver(null)}
+        />
+      )}
+      {over?.kind === 'report' && (
+        <ReportTreeScreen tree={over.tree} onClose={() => setOver(null)} />
+      )}
+      {over?.kind === 'leave' && (
+        <LeaveTreeScreen
+          tree={over.tree}
+          onLeft={() => {
+            setOver(null);
+            chooseRealm(null);
+          }}
+          onClose={() => setOver(null)}
+        />
+      )}
     </View>
+  );
+}
+
+/** One of the buttons at the foot of a personal tree. */
+function FootButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={4} style={styles.ownButton}>
+      <Text style={styles.ownButtonText}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -323,10 +546,20 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     color: colors.mute,
   },
+  again: {
+    fontWeight: '600',
+    color: colors.gold,
+  },
+  ownButtons: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
+  },
   ownButton: {
     minHeight: 34,
     justifyContent: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     borderWidth: 1,
     borderColor: 'rgba(255, 207, 122, 0.45)',
     borderRadius: 999,

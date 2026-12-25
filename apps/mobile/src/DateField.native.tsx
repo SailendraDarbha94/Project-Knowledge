@@ -4,13 +4,22 @@ import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-nat
 import type { DateFieldProps } from './DateField';
 import { fromDay, toDay, today } from './days';
 import { formatDay } from './format';
+import { PlainButton } from './forms';
 import { colors } from './theme';
 
 /**
  * A day, chosen from the phone's own calendar. Android shows it as a dialog;
  * on an iPhone it unfolds under the field and folds away with another tap.
  */
-export function DateField({ label, value, onChange, min, max, openOn }: DateFieldProps) {
+export function DateField({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  openOn,
+  optional,
+}: DateFieldProps) {
   const [unfolded, setUnfolded] = useState(false);
 
   const calendar = {
@@ -55,6 +64,17 @@ export function DateField({ label, value, onChange, min, max, openOn }: DateFiel
           accentColor={colors.gold}
         />
       )}
+      {optional && value !== '' && (
+        <PlainButton
+          quiet
+          label="Clear the date"
+          onPress={() => {
+            setUnfolded(false);
+            onChange('');
+          }}
+          style={styles.clear}
+        />
+      )}
     </View>
   );
 }
@@ -90,5 +110,8 @@ const styles = StyleSheet.create({
   },
   empty: {
     color: colors.mute,
+  },
+  clear: {
+    alignSelf: 'flex-start',
   },
 });

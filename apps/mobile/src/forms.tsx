@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -70,16 +71,25 @@ export function Note({ message }: { message: Message }) {
  */
 export function Screen({
   title,
+  unsaved,
   onClose,
   children,
 }: {
   title: string;
+  /** Something has been typed that closing would lose, so closing asks first. */
+  unsaved?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const [asking, setAsking] = useState(false);
+  const close = () => {
+    if (!unsaved) return onClose();
+    Keyboard.dismiss();
+    setAsking(true);
+  };
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible animationType="slide" onRequestClose={close} statusBarTranslucent>
       {/*
         The keyboard must not hide the field being typed in. An iPhone's list makes room for it and
         scrolls to the field by itself (`automaticallyAdjustKeyboardInsets`). Android draws the app
@@ -95,7 +105,7 @@ export function Screen({
             {title}
           </Text>
           <Pressable
-            onPress={onClose}
+            onPress={close}
             hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel="Close"
@@ -104,7 +114,18 @@ export function Screen({
             <Text style={styles.closeMark}>×</Text>
           </Pressable>
         </View>
+        {asking && unsaved && (
+          <View style={styles.ask} accessibilityRole="alert">
+            <Text style={styles.askText}>Close this? What you typed is not saved.</Text>
+            <Actions>
+              <PlainButton danger label="Close it" onPress={onClose} />
+              <PlainButton label="Keep writing" onPress={() => setAsking(false)} />
+            </Actions>
+          </View>
+        )}
         <ScrollView
+          // A screen that turns into another one starts again from its top.
+          key={title}
           style={styles.screenBody}
           contentContainerStyle={[styles.screenContent, { paddingBottom: insets.bottom + 32 }]}
           // A tap on a button while the keyboard is up presses the button, not just the keyboard away.
@@ -252,6 +273,69 @@ export function CheckRow({
   );
 }
 
+/** A row that opens or picks what it names. */
+export function PickRow({
+  title,
+  detail,
+  color,
+  onPress,
+  disabled,
+}: {
+  title: string;
+  detail?: string;
+  /** The storyline's own colour, shown as a dot before its title. */
+  color?: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(disabled) }}
+      style={[styles.checkRow, disabled && styles.disabled]}
+    >
+      {color && <View style={[styles.rowDot, { backgroundColor: color }]} />}
+      <View style={styles.checkText}>
+        <Text style={styles.checkTitle}>{title}</Text>
+        {detail ? <Text style={styles.hint}>{detail}</Text> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** "Delete …", then the question, then the deed. */
+export function Delete({
+  label,
+  question,
+  busy,
+  onDelete,
+}: {
+  label: string;
+  question: string;
+  busy: boolean;
+  onDelete: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  if (!confirming) {
+    return (
+      <Actions>
+        <PlainButton quiet danger label={label} onPress={() => setConfirming(true)} />
+      </Actions>
+    );
+  }
+  return (
+    <View style={styles.confirm}>
+      <Text style={styles.askText}>{question} This cannot be undone.</Text>
+      <Actions>
+        <PlainButton danger label="Delete it" disabled={busy} onPress={onDelete} />
+        <PlainButton label="Keep it" disabled={busy} onPress={() => setConfirming(false)} />
+      </Actions>
+    </View>
+  );
+}
+
 /** A heading over a group of rows. */
 export function GroupLabel({ children }: { children: ReactNode }) {
   return <Text style={styles.label}>{children}</Text>;
@@ -335,6 +419,26 @@ const styles = StyleSheet.create({
     fontSize: 22,
     lineHeight: 24,
     color: colors.ink,
+  },
+  ask: {
+    gap: 10,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
+  },
+  askText: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.danger,
+  },
+  confirm: {
+    gap: 8,
+  },
+  rowDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
   },
   screenBody: {
     flex: 1,

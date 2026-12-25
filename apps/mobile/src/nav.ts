@@ -3,7 +3,9 @@
  * browser's history; the app keeps a trail of what was opened, which the back
  * gesture walks. The scene follows the last entry: each is a camera pose.
  */
+import type { TreeSnapshot } from '@yggdrasil/shared';
 import type { Focus } from '@yggdrasil/tree';
+import type { Hit } from './scene/picking';
 
 /** What was opened, oldest first. Empty on the tree itself. */
 export type Trail = readonly Focus[];
@@ -13,15 +15,42 @@ export type NavAction =
   | { type: 'open'; focus: Focus }
   /** Step back to what was open before. */
   | { type: 'back' }
-  /** Close an entry, landing on the storyline it belongs to. */
-  | { type: 'close-node'; branchSlug: string }
+  /** Close an entry, landing on the storyline it belongs to, on the personal tree it is written on if any. */
+  | { type: 'close-node'; branchSlug: string; treeId?: string }
   /** Back to the whole tree. */
-  | { type: 'home' };
+  | { type: 'home' }
+  /** The reader signed out: what was written on personal trees is no longer theirs to step back to. */
+  | { type: 'signed-out' };
 
 /** A trail this long is someone wandering; nobody steps back through more. */
 const MAX_TRAIL = 40;
 
 const TREE: Focus = { kind: 'tree' };
+
+/** A storyline to open. `treeId` is given for one that is written on a personal tree. */
+export const branchFocus = (slug: string, treeId?: string): Focus =>
+  treeId ? { kind: 'branch', slug, treeId } : { kind: 'branch', slug };
+
+/**
+ * What a tap on the scene opens. On a personal tree some storylines are
+ * written there and are read through it; the others are the public ones.
+ */
+export function focusOn(
+  hit: Hit,
+  tree: Pick<TreeSnapshot, 'personal' | 'branches'> | undefined,
+): Focus {
+  if (hit.kind === 'root') return { kind: 'tag', slug: hit.slug };
+  if (!tree?.personal) return hit;
+  const branch = tree.branches.find((candidate) =>
+    hit.kind === 'branch'
+      ? candidate.slug === hit.slug
+      : candidate.nodes.some((node) => node.id === hit.id),
+  );
+  if (!branch?.written) return hit;
+  return hit.kind === 'branch'
+    ? branchFocus(branch.slug, tree.personal.id)
+    : { kind: 'node', id: hit.id, slug: branch.slug, treeId: tree.personal.id };
+}
 
 export function currentFocus(trail: Trail): Focus {
   return trail[trail.length - 1] ?? TREE;
@@ -47,8 +76,10 @@ export function navigate(trail: Trail, action: NavAction): Trail {
     case 'back':
       return trail.slice(0, -1);
     case 'close-node':
-      return [{ kind: 'branch', slug: action.branchSlug }];
+      return [branchFocus(action.branchSlug, action.treeId)];
     case 'home':
       return [];
+    case 'signed-out':
+      return trail.filter((focus) => !('treeId' in focus));
   }
 }

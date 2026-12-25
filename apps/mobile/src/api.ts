@@ -65,8 +65,10 @@ export async function getTree(realm: RealmSlug | null): Promise<TreeSnapshot | n
   return body === null ? null : treeSnapshotSchema.parse(body);
 }
 
-export async function getBranch(slug: string): Promise<BranchDetail | null> {
-  const body = await read(`/branches/${encodeURIComponent(slug)}`);
+/** A storyline with its newest entries: the first page of them, or as many as `limit` says. */
+export async function getBranch(slug: string, limit?: number): Promise<BranchDetail | null> {
+  const query = limit ? `?limit=${limit}` : '';
+  const body = await read(`/branches/${encodeURIComponent(slug)}${query}`);
   return body === null ? null : branchDetailSchema.parse(body);
 }
 

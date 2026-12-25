@@ -88,10 +88,10 @@ const UNFILLED = {
 
 /**
  * The signed-in person's own trees, what they may do with them, and the trees
- * others share with them. Fetched in the browser once it knows who is signed in, so nothing personal is ever
- * in the page's shared HTML. The header, the pin button on a storyline and a
- * tree's own page all read the same copy, so a pin made in one shows in the
- * others at once.
+ * others share with them. Fetched in the browser once it knows who is signed
+ * in, so nothing personal is ever in the page's shared HTML. The header, the
+ * pin button on a storyline and a tree's own page all read the same copy, so a
+ * pin made in one shows in the others at once.
  */
 export function TreesProvider({ children }: { children: ReactNode }) {
   const { account, idToken } = useAccount();
