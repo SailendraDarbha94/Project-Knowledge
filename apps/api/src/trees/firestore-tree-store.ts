@@ -4,6 +4,7 @@ import {
   type DocumentReference,
   type DocumentSnapshot,
   type Firestore,
+  type Query,
 } from 'firebase-admin/firestore';
 import { writtenPointSchema, writtenStatusSchema } from '@yggdrasil/shared';
 import { z } from 'zod';
@@ -20,14 +21,16 @@ import {
  *
  *   trees/{id}                 one tree: its owner's account id, its title, the
  *                              slugs pinned to it, the account ids it is shared
- *                              with, and of each written storyline all that the
- *                              scene draws
+ *                              with, the email addresses invited to it, and of
+ *                              each written storyline all that the scene draws
  *   trees/{id}/nodes/{nodeId}  the points and sources of one written entry
  *
  * So listing an account's trees costs one read each, drawing one costs one
- * read, and opening a written entry one more. An account's own trees and the
- * trees shared with it are each found by one field, which Firestore answers
- * from its automatic single-field indexes.
+ * read, and opening a written entry one more. An account's own trees, the
+ * trees shared with it and the trees it is invited to are each found by one
+ * field, which Firestore answers from its automatic single-field indexes. For
+ * the invitations that field is `invitedEmails`: the addresses in `invites`
+ * once more, because Firestore cannot search inside a list of objects.
  *
  * A tree at every limit, 16 written storylines of 30 entries with the longest
  * headlines, stays under half of the 1 MiB a document may hold.
@@ -61,6 +64,18 @@ const treeDocSchema = z.object({
     )
     .default([]),
   readerIds: z.array(z.uuid()).default([]),
+  unseenBy: z.array(z.uuid()).default([]),
+  invites: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        email: z.string(),
+        invitedAt: z.iso.datetime(),
+        seen: z.boolean(),
+        declined: z.boolean(),
+      }),
+    )
+    .default([]),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -92,6 +107,11 @@ export class FirestoreTreeStore extends TreeStore {
     return snapshot.docs.map(fromDoc);
   }
 
+  async listInviting(email: string, limit: number): Promise<StoredTree[]> {
+    const snapshot = await this.inviting(email).limit(limit).get();
+    return snapshot.docs.map(fromDoc);
+  }
+
   async find(id: string): Promise<StoredTree | null> {
     const snapshot = await this.trees.doc(id).get();
     return snapshot.exists ? fromDoc(snapshot) : null;
@@ -105,13 +125,12 @@ export class FirestoreTreeStore extends TreeStore {
   }
 
   async create(tree: StoredTree, limit: number): Promise<StoredTree | null> {
-    const { id, ...doc } = tree;
     return this.db.runTransaction(async (tx) => {
       // Read inside the transaction: a tree made by a request running beside
       // this one makes Firestore run this again, so the count is never stale.
       const owned = await tx.get(this.trees.where('ownerId', '==', tree.ownerId));
       if (owned.size >= limit) return null;
-      tx.create(this.trees.doc(id), doc);
+      tx.create(this.trees.doc(tree.id), toDoc(tree));
       return tree;
     });
   }
@@ -134,9 +153,8 @@ export class FirestoreTreeStore extends TreeStore {
       // Handed back untouched: nothing to write to the tree itself.
       if (after === before) return before;
       for (const gone of removedNodeIds(before, after)) tx.delete(this.text(id, gone));
-      const { id: _id, ...doc } = after;
-      tx.set(ref, doc);
-      return { id, ...doc };
+      tx.set(ref, toDoc(after));
+      return after;
     });
   }
 
@@ -163,15 +181,39 @@ export class FirestoreTreeStore extends TreeStore {
     for (let page = await shared.get(); !page.empty; page = await shared.get()) {
       const batch = this.db.batch();
       for (const tree of page.docs) {
-        batch.update(tree.ref, { readerIds: FieldValue.arrayRemove(readerId) });
+        batch.update(tree.ref, {
+          readerIds: FieldValue.arrayRemove(readerId),
+          unseenBy: FieldValue.arrayRemove(readerId),
+        });
       }
       await batch.commit();
     }
   }
 
+  async removeInvites(email: string): Promise<void> {
+    const inviting = this.inviting(email).limit(TREES_PER_BATCH);
+    for (let page = await inviting.get(); !page.empty; page = await inviting.get()) {
+      // One by one, unlike readers: an invitation can only be taken out of a list that was just read.
+      for (const tree of page.docs) {
+        await this.update(tree.id, (stored) => ({
+          ...stored,
+          invites: stored.invites.filter((invite) => invite.email !== email),
+        }));
+      }
+    }
+  }
+
+  private inviting(email: string): Query {
+    return this.trees.where('invitedEmails', 'array-contains', email);
+  }
+
   private text(treeId: string, nodeId: string): DocumentReference {
     return this.trees.doc(treeId).collection('nodes').doc(nodeId);
   }
+}
+
+function toDoc({ id: _id, ...tree }: StoredTree) {
+  return { ...tree, invitedEmails: tree.invites.map((invite) => invite.email) };
 }
 
 function fromDoc(snapshot: DocumentSnapshot): StoredTree {

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AccountsModule } from '../accounts/accounts.module.js';
 import { GraphModule } from '../graph/graph.module.js';
+import { MailModule } from '../mail/mail.module.js';
 import { SharedTreesController } from './shared-trees.controller.js';
 import { SharingService } from './sharing.service.js';
 import { StorylinesController } from './storylines.controller.js';
@@ -13,7 +14,7 @@ import { TreesService } from './trees.service.js';
  * they pin and storylines they write, and may share with others.
  */
 @Module({
-  imports: [AccountsModule, GraphModule],
+  imports: [AccountsModule, GraphModule, MailModule],
   controllers: [TreesController, StorylinesController, SharedTreesController],
   providers: [TreesService, StorylinesService, SharingService],
 })

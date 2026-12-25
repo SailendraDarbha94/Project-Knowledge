@@ -30,6 +30,30 @@ const envSchema = z.object({
         .map((origin) => origin.trim())
         .filter(Boolean),
     ),
+  /**
+   * Where the website is, such as `https://example.com`: put in front of a
+   * tree's address in the messages that lead people to it.
+   */
+  SITE_URL: z
+    .string()
+    .optional()
+    .transform((value) => value?.replace(/\/+$/, '') || undefined)
+    .pipe(z.url({ protocol: /^https?$/ }).optional()),
+  /**
+   * The mail server that invitations go out through, as one address with the
+   * name and password in it: `smtps://name:password@smtp.example.com:465`.
+   * Unset, no email is sent, and a tree's owner is offered to write it themselves.
+   */
+  SMTP_URL: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined)
+    .pipe(z.url({ protocol: /^smtps?$/ }).optional()),
+  /** Who that email comes from, such as `Yggdrasil <hello@example.com>`. */
+  MAIL_FROM: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined),
   /** The Firebase project whose sign-in tokens are accepted. Unset turns sign-in off. */
   FIREBASE_PROJECT_ID: z
     .string()
@@ -69,6 +93,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   }
   if (env.DATABASE === 'firestore' && !env.FIREBASE_PROJECT_ID) {
     throw new Error('DATABASE=firestore needs FIREBASE_PROJECT_ID: the project whose Firestore to use.');
+  }
+  if (env.SMTP_URL && !(env.MAIL_FROM && env.SITE_URL)) {
+    throw new Error(
+      'SMTP_URL needs MAIL_FROM, the address email comes from, and SITE_URL, the website it links to.',
+    );
   }
   return env;
 }

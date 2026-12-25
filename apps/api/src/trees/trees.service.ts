@@ -52,6 +52,8 @@ export class TreesService {
         slugs: [],
         storylines: [],
         readerIds: [],
+        unseenBy: [],
+        invites: [],
         createdAt: now,
         updatedAt: now,
       },

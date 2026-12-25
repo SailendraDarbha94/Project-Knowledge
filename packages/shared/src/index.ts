@@ -181,8 +181,10 @@ export const TREE_LIMITS = {
   /** Storylines on one tree, the pinned ones and the written ones counted together. */
   branches: 16,
   titleChars: 60,
-  /** Accounts one tree may be shared with. */
+  /** Accounts one tree may be shared with. An open invitation holds a place too. */
   readers: 20,
+  /** How long an invitation sent to an email address stays open. */
+  inviteDays: 30,
   /** Entries in one written storyline. What one entry may hold is in `NODE_LIMITS`. */
   nodes: 30,
   /** Entries elsewhere on the tree that a written entry may name as what led to it. */
@@ -834,11 +836,70 @@ export const writtenEntrySavedSchema = z.object({
 });
 export type WrittenEntrySaved = z.infer<typeof writtenEntrySavedSchema>;
 
+/** An email address, in the one spelling it is compared in. */
+export const emailAddressSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
+
+/**
+ * An invitation to read a tree, sent to an email address, as the tree's owner
+ * sees it. It says nothing about whether the address belongs to an account,
+ * nor whether whoever has it said no.
+ */
+export const sentInviteSchema = z.object({
+  id: idSchema,
+  email: z.string(),
+  /** When it lapses unless it is accepted. */
+  expiresAt: dateTimeSchema,
+});
+export type SentInvite = z.infer<typeof sentInviteSchema>;
+
 /** `GET /v1/me/trees/:id/readers`: who the tree is shared with, for its owner. */
 export const treeReadersSchema = z.object({
   items: z.array(z.object({ handle: handleSchema })).max(TREE_LIMITS.readers),
+  /** The invitations that nobody has accepted yet, oldest first. */
+  invited: z.array(sentInviteSchema).max(TREE_LIMITS.readers),
+  /** Where the tree is on the website, to put in a message. Null when the API was not told where that is. */
+  address: httpUrlSchema.nullable(),
 });
 export type TreeReaders = z.infer<typeof treeReadersSchema>;
+
+/** Body of `POST /v1/me/trees/:id/invites`. */
+export const newInviteSchema = z.object({ email: emailAddressSchema });
+export type NewInvite = z.infer<typeof newInviteSchema>;
+
+/** What inviting somebody answers: who the tree is shared with now, and whether they were written to. */
+export const treeInvitedSchema = treeReadersSchema.extend({
+  /** False when this server sends no email, or could not send this one. The invitation is open either way. */
+  emailed: z.boolean(),
+});
+export type TreeInvited = z.infer<typeof treeInvitedSchema>;
+
+/**
+ * An invitation for an owner to send themselves, from their own mail program:
+ * a `mailto:` address with the message filled in. `until` is the last day it
+ * is open, already in words.
+ */
+export function inviteMailto({
+  email,
+  title,
+  address,
+  until,
+}: {
+  email: string;
+  title: string;
+  address: string | null;
+  until: string;
+}): string {
+  const body = [
+    `I put together a tree on Yggdrasil, “${title}”, and would like you to read it.`,
+    address ? `It is here: ${address}` : 'You find it in Yggdrasil under the trees shared with you.',
+    `To open it, sign in with this email address (${email}), or make an account with it and ` +
+      `confirm the address. The invitation is open until ${until}.`,
+  ].join('\r\n\r\n');
+  // The address is part of the path, where everything but its @ has to be escaped.
+  const to = encodeURIComponent(email).replace('%40', '@');
+  const subject = encodeURIComponent('A tree I would like to share with you');
+  return `mailto:${to}?subject=${subject}&body=${encodeURIComponent(body)}`;
+}
 
 /** A tree somebody shared with the signed-in account, as a list shows it. */
 export const sharedTreeSchema = z.object({
@@ -847,12 +908,38 @@ export const sharedTreeSchema = z.object({
   ownerHandle: handleSchema,
   storylineCount: countSchema,
   updatedAt: dateTimeSchema,
+  /** The account has not been told about it yet; see `seenTreesSchema`. */
+  isNew: z.boolean(),
 });
 export type SharedTree = z.infer<typeof sharedTreeSchema>;
 
-/** `GET /v1/me/shared-trees`, most recently changed first. */
-export const sharedTreeListSchema = z.object({ items: z.array(sharedTreeSchema) });
+/**
+ * An invitation to read a tree, as the person who got it sees it. Accepting
+ * it is up to them, because it shows the tree's owner the handle that goes
+ * with the email address they wrote to.
+ */
+export const treeInvitationSchema = z.object({
+  /** The tree's id. An address has at most one invitation to a tree. */
+  id: idSchema,
+  title: z.string(),
+  ownerHandle: handleSchema,
+  expiresAt: dateTimeSchema,
+  isNew: z.boolean(),
+});
+export type TreeInvitation = z.infer<typeof treeInvitationSchema>;
+
+/** `GET /v1/me/shared-trees`. */
+export const sharedTreeListSchema = z.object({
+  /** Most recently changed first. */
+  items: z.array(sharedTreeSchema),
+  /** Invitations to the account's confirmed email address that it has not answered. */
+  invitations: z.array(treeInvitationSchema),
+});
 export type SharedTreeList = z.infer<typeof sharedTreeListSchema>;
+
+/** Body of `POST /v1/me/shared-trees/seen`: the trees and invitations the person has now been told about. */
+export const seenTreesSchema = z.object({ ids: z.array(idSchema).min(1).max(100) });
+export type SeenTrees = z.infer<typeof seenTreesSchema>;
 
 /** Body of `POST /v1/me/shared-trees/:id/report`. */
 export const treeReportSchema = z.object({

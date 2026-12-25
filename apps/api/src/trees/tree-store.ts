@@ -1,4 +1,4 @@
-import type { WrittenPoint, WrittenStatus } from '@yggdrasil/shared';
+import { TREE_LIMITS, type WrittenPoint, type WrittenStatus } from '@yggdrasil/shared';
 
 /** What the scene draws of a written entry. Its text is kept apart; see `StoredNodeText`. */
 export interface StoredNode {
@@ -20,6 +20,25 @@ export interface StoredStoryline {
   nodes: StoredNode[];
 }
 
+/**
+ * An invitation to read the tree, for whoever confirms that an email address
+ * is theirs. It is kept against the address and nothing else, so that nobody
+ * has to be told whether the address has an account.
+ */
+export interface StoredInvite {
+  id: string;
+  /** In lower case. A tree holds one invitation per address. */
+  email: string;
+  invitedAt: string;
+  /** The person has been told about it. */
+  seen: boolean;
+  /**
+   * The person said no. It is kept until it lapses, and its owner sees no
+   * difference: they are not told, and cannot ask again in the meantime.
+   */
+  declined: boolean;
+}
+
 /** A personal tree as it is kept: whose it is, who may read it, and what is on it. */
 export interface StoredTree {
   id: string;
@@ -32,9 +51,27 @@ export interface StoredTree {
   storylines: StoredStoryline[];
   /** Account ids of the people it is shared with, in the order they were added. */
   readerIds: string[];
+  /** Those of `readerIds` who have not been told yet that it is shared with them. */
+  unseenBy: string[];
+  /** Invitations nobody has accepted, oldest first. Lapsed ones may be among them; see `openInvites`. */
+  invites: StoredInvite[];
   createdAt: string;
   updatedAt: string;
 }
+
+const INVITE_MS = TREE_LIMITS.inviteDays * 24 * 60 * 60 * 1000;
+
+/** When an invitation lapses. */
+export const inviteExpiry = (invite: StoredInvite): string =>
+  new Date(Date.parse(invite.invitedAt) + INVITE_MS).toISOString();
+
+/**
+ * The invitations that have not lapsed. Nothing runs on a timer here, so a
+ * lapsed one is ignored from its last day on, and removed when who the tree
+ * is shared with next changes.
+ */
+export const openInvites = (tree: StoredTree, now = Date.now()): StoredInvite[] =>
+  tree.invites.filter((invite) => Date.parse(invite.invitedAt) + INVITE_MS > now);
 
 /**
  * The part of a written entry that is read only when it is opened. Kept apart
@@ -61,6 +98,12 @@ export abstract class TreeStore {
 
   /** Trees shared with the account, at most `limit` of them, in no particular order. */
   abstract listSharedWith(readerId: string, limit: number): Promise<StoredTree[]>;
+
+  /**
+   * Trees with an invitation for an email address, at most `limit` of them, in
+   * no particular order. The invitation may have lapsed or been declined.
+   */
+  abstract listInviting(email: string, limit: number): Promise<StoredTree[]>;
 
   abstract find(id: string): Promise<StoredTree | null>;
 
@@ -97,6 +140,9 @@ export abstract class TreeStore {
 
   /** Takes the account off every tree shared with it, for when the account itself is deleted. */
   abstract removeReader(readerId: string): Promise<void>;
+
+  /** Removes every invitation for an email address, for when the account it belongs to is deleted. */
+  abstract removeInvites(email: string): Promise<void>;
 }
 
 const nodeIds = (tree: StoredTree) =>
@@ -124,6 +170,13 @@ export class MemoryTreeStore extends TreeStore {
   async listSharedWith(readerId: string, limit: number): Promise<StoredTree[]> {
     return [...this.byId.values()]
       .filter((tree) => tree.readerIds.includes(readerId))
+      .slice(0, limit)
+      .map((tree) => structuredClone(tree));
+  }
+
+  async listInviting(email: string, limit: number): Promise<StoredTree[]> {
+    return [...this.byId.values()]
+      .filter((tree) => tree.invites.some((invite) => invite.email === email))
       .slice(0, limit)
       .map((tree) => structuredClone(tree));
   }
@@ -176,6 +229,13 @@ export class MemoryTreeStore extends TreeStore {
   async removeReader(readerId: string): Promise<void> {
     for (const tree of this.byId.values()) {
       tree.readerIds = tree.readerIds.filter((id) => id !== readerId);
+      tree.unseenBy = tree.unseenBy.filter((id) => id !== readerId);
+    }
+  }
+
+  async removeInvites(email: string): Promise<void> {
+    for (const tree of this.byId.values()) {
+      tree.invites = tree.invites.filter((invite) => invite.email !== email);
     }
   }
 }
