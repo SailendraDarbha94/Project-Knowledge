@@ -357,12 +357,15 @@ describe('email through a mail server', () => {
     const got: string[] = [];
     const server = createServer((socket) => {
       let inMessage = false;
+      /** The message so far: its end can arrive on its own. */
+      let message = '';
       socket.write('220 test\r\n');
       socket.on('data', (data) => {
         const text = data.toString();
         got.push(text);
         if (inMessage) {
-          if (!text.endsWith('\r\n.\r\n')) return;
+          message += text;
+          if (!message.endsWith('\r\n.\r\n')) return;
           inMessage = false;
           socket.write('250 taken\r\n');
         } else if (text.startsWith('RCPT') && !accepts) {

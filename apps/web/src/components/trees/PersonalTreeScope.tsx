@@ -11,9 +11,12 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { ConfirmEmail } from '@/components/account/AccountDialog';
 import { useAccount } from '@/components/account/AccountProvider';
 import { useShowTree } from '@/components/universe/TreeProvider';
 import { fetchTree, TreeApiError } from '@/lib/trees/api';
+import { Dialog } from './Dialog';
+import { acceptingShows, AnswerInvitation } from './Invitation';
 import { TreesDialog } from './TreesDialog';
 import { useTrees } from './TreesProvider';
 
@@ -52,10 +55,13 @@ export function PersonalTreeScope({
   children: ReactNode;
 }) {
   const { account, idToken } = useAccount();
-  const { trees } = useTrees();
+  const { trees, shared, invitations, markSeen } = useTrees();
   const show = useShowTree();
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' });
   const [signingIn, setSigningIn] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  /** Counts the invitations accepted here: each lets the reader see a tree they could not see before. */
+  const [accepted, setAccepted] = useState(0);
 
   const signedIn = account.status === 'signedIn';
   const who = signedIn ? account.email : null;
@@ -101,7 +107,16 @@ export function PersonalTreeScope({
     return () => {
       cancelled = true;
     };
-  }, [who, id, revision, idToken]);
+  }, [who, id, revision, accepted, idToken]);
+
+  // Whoever has the tree open need not be told that it was shared with them.
+  const isNews = loaded.status === 'ready' && shared?.some((tree) => tree.id === id && tree.isNew);
+  useEffect(() => {
+    if (isNews) markSeen([id]);
+  }, [isNews, id, markSeen]);
+
+  const invitation = invitations.find((each) => each.id === id);
+  const unconfirmed = account.status === 'signedIn' && !account.emailVerified;
 
   // With no tree of the reader's to show, the public one stands behind the page.
   const cannotShow =
@@ -133,7 +148,8 @@ export function PersonalTreeScope({
       {(account.status === 'signedOut' || account.status === 'unconfigured') && (
         <div className="tree-bar">
           <span>
-            This is somebody’s own tree. Sign in to see it, if it is yours or was shared with you.
+            This is somebody’s own tree. Sign in to see it, if it is yours, was shared with you, or
+            you were invited to it.
           </span>
           {account.status === 'signedOut' && (
             <button type="button" aria-haspopup="dialog" onClick={() => setSigningIn(true)}>
@@ -144,13 +160,44 @@ export function PersonalTreeScope({
       )}
       {/* Gone once signed in: the tree is then behind it. */}
       {signingIn && !signedIn && <TreesDialog onClose={() => setSigningIn(false)} />}
-      {signedIn && cannotShow && (
+      {signedIn && loaded.status === 'missing' && invitation && (
+        <div className="tree-bar" role="status">
+          <span>
+            <strong>@{invitation.ownerHandle}</strong> invites you to read{' '}
+            <strong>{invitation.title}</strong>. {acceptingShows(invitation)}
+          </span>
+          <span className="tree-bar__actions">
+            <AnswerInvitation
+              invitation={invitation}
+              onAccepted={() => setAccepted((count) => count + 1)}
+            />
+          </span>
+        </div>
+      )}
+      {/* Not before it is known whether there is an invitation. */}
+      {signedIn && loaded.status === 'missing' && !invitation && shared && (
         <div className="tree-bar" role="alert">
           <span>
-            {loaded.status === 'missing'
-              ? 'This tree could not be found. It may have been deleted, or not be shared with you.'
-              : 'This tree could not be loaded. Reload the page to try again.'}
+            {unconfirmed
+              ? 'This tree could not be found. If you were invited to it, confirm your email address first.'
+              : `This tree could not be found. It may have been deleted, or not be shared with you. You are signed in as ${who}.`}
           </span>
+          {unconfirmed && (
+            <button type="button" aria-haspopup="dialog" onClick={() => setConfirming(true)}>
+              Confirm it
+            </button>
+          )}
+          <Link href="/">Back to the world tree</Link>
+        </div>
+      )}
+      {confirming && unconfirmed && (
+        <Dialog label="Confirm your email" onClose={() => setConfirming(false)}>
+          {() => <ConfirmEmail email={account.email} />}
+        </Dialog>
+      )}
+      {signedIn && loaded.status === 'failed' && (
+        <div className="tree-bar" role="alert">
+          <span>This tree could not be loaded. Reload the page to try again.</span>
           <Link href="/">Back to the world tree</Link>
         </div>
       )}

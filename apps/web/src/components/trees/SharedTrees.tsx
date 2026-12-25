@@ -6,8 +6,10 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Note, useTask } from '@/components/account/AccountDialog';
 import { useAccount } from '@/components/account/AccountProvider';
+import { formatDay } from '@/lib/format';
 import { personalTreeHref } from '@/lib/links';
 import { Dialog } from './Dialog';
+import { AnswerInvitation } from './Invitation';
 import { storylinesWord } from './TreesDialog';
 import { useTrees } from './TreesProvider';
 
@@ -118,9 +120,24 @@ export function LeaveTree({
 }
 
 function SharedTrees({ close }: { close: () => void }) {
-  const { shared, reloadShared } = useTrees();
+  const { shared, invitations, reloadShared, markSeen } = useTrees();
+  const router = useRouter();
+  /** What was new when it came up here. It stays marked until this is closed. */
+  const [news, setNews] = useState<readonly string[]>([]);
   // Somebody may have shared another one since the page was opened.
   useEffect(reloadShared, [reloadShared]);
+  useEffect(() => {
+    const unseen = [...invitations, ...(shared ?? [])].filter((tree) => tree.isNew);
+    if (unseen.length === 0) return;
+    const ids = unseen.map((tree) => tree.id);
+    setNews((before) => [...before, ...ids]);
+    markSeen(ids);
+  }, [shared, invitations, markSeen]);
+
+  const open = (id: string) => {
+    close();
+    router.push(personalTreeHref(id));
+  };
 
   return (
     <>
@@ -129,7 +146,38 @@ function SharedTrees({ close }: { close: () => void }) {
         Trees other people put together and share with you. Nobody has reviewed what they wrote on
         them.
       </p>
-      {shared?.length === 0 && (
+      {invitations.length > 0 && (
+        <>
+          <h3>Invitations</h3>
+          <ul className="tree-list">
+            {invitations.map((invitation) => (
+              <li key={invitation.id} className="tree-list__row">
+                <span>
+                  <strong>
+                    {invitation.title}
+                    {news.includes(invitation.id) && <em>New</em>}
+                  </strong>
+                  <small>
+                    @{invitation.ownerHandle} · open until{' '}
+                    {formatDay(invitation.expiresAt.slice(0, 10))}
+                  </small>
+                </span>
+                <span className="tree-list__actions">
+                  <AnswerInvitation
+                    invitation={invitation}
+                    onAccepted={() => open(invitation.id)}
+                  />
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="account__lead">
+            If you accept, the person who invited you sees your handle. If you do not, they are not
+            told.
+          </p>
+        </>
+      )}
+      {shared?.length === 0 && invitations.length === 0 && (
         <p className="account__lead">Nobody shares a tree with you any more.</p>
       )}
       {shared && shared.length > 0 && (
@@ -137,7 +185,10 @@ function SharedTrees({ close }: { close: () => void }) {
           {shared.map((tree) => (
             <li key={tree.id}>
               <Link href={personalTreeHref(tree.id)} onClick={close}>
-                <strong>{tree.title}</strong>
+                <strong>
+                  {tree.title}
+                  {news.includes(tree.id) && <em>New</em>}
+                </strong>
                 <small>
                   @{tree.ownerHandle} · {storylinesWord(tree.storylineCount)}
                 </small>
@@ -150,13 +201,23 @@ function SharedTrees({ close }: { close: () => void }) {
   );
 }
 
-/** "Shared trees" in the header, once somebody shares one with the reader. */
+export function SharedTreesDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog label="Shared trees" onClose={onClose}>
+      {(close) => <SharedTrees close={close} />}
+    </Dialog>
+  );
+}
+
+/** "Shared trees" in the header, once somebody shares one with the reader or invites them. */
 export function SharedTreesButton({ current }: { current: boolean }) {
   const { account } = useAccount();
-  const { shared } = useTrees();
+  const { shared, invitations } = useTrees();
   const [open, setOpen] = useState(false);
   if (account.status !== 'signedIn') return null;
-  if (!open && !current && !shared?.length) return null;
+  if (!open && !current && !shared?.length && invitations.length === 0) return null;
+  // An invitation counts until it is answered, a shared tree until it has been seen.
+  const waiting = invitations.length + (shared ?? []).filter((tree) => tree.isNew).length;
 
   return (
     <>
@@ -167,12 +228,14 @@ export function SharedTreesButton({ current }: { current: boolean }) {
         onClick={() => setOpen(true)}
       >
         Shared trees
+        {waiting > 0 && (
+          <span className="realm-nav__count">
+            {waiting}
+            <span className="sr-only"> new</span>
+          </span>
+        )}
       </button>
-      {open && (
-        <Dialog label="Shared trees" onClose={() => setOpen(false)}>
-          {(close) => <SharedTrees close={close} />}
-        </Dialog>
-      )}
+      {open && <SharedTreesDialog onClose={() => setOpen(false)} />}
     </>
   );
 }

@@ -18,18 +18,18 @@ type Message = { kind: 'error' | 'info'; text: string } | null;
 
 /**
  * Runs one action at a time for a form: disables it while busy and reports the
- * outcome in words.
+ * outcome in words: `done`, or what the work itself has to say.
  */
 export function useTask() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
 
-  const run = async (work: () => Promise<void>, done?: string) => {
+  const run = async (work: () => Promise<string | void>, done?: string) => {
     setBusy(true);
     setMessage(null);
     try {
-      await work();
-      if (done) setMessage({ kind: 'info', text: done });
+      const text = (await work()) ?? done;
+      if (text) setMessage({ kind: 'info', text });
     } catch (error) {
       setMessage({
         kind: 'error',
