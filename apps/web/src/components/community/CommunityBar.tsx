@@ -1,15 +1,17 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Note, useTask } from '@/components/account/AccountDialog';
 import { useAccount } from '@/components/account/AccountProvider';
 import { Dialog } from '@/components/trees/Dialog';
 import { usePersonalTree } from '@/components/trees/PersonalTreeScope';
 import { ReportForm } from '@/components/trees/ReportForm';
+import { BlockPerson } from '@/components/trees/SharedTrees';
 import { fetchLike, reportToModerators, setLike } from '@/lib/community/api';
 import { formatCount, formatDay } from '@/lib/format';
-import { storylineHref } from '@/lib/links';
+import { communityHref, storylineHref } from '@/lib/links';
 import { Confirmed, useSigned } from './account';
 import { CommentsDialog } from './Comments';
 import { useCommunityTree } from './CommunityTreeScope';
@@ -35,9 +37,10 @@ export function CommunityBar() {
   const { card, count } = useCommunityTree();
   const { account } = useAccount();
   const signed = useSigned();
+  const router = useRouter();
   const task = useTask();
   const [liked, setLiked] = useState(false);
-  const [open, setOpen] = useState<'like' | 'comments' | 'report' | null>(null);
+  const [open, setOpen] = useState<'like' | 'comments' | 'report' | 'block' | null>(null);
   const close = () => setOpen(null);
 
   // Next keeps recently visited routes mounted but hidden, state included.
@@ -106,6 +109,11 @@ export function CommunityBar() {
               Report
             </button>
           )}
+          {account.status === 'signedIn' && !own && (
+            <button type="button" aria-haspopup="dialog" onClick={() => setOpen('block')}>
+              Block @{card.authorHandle}
+            </button>
+          )}
         </span>
         <Note message={task.message} />
       </div>
@@ -157,6 +165,20 @@ export function CommunityBar() {
                 close={done}
               />
             </Confirmed>
+          )}
+        </Dialog>
+      )}
+      {open === 'block' && (
+        <Dialog label={`Block @${card.authorHandle}`} onClose={close}>
+          {(done) => (
+            <BlockPerson
+              handle={card.authorHandle}
+              onBlocked={() => {
+                done();
+                router.push(communityHref());
+              }}
+              close={done}
+            />
           )}
         </Dialog>
       )}

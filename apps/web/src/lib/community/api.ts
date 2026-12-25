@@ -3,7 +3,6 @@
  * for everybody and needs no token; what a person does there carries theirs.
  */
 import {
-  blockedListSchema,
   commentPageSchema,
   commentSchema,
   communityLikeSchema,
@@ -101,9 +100,4 @@ export async function reportToModerators(
 ): Promise<void> {
   const path = commentId ? `me/community/${id}/comments/${commentId}` : `me/community/${id}`;
   await call(`${path}/report`, token, { method: 'POST', body: { reason } });
-}
-
-/** The handles of the people this person blocked. */
-export async function listBlocked(token: string): Promise<string[]> {
-  return blockedListSchema.parse(await call('me/blocks', token)).items.map(({ handle }) => handle);
 }

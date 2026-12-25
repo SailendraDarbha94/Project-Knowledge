@@ -57,7 +57,11 @@ export function ShareTree({ tree, close }: { tree: PersonalTreeSummary; close: (
         The people you add can read everything on <strong>{tree.title}</strong>, also what you
         write on it later. They cannot change it.
       </p>
-      {account.status === 'signedIn' && !account.emailVerified ? (
+      {tree.takenDown ? (
+        <p className="account__note" role="status">
+          This tree was taken down, so it cannot be shared. The people below cannot see it either.
+        </p>
+      ) : account.status === 'signedIn' && !account.emailVerified ? (
         <ConfirmEmail email={account.email} />
       ) : (
         <form className="account__form" onSubmit={submit} noValidate>

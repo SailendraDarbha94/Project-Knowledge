@@ -26,7 +26,7 @@ export default async function DeleteAccountPage() {
       <p>
         <strong>Removed for good:</strong> your email address and password, your handle and
         settings, your own trees, the ones you published, your likes and comments, and the
-        suggestions you have sent.
+        suggestions and reports you have sent.
       </p>
       <p>
         <strong>Kept for a while:</strong> an internal id and the time of the deletion, with

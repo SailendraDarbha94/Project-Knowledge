@@ -7,6 +7,7 @@ import { useAccount } from '@/components/account/AccountProvider';
 import { Dialog } from '@/components/trees/Dialog';
 import { usePersonalTree } from '@/components/trees/PersonalTreeScope';
 import { ReportForm } from '@/components/trees/ReportForm';
+import { BlockPerson } from '@/components/trees/SharedTrees';
 import {
   addComment,
   deleteComment,
@@ -91,12 +92,14 @@ function CommentRow({
   comment,
   onDelete,
   onReport,
+  onBlock,
 }: {
   comment: Comment;
   /** Given to its writer, and to whoever published the tree. */
   onDelete?: () => Promise<void>;
   /** Given to everybody signed in but its writer. */
   onReport?: () => void;
+  onBlock?: () => void;
 }) {
   const [asking, setAsking] = useState(false);
   const task = useTask();
@@ -129,6 +132,11 @@ function CommentRow({
             Report<span className="sr-only"> the comment by @{comment.authorHandle}</span>
           </button>
         )}
+        {onBlock && !asking && (
+          <button type="button" onClick={onBlock}>
+            Block<span className="sr-only"> @{comment.authorHandle}</span>
+          </button>
+        )}
       </div>
       <Note message={task.message} />
     </li>
@@ -147,6 +155,7 @@ export function CommentsDialog({ onClose }: { onClose: () => void }) {
   const [failed, setFailed] = useState(false);
   const [hidden, setHidden] = useState<TakenDownComments['items']>([]);
   const [reporting, setReporting] = useState<Comment | null>(null);
+  const [blocking, setBlocking] = useState<string | null>(null);
   const [text, setText] = useState('');
   const more = useTask();
 
@@ -220,6 +229,12 @@ export function CommentsDialog({ onClose }: { onClose: () => void }) {
             }
             close={() => setReporting(null)}
           />
+        ) : blocking ? (
+          <BlockPerson
+            handle={blocking}
+            onBlocked={() => setBlocking(null)}
+            close={() => setBlocking(null)}
+          />
         ) : (
           <>
             <h2>Comments</h2>
@@ -253,6 +268,11 @@ export function CommentsDialog({ onClose }: { onClose: () => void }) {
                     }
                     onReport={
                       me && me !== comment.authorHandle ? () => setReporting(comment) : undefined
+                    }
+                    onBlock={
+                      me && me !== comment.authorHandle
+                        ? () => setBlocking(comment.authorHandle)
+                        : undefined
                     }
                   />
                 ))}

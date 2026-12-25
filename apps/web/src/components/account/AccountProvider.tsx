@@ -129,7 +129,8 @@ const SIGN_IN_MESSAGES: Record<string, string> = {
 /** Turns whatever went wrong into a sentence a person can act on. */
 function explain(error: unknown): Error {
   if (error instanceof AccountApiError) {
-    if (error.status === 409) return new Error(`${error.message}.`);
+    // The API's own words: the handle is taken, the account is suspended, or too much at once.
+    if ([403, 409, 429].includes(error.status)) return new Error(`${error.message}.`);
     if (error.status === 400) {
       return new Error('Use 3 to 24 lower-case letters, digits or underscores.');
     }

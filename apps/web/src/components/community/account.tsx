@@ -1,9 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import { ConfirmEmail, SignInForm } from '@/components/account/AccountDialog';
 import { useAccount } from '@/components/account/AccountProvider';
-import { listBlocked } from '@/lib/community/api';
+import { useTrees } from '@/components/trees/TreesProvider';
 import { explainTreeError } from '@/lib/trees/api';
 
 /** Makes a call with the reader's sign-in, and turns a refusal into a sentence they can act on. */
@@ -24,36 +24,21 @@ export function useSigned() {
   );
 }
 
-const NOBODY: ReadonlySet<string> = new Set();
-
 /**
  * The handles of the people the reader blocked. The public pages are the same
  * for everybody, so what those people made is left out here, in the browser.
  */
 export function useBlockedHandles(): ReadonlySet<string> {
-  const { account, idToken } = useAccount();
-  const who = account.status === 'signedIn' ? account.email : null;
-  const [blocked, setBlocked] = useState(NOBODY);
+  const { account } = useAccount();
+  const { blocked, loadBlocked } = useTrees();
+  const signedIn = account.status === 'signedIn';
 
   useEffect(() => {
-    setBlocked(NOBODY);
-    if (who === null) return;
-    let cancelled = false;
-    idToken()
-      .then(listBlocked)
-      .then(
-        (handles) => {
-          if (!cancelled) setBlocked(new Set(handles));
-        },
-        // Without the list everything is shown, as to anybody else.
-        () => {},
-      );
-    return () => {
-      cancelled = true;
-    };
-  }, [who, idToken]);
+    // Without the list everything is shown, as to anybody else.
+    if (signedIn && blocked === null) loadBlocked().catch(() => {});
+  }, [signedIn, blocked, loadBlocked]);
 
-  return blocked;
+  return useMemo(() => new Set(blocked), [blocked]);
 }
 
 /**

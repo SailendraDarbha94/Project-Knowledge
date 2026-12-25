@@ -3,6 +3,7 @@
  * Each carries their sign-in token; the API answers for nobody else's trees.
  */
 import {
+  blockedListSchema,
   branchDetailSchema,
   nodeDetailSchema,
   personalTreeListSchema,
@@ -11,6 +12,7 @@ import {
   sharedTreeListSchema,
   treeReadersSchema,
   writtenEntrySavedSchema,
+  type BlockedList,
   type BranchDetail,
   type NewStoryline,
   type NodeDetail,
@@ -215,6 +217,23 @@ export async function reportSharedTree(
   reason: string,
 ): Promise<void> {
   await authed(token, `/me/shared-trees/${treeId}/report`, { method: 'POST', body: { reason } });
+}
+
+/** The people this person blocked. */
+export async function listBlocked(token: string): Promise<BlockedList> {
+  return blockedListSchema.parse(await authed(token, '/me/blocks'));
+}
+
+export async function blockPerson(token: string, handle: string): Promise<BlockedList> {
+  return blockedListSchema.parse(
+    await authed(token, `/me/blocks/${encodeURIComponent(handle)}`, { method: 'PUT' }),
+  );
+}
+
+export async function unblockPerson(token: string, handle: string): Promise<BlockedList> {
+  return blockedListSchema.parse(
+    await authed(token, `/me/blocks/${encodeURIComponent(handle)}`, { method: 'DELETE' }),
+  );
 }
 
 /**

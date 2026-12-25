@@ -20,7 +20,13 @@ export function AccountButton() {
   }
 
   const signedIn = account.status === 'signedIn';
-  const needsAttention = signedIn && !account.emailVerified;
+  const attention = !signedIn
+    ? null
+    : account.me?.suspension
+      ? 'account suspended'
+      : account.emailVerified
+        ? null
+        : 'email not confirmed';
 
   return (
     <>
@@ -32,9 +38,9 @@ export function AccountButton() {
       >
         {signedIn ? (
           <>
-            {needsAttention && <i aria-hidden />}
+            {attention && <i aria-hidden />}
             {account.me ? `@${account.me.handle}` : 'Account'}
-            {needsAttention && <span className="sr-only"> (email not confirmed)</span>}
+            {attention && <span className="sr-only"> ({attention})</span>}
           </>
         ) : (
           'Sign in'

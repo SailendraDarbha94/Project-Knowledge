@@ -1,6 +1,13 @@
-import { NODE_ORDERS, type NodeOrder } from '@yggdrasil/shared';
-import { useState, type ReactNode } from 'react';
+import {
+  handleSchema,
+  MAX_BLOCKED,
+  NODE_ORDERS,
+  type NodeOrder,
+  type Restriction,
+} from '@yggdrasil/shared';
+import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { formatDay } from '../format';
 import {
   Actions,
   Choice,
@@ -13,6 +20,7 @@ import {
   useTask,
 } from '../forms';
 import { colors } from '../theme';
+import { useTrees } from '../trees/TreesProvider';
 import { useAccount, type AccountState } from './AccountProvider';
 import { authEmulatorUrl, emulatorOutOfReach } from './config';
 
@@ -234,6 +242,110 @@ function NodeOrderRow({ nodeOrder }: { nodeOrder: NodeOrder }) {
   );
 }
 
+/** The people this person blocked, with the way to block somebody and to let them back. */
+function BlockedRow() {
+  const { blocked: handles, loadBlocked, block, unblock } = useTrees();
+  const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState('');
+  const task = useTask();
+
+  useEffect(() => {
+    loadBlocked().catch(() => setFailed(true));
+  }, [loadBlocked]);
+
+  if (!open || !handles) {
+    return (
+      <Row label="Blocked">
+        <View style={styles.rowLine}>
+          <Text style={styles.value}>
+            {!handles
+              ? failed
+                ? 'Could not load'
+                : 'Loading…'
+              : handles.length === 0
+                ? 'Nobody'
+                : `${handles.length} ${handles.length === 1 ? 'person' : 'people'}`}
+          </Text>
+          {handles && (
+            <PlainButton
+              quiet
+              label={handles.length === 0 ? 'Block someone' : 'Change'}
+              accessibilityLabel={
+                handles.length === 0 ? 'Block someone' : 'Change the people you blocked'
+              }
+              onPress={() => setOpen(true)}
+            />
+          )}
+        </View>
+      </Row>
+    );
+  }
+
+  const add = () =>
+    void task.run(async () => {
+      const wanted = handleSchema.safeParse(draft.trim().replace(/^@/, '').toLowerCase());
+      if (!wanted.success) {
+        throw new Error('A handle is 3 to 24 lower-case letters, digits or underscores.');
+      }
+      await block(wanted.data);
+      setDraft('');
+    });
+
+  return (
+    <Row label="Blocked">
+      {handles.map((handle) => (
+        <View key={handle} style={styles.rowLine}>
+          <Text style={styles.value}>@{handle}</Text>
+          <PlainButton
+            quiet
+            label="Unblock"
+            accessibilityLabel={`Unblock @${handle}`}
+            disabled={task.busy}
+            onPress={() => void task.run(() => unblock(handle))}
+          />
+        </View>
+      ))}
+      {handles.length < MAX_BLOCKED && (
+        <Field
+          label="Handle of the person to block"
+          prefix="@"
+          value={draft}
+          onChangeText={setDraft}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="off"
+          returnKeyType="done"
+          onSubmitEditing={add}
+          hint="You do not see what somebody you block publishes or writes in the community tab, and they cannot like or comment on what you publish. You cannot share trees with each other, and what you shared before stops being shared. They are not told."
+        />
+      )}
+      <Actions>
+        {handles.length < MAX_BLOCKED && (
+          <PlainButton label="Block" onPress={add} disabled={task.busy} />
+        )}
+        <PlainButton quiet label="Close" onPress={() => setOpen(false)} disabled={task.busy} />
+      </Actions>
+      <Note message={task.message} />
+    </Row>
+  );
+}
+
+/** Tells somebody that their account is suspended, why, and what they can still do. */
+function Suspended({ suspension }: { suspension: Restriction }) {
+  return (
+    <Note
+      message={{
+        kind: 'error',
+        text:
+          `Your account has been suspended since ${formatDay(suspension.since)}. ` +
+          `The reason given: “${suspension.reason}” You can read, and delete what is yours, ` +
+          'but not add or change anything. Nobody else sees the trees you shared or published, or your comments.',
+      }}
+    />
+  );
+}
+
 /** What deleting removes, and the password that confirms it. */
 function DeleteAccountForm({
   email,
@@ -259,9 +371,9 @@ function DeleteAccountForm({
     <View style={[styles.confirm, styles.delete]}>
       <Text style={styles.confirmTitle}>Delete your account</Text>
       <Text style={styles.confirmText}>
-        This removes your handle and settings, your own trees, the suggestions you have sent, and
-        your email address and password. It goes from the website too, happens at once and cannot be
-        undone.
+        This removes your handle and settings, your own trees, what you published, your likes and
+        comments, the suggestions and reports you have sent, and your email address and password.
+        It goes from the website too, happens at once and cannot be undone.
       </Text>
       <Field
         label="Your password, to confirm"
@@ -306,6 +418,7 @@ function AccountView({ account, onDeleted }: { account: SignedIn; onDeleted: () 
 
   return (
     <>
+      {account.me?.suspension && <Suspended suspension={account.me.suspension} />}
       {account.me ? (
         <HandleRow handle={account.me.handle} />
       ) : (
@@ -329,6 +442,7 @@ function AccountView({ account, onDeleted }: { account: SignedIn; onDeleted: () 
         </Row>
       )}
       {account.me && <NodeOrderRow nodeOrder={account.me.nodeOrder} />}
+      {account.me && <BlockedRow />}
       {account.meFailed && (
         <View style={styles.confirm}>
           <Text style={[styles.confirmText, { color: colors.danger }]}>

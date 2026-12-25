@@ -5,6 +5,7 @@
  * never rendered into the shared HTML.
  */
 import {
+  blockedListSchema,
   branchDetailSchema,
   branchListSchema,
   nodeDetailSchema,
@@ -14,6 +15,7 @@ import {
   sharedTreeListSchema,
   treeReadersSchema,
   writtenEntrySavedSchema,
+  type BlockedList,
   type BranchDetail,
   type BranchStats,
   type NewStoryline,
@@ -37,7 +39,10 @@ export class TreeApiError extends Error {
   }
 }
 
-/** One call to the API. `token` is null for what anybody may read. */
+/**
+ * One call to the API. `token` is null for what anybody may read. Resolves to
+ * the parsed body, or to null for an answer that has none.
+ */
 export async function call(
   path: string,
   token: string | null,
@@ -272,4 +277,21 @@ export async function reportSharedTree(
   reason: string,
 ): Promise<void> {
   await call(`me/shared-trees/${treeId}/report`, token, { method: 'POST', body: { reason } });
+}
+
+/** The people this person blocked. */
+export async function listBlocked(token: string): Promise<BlockedList> {
+  return blockedListSchema.parse(await call('me/blocks', token));
+}
+
+export async function blockPerson(token: string, handle: string): Promise<BlockedList> {
+  return blockedListSchema.parse(
+    await call(`me/blocks/${encodeURIComponent(handle)}`, token, { method: 'PUT' }),
+  );
+}
+
+export async function unblockPerson(token: string, handle: string): Promise<BlockedList> {
+  return blockedListSchema.parse(
+    await call(`me/blocks/${encodeURIComponent(handle)}`, token, { method: 'DELETE' }),
+  );
 }

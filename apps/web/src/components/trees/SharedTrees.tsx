@@ -76,6 +76,52 @@ export function LeaveTree({
   );
 }
 
+/** Keeps a person away from the reader: the one who shared a tree, published one or commented on one. */
+export function BlockPerson({
+  handle,
+  onBlocked,
+  close,
+}: {
+  handle: string;
+  /** Leaves what they made, which the reader no longer sees. */
+  onBlocked: () => void;
+  close: () => void;
+}) {
+  const { block } = useTrees();
+  const task = useTask();
+
+  return (
+    <>
+      <h2>Block @{handle}</h2>
+      <p className="account__lead">
+        You will no longer see what <strong>@{handle}</strong> publishes or writes in the
+        community tab, and they cannot like or comment on what you publish. Neither of you can
+        share a tree with the other, and what you share now stops being shared. They are not told.
+        You can unblock them in your account.
+      </p>
+      <Note message={task.message} />
+      <button
+        type="button"
+        className="account__primary"
+        disabled={task.busy}
+        onClick={() =>
+          void task.run(async () => {
+            await block(handle);
+            onBlocked();
+          })
+        }
+      >
+        Block
+      </button>
+      <div className="account__links">
+        <button type="button" disabled={task.busy} onClick={close}>
+          Cancel
+        </button>
+      </div>
+    </>
+  );
+}
+
 function SharedTrees({ close }: { close: () => void }) {
   const { shared, reloadShared } = useTrees();
   // Somebody may have shared another one since the page was opened.
