@@ -168,7 +168,7 @@ describe('deleting an account', () => {
   });
 
   it('removes the trees the person published, and their likes and comments on others’', async () => {
-    const [ivy, jon] = [await person('uid-ivy'), await person('uid-jon')];
+    const [liv, max] = [await person('uid-liv'), await person('uid-max')];
     const publish = async (uid: string, treeId: string) => {
       const { slug } = toContent(demoGraph).storylines[0];
       const pinned = await call('PUT', `/me/trees/${treeId}/branches/${slug}`, uid);
@@ -179,12 +179,12 @@ describe('deleting an account', () => {
       });
       return publicationSchema.parse(made.body).card!.id;
     };
-    const [hers, his] = [await publish('uid-ivy', ivy.tree.id), await publish('uid-jon', jon.tree.id)];
-    expect((await call('PUT', `/me/community/${his}/like`, 'uid-ivy')).status).toBe(200);
-    const said = await call('POST', `/me/community/${his}/comments`, 'uid-ivy', { text: 'Said' });
+    const [hers, his] = [await publish('uid-liv', liv.tree.id), await publish('uid-max', max.tree.id)];
+    expect((await call('PUT', `/me/community/${his}/like`, 'uid-liv')).status).toBe(200);
+    const said = await call('POST', `/me/community/${his}/comments`, 'uid-liv', { text: 'Said' });
     expect(said.status).toBe(201);
 
-    expect((await call('DELETE', '/me', 'uid-ivy')).status).toBe(204);
+    expect((await call('DELETE', '/me', 'uid-liv')).status).toBe(204);
     expect((await call('GET', `/community/${hers}`)).status).toBe(404);
     expect((await call('GET', `/community/${his}`)).body.card).toMatchObject({
       likeCount: 0,
