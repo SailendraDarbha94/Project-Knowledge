@@ -14,6 +14,9 @@ import { colors, fonts } from '../theme';
 import { useResource } from '../useResource';
 import { Chip, Chips, Pending, Sheet, SheetBar, SheetBody } from './ui';
 
+/** Asks for the form that proposes a change to an entry: more on it, or a correction. */
+type Propose = (kind: 'new-info' | 'edit', node: NodeDetail) => void;
+
 function openLink(url: string): void {
   // Leaves the app for the phone's browser. Nothing to do if there is none.
   void Linking.openURL(url).catch(() => undefined);
@@ -131,11 +134,13 @@ function Detail({
   onOpenNode,
   onOpenBranch,
   onOpenTag,
+  onPropose,
 }: {
   node: NodeDetail;
   onOpenNode: (id: string) => void;
   onOpenBranch: (slug: string) => void;
   onOpenTag: (slug: string) => void;
+  onPropose: Propose;
 }) {
   const { branch } = node;
   return (
@@ -164,6 +169,27 @@ function Detail({
           ))}
         </Chips>
       )}
+      <View style={styles.actions}>
+        {/* New information only ever goes on the newest entry of a running storyline. */}
+        {node.isHead && (
+          <Pressable
+            onPress={() => onPropose('new-info', node)}
+            accessibilityRole="button"
+            hitSlop={4}
+            style={[styles.action, { borderColor: branch.color }]}
+          >
+            <Text style={[styles.actionText, { color: branch.color }]}>Add new info</Text>
+          </Pressable>
+        )}
+        <Pressable
+          onPress={() => onPropose('edit', node)}
+          accessibilityRole="button"
+          hitSlop={4}
+          style={styles.action}
+        >
+          <Text style={styles.actionText}>Suggest edit</Text>
+        </Pressable>
+      </View>
 
       <Section title="What happened">
         {node.points.map((point, index) => (
@@ -263,6 +289,7 @@ export function NodeSheet({
   onOpenBranch,
   onOpenTag,
   onShown,
+  onPropose,
 }: {
   id: string;
   height: number;
@@ -273,6 +300,8 @@ export function NodeSheet({
   onOpenTag: (slug: string) => void;
   /** Told which storyline is on show, so the tree behind can be the one that has it. */
   onShown: (branchSlug: string, realm: RealmSlug | null) => void;
+  /** Opens the form for a change to this entry. */
+  onPropose: Propose;
 }) {
   const resource = useResource(`node:${id}`, () => getNode(id));
   const node = resource.data;
@@ -295,12 +324,12 @@ export function NodeSheet({
           onOpenNode={onOpenNode}
           onOpenBranch={onOpenBranch}
           onOpenTag={onOpenTag}
+          onPropose={onPropose}
         />
       )}
     </Sheet>
   );
 }
-
 
 const styles = StyleSheet.create({
   entryLine: {
@@ -329,6 +358,25 @@ const styles = StyleSheet.create({
   },
   votes: {
     fontSize: 12,
+    color: colors.mute,
+  },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 14,
+  },
+  action: {
+    minHeight: 34,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+    borderRadius: 999,
+  },
+  actionText: {
+    fontSize: 13,
+    fontWeight: '600',
     color: colors.mute,
   },
   section: {
