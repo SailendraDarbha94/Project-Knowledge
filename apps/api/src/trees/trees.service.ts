@@ -10,33 +10,51 @@ import {
 } from '@yggdrasil/shared';
 import { v7 as uuidv7 } from 'uuid';
 import type { Account } from '../accounts/account-store.js';
+import { AccountsService } from '../accounts/accounts.service.js';
 import { GraphService } from '../graph/graph.service.js';
-import { TreeStore, type StoredTree } from './tree-store.js';
+import { TreeStore, type StoredNodeText, type StoredTree } from './tree-store.js';
+import { toBranch } from './written.js';
 
-/** Somebody else's tree is answered exactly like one that does not exist. */
-const noSuchTree = () => new NotFoundException('No such tree');
+/** A tree the caller may not see is answered exactly like one that does not exist. */
+export const noSuchTree = () => new NotFoundException('No such tree');
+
+/** Storylines on a tree: the pinned ones that still exist, and the written ones. */
+const full = (toDo: string) =>
+  new UnprocessableEntityException(
+    `This tree is full: it holds ${TREE_LIMITS.branches} storylines. Take one off to ${toDo}`,
+  );
 
 /**
  * Personal trees: up to three per account, each holding public storylines
- * its owner pinned. Only the owner can read or change one. Everything on a
- * tree is public content already, so nothing here needs review.
+ * its owner pinned and storylines they wrote. Only the owner can change one.
+ * They and the accounts they share it with can read it.
  */
 @Injectable()
 export class TreesService {
   constructor(
     private readonly store: TreeStore,
     private readonly graph: GraphService,
+    private readonly accounts: AccountsService,
   ) {}
 
   async list(account: Account): Promise<PersonalTreeSummary[]> {
     const trees = await this.store.listByOwner(account.id);
-    return trees.map((tree) => this.summary(tree));
+    return trees.map((tree) => this.summary(tree, account));
   }
 
   async create(account: Account, title: string): Promise<PersonalTreeSummary> {
     const now = new Date().toISOString();
     const tree = await this.store.create(
-      { id: uuidv7(), ownerId: account.id, title, slugs: [], createdAt: now, updatedAt: now },
+      {
+        id: uuidv7(),
+        ownerId: account.id,
+        title,
+        slugs: [],
+        storylines: [],
+        readerIds: [],
+        createdAt: now,
+        updatedAt: now,
+      },
       TREE_LIMITS.trees,
     );
     if (!tree) {
@@ -44,22 +62,43 @@ export class TreesService {
         `You already have ${TREE_LIMITS.trees} trees, which is the most an account can keep. Delete one to make another`,
       );
     }
-    return this.summary(tree);
+    return this.summary(tree, account);
   }
 
-  /** One tree with everything its scene draws. */
+  /** One tree with everything its scene draws, for its owner or somebody it is shared with. */
   async get(account: Account, id: string): Promise<PersonalTree> {
-    const tree = await this.store.find(id);
-    if (!tree || tree.ownerId !== account.id) throw noSuchTree();
-    const summary = this.summary(tree);
+    const tree = await this.readable(account, id);
+    let sharedBy: string | null = null;
+    if (tree.ownerId !== account.id) {
+      sharedBy = (await this.accounts.handlesOf([tree.ownerId])).get(tree.ownerId) ?? null;
+      // Whose tree it is must always be said, so one whose owner is gone is not shown.
+      if (sharedBy === null) throw noSuchTree();
+    }
+    const summary = this.summary(tree, account);
     return {
       ...summary,
-      tree: this.graph.personalTree(summary.branches, {
+      tree: this.graph.personalTree(summary.branches, tree.storylines.map(toBranch), {
         id: tree.id,
         title: tree.title,
         updatedAt: tree.updatedAt,
+        sharedBy,
       }),
     };
+  }
+
+  /** The tree as it is kept, when this account may read it. */
+  async readable(account: Account, id: string): Promise<StoredTree> {
+    const tree = await this.store.find(id);
+    if (!tree) throw noSuchTree();
+    if (tree.ownerId !== account.id && !tree.readerIds.includes(account.id)) throw noSuchTree();
+    return tree;
+  }
+
+  /** The tree as it is kept, when it is this account's own. */
+  async owned(account: Account, id: string): Promise<StoredTree> {
+    const tree = await this.store.find(id);
+    if (!tree || tree.ownerId !== account.id) throw noSuchTree();
+    return tree;
   }
 
   async rename(account: Account, id: string, title: string): Promise<PersonalTreeSummary> {
@@ -67,9 +106,9 @@ export class TreesService {
     return this.change(account, id, (tree) => ({ ...tree, title }));
   }
 
+  /** Deletes a tree with everything written on it, for everyone it was shared with too. */
   async delete(account: Account, id: string): Promise<void> {
-    const tree = await this.store.find(id);
-    if (!tree || tree.ownerId !== account.id) throw noSuchTree();
+    await this.owned(account, id);
     await this.store.delete(id);
   }
 
@@ -81,11 +120,7 @@ export class TreesService {
       // Storylines withdrawn since they were pinned stop counting against the limit here.
       const slugs = this.live(tree.slugs);
       if (slugs.includes(slug)) return tree;
-      if (slugs.length >= TREE_LIMITS.branches) {
-        throw new UnprocessableEntityException(
-          `This tree is full: it holds ${TREE_LIMITS.branches} storylines. Take one off to pin another`,
-        );
-      }
+      if (slugs.length + tree.storylines.length >= TREE_LIMITS.branches) throw full('pin another');
       return { ...tree, slugs: [...slugs, slug], updatedAt: new Date().toISOString() };
     });
   }
@@ -102,29 +137,48 @@ export class TreesService {
     });
   }
 
-  private async change(
+  /** Refuses to go on when a tree has no room for one more storyline. */
+  requireRoom(tree: StoredTree): void {
+    if (this.live(tree.slugs).length + tree.storylines.length >= TREE_LIMITS.branches) {
+      throw full('write another');
+    }
+  }
+
+  /** Changes a tree of the account's own in one step. `text` is stored with it; see `TreeStore.update`. */
+  async change(
     account: Account,
     id: string,
     change: (tree: StoredTree) => StoredTree,
+    text?: StoredNodeText,
   ): Promise<PersonalTreeSummary> {
-    const changed = await this.store.update(id, (tree) => {
-      if (tree.ownerId !== account.id) throw noSuchTree();
-      return change(tree);
-    });
+    const changed = await this.store.update(
+      id,
+      (tree) => {
+        if (tree.ownerId !== account.id) throw noSuchTree();
+        return change(tree);
+      },
+      text,
+    );
     if (!changed) throw noSuchTree();
-    return this.summary(changed);
+    return this.summary(changed, account);
   }
 
   /** The pinned slugs that still name a storyline on the site. */
-  private live(slugs: readonly string[]): string[] {
+  live(slugs: readonly string[]): string[] {
     return this.graph.pinnable(slugs).map((storyline) => storyline.slug);
   }
 
-  private summary(tree: StoredTree): PersonalTreeSummary {
+  private summary(tree: StoredTree, reader: Account): PersonalTreeSummary {
     return {
       id: tree.id,
       title: tree.title,
       branches: this.live(tree.slugs).slice(0, TREE_LIMITS.branches),
+      written: tree.storylines.map(({ nodes, ...storyline }) => ({
+        ...storyline,
+        nodeCount: nodes.length,
+      })),
+      // Who else reads a tree is its owner's business.
+      readerCount: tree.ownerId === reader.id ? tree.readerIds.length : null,
       createdAt: tree.createdAt,
       updatedAt: tree.updatedAt,
     };

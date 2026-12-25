@@ -1,23 +1,69 @@
-import type { CollectionReference, DocumentSnapshot, Firestore } from 'firebase-admin/firestore';
+import type {
+  CollectionReference,
+  DocumentReference,
+  DocumentSnapshot,
+  Firestore,
+} from 'firebase-admin/firestore';
+import { writtenPointSchema, writtenStatusSchema } from '@yggdrasil/shared';
 import { z } from 'zod';
-import { oldestFirst, TreeStore, type StoredTree } from './tree-store.js';
+import {
+  oldestFirst,
+  removedNodeIds,
+  TreeStore,
+  type StoredNodeText,
+  type StoredTree,
+} from './tree-store.js';
 
 /*
  * How personal trees are laid out in Firestore:
  *
- *   trees/{id}   one tree: its owner's account id, its title and the slugs pinned to it
+ *   trees/{id}                 one tree: its owner's account id, its title, the
+ *                              slugs pinned to it, the account ids it is shared
+ *                              with, and of each written storyline all that the
+ *                              scene draws
+ *   trees/{id}/nodes/{nodeId}  the points and sources of one written entry
  *
- * A tree with its pins is one document, so listing an account's trees costs
- * one read each and drawing one costs one read. Finding an account's trees
- * filters on one field by equality, which Firestore answers from its
- * automatic single-field index.
+ * So listing an account's trees costs one read each, drawing one costs one
+ * read, and opening a written entry one more. An account's own trees and the
+ * trees shared with it are each found by one field, which Firestore answers
+ * from its automatic single-field indexes.
+ *
+ * A tree at every limit, 16 written storylines of 30 entries with the longest
+ * headlines, stays under half of the 1 MiB a document may hold.
  */
 
 const treeDocSchema = z.object({
   ownerId: z.uuid(),
   title: z.string(),
   slugs: z.array(z.string()),
+  // Trees made before a person could write on them, or share them, have no such fields.
+  storylines: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        title: z.string(),
+        color: z.string(),
+        status: writtenStatusSchema,
+        nodes: z.array(
+          z.object({
+            id: z.uuid(),
+            headline: z.string(),
+            occurredOn: z.iso.date(),
+            occurredUntil: z.iso.date().nullable(),
+            causes: z.array(z.uuid()),
+          }),
+        ),
+      }),
+    )
+    .default([]),
+  readerIds: z.array(z.uuid()).default([]),
   createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+const nodeTextDocSchema = z.object({
+  points: z.array(writtenPointSchema),
+  causeNotes: z.array(z.object({ nodeId: z.uuid(), note: z.string() })),
   updatedAt: z.iso.datetime(),
 });
 
@@ -34,9 +80,24 @@ export class FirestoreTreeStore extends TreeStore {
     return snapshot.docs.map(fromDoc).sort(oldestFirst);
   }
 
+  async listSharedWith(readerId: string, limit: number): Promise<StoredTree[]> {
+    const snapshot = await this.trees
+      .where('readerIds', 'array-contains', readerId)
+      .limit(limit)
+      .get();
+    return snapshot.docs.map(fromDoc);
+  }
+
   async find(id: string): Promise<StoredTree | null> {
     const snapshot = await this.trees.doc(id).get();
     return snapshot.exists ? fromDoc(snapshot) : null;
+  }
+
+  async findNodeText(treeId: string, nodeId: string): Promise<StoredNodeText | null> {
+    const snapshot = await this.text(treeId, nodeId).get();
+    return snapshot.exists
+      ? { id: snapshot.id, ...nodeTextDocSchema.parse(snapshot.data()) }
+      : null;
   }
 
   async create(tree: StoredTree, limit: number): Promise<StoredTree | null> {
@@ -54,6 +115,7 @@ export class FirestoreTreeStore extends TreeStore {
   async update(
     id: string,
     change: (tree: StoredTree) => StoredTree,
+    text?: StoredNodeText,
   ): Promise<StoredTree | null> {
     const ref = this.trees.doc(id);
     return this.db.runTransaction(async (tx) => {
@@ -61,8 +123,13 @@ export class FirestoreTreeStore extends TreeStore {
       if (!snapshot.exists) return null;
       const before = fromDoc(snapshot);
       const after = change(before);
-      // Handed back untouched: nothing to write.
+      if (text) {
+        const { id: nodeId, ...doc } = text;
+        tx.set(this.text(id, nodeId), doc);
+      }
+      // Handed back untouched: nothing to write to the tree itself.
       if (after === before) return before;
+      for (const gone of removedNodeIds(before, after)) tx.delete(this.text(id, gone));
       const { id: _id, ...doc } = after;
       tx.set(ref, doc);
       return { id, ...doc };
@@ -70,7 +137,19 @@ export class FirestoreTreeStore extends TreeStore {
   }
 
   async delete(id: string): Promise<void> {
-    await this.trees.doc(id).delete();
+    const ref = this.trees.doc(id);
+    await this.db.runTransaction(async (tx) => {
+      const snapshot = await tx.get(ref);
+      if (!snapshot.exists) return;
+      // Deleting a document leaves the ones beneath it, so they are named one by one.
+      const texts = await tx.get(ref.collection('nodes'));
+      for (const text of texts.docs) tx.delete(text.ref);
+      tx.delete(ref);
+    });
+  }
+
+  private text(treeId: string, nodeId: string): DocumentReference {
+    return this.trees.doc(treeId).collection('nodes').doc(nodeId);
   }
 }
 

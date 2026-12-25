@@ -23,6 +23,9 @@ import { AccountStore, type Account } from './account-store.js';
  * that first checks the document is not there.
  */
 
+/** The most values Firestore takes in one `in` filter. */
+const IDS_PER_QUERY = 30;
+
 const accountDocSchema = z.object({
   id: z.uuid(),
   handle: z.string(),
@@ -47,6 +50,21 @@ export class FirestoreAccountStore extends AccountStore {
   async findByUid(uid: string): Promise<Account | null> {
     const snapshot = await this.users.doc(uid).get();
     return snapshot.exists ? fromDoc(snapshot) : null;
+  }
+
+  async findByHandle(handle: string): Promise<Account | null> {
+    const held = await this.handles.doc(handle).get();
+    const uid: unknown = held.get('uid');
+    return typeof uid === 'string' ? this.findByUid(uid) : null;
+  }
+
+  async findByIds(ids: readonly string[]): Promise<Account[]> {
+    const wanted = [...new Set(ids)];
+    const pages = [];
+    for (let i = 0; i < wanted.length; i += IDS_PER_QUERY) {
+      pages.push(this.users.where('id', 'in', wanted.slice(i, i + IDS_PER_QUERY)).get());
+    }
+    return (await Promise.all(pages)).flatMap((page) => page.docs.map(fromDoc));
   }
 
   async create(account: Account): Promise<Account | null> {

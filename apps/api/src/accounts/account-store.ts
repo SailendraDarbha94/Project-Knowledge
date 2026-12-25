@@ -25,6 +25,12 @@ export interface Account {
 export abstract class AccountStore {
   abstract findByUid(uid: string): Promise<Account | null>;
 
+  /** The account that holds a handle. Null for one that is free, or reserved. */
+  abstract findByHandle(handle: string): Promise<Account | null>;
+
+  /** The accounts with these ids, in no particular order. Ids nobody has are left out. */
+  abstract findByIds(ids: readonly string[]): Promise<Account[]>;
+
   /**
    * Stores a new account. Resolves to the account already held for that
    * sign-in when there is one, and to null when the handle is taken.
@@ -51,6 +57,14 @@ export class MemoryAccountStore extends AccountStore {
 
   async findByUid(uid: string): Promise<Account | null> {
     return this.byUid.get(uid) ?? null;
+  }
+
+  async findByHandle(handle: string): Promise<Account | null> {
+    return [...this.byUid.values()].find((account) => account.handle === handle) ?? null;
+  }
+
+  async findByIds(ids: readonly string[]): Promise<Account[]> {
+    return [...this.byUid.values()].filter((account) => ids.includes(account.id));
   }
 
   async create(account: Account): Promise<Account | null> {

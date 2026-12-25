@@ -5,17 +5,22 @@ import type {
   BranchNodesQuery,
   BranchRef,
   BranchSort,
+  BranchStats,
+  BranchSummary,
   Crossing,
   NodeDetail,
   NodeSummary,
   PersonalMark,
+  Point,
   Realm,
   RealmSlug,
   Tag,
   TagBranches,
   TagBranchesQuery,
   TreeSnapshot,
+  WrittenStatus,
 } from '@yggdrasil/shared';
+import { v5 as uuidv5 } from 'uuid';
 import { z } from 'zod';
 import { ascending, descending, type ContentIndex } from '../db/content-index.js';
 import type { ContentNode, Storyline } from '../db/content.js';
@@ -54,6 +59,16 @@ function decodeCursor(cursor: string): Cursor {
   }
 }
 
+/** A storyline a person wrote on their own tree, ready to be drawn beside the public ones. */
+export interface WrittenBranch {
+  id: string;
+  title: string;
+  color: string;
+  status: WrittenStatus;
+  /** Oldest first and numbered from 1. `causes` are the ids of the entries that led to each. */
+  nodes: (NodeSummary & { causes: readonly string[] })[];
+}
+
 const head = (storyline: Storyline) => storyline.nodes.at(-1)!;
 
 const summary = (node: ContentNode): NodeSummary => ({
@@ -69,6 +84,7 @@ const ref = (index: ContentIndex, storyline: Storyline): BranchRef => ({
   title: storyline.title,
   color: storyline.color,
   realm: index.realmOf(storyline),
+  written: false,
 });
 
 /** The newest few nodes of a storyline, newest first. */
@@ -91,6 +107,45 @@ function stats(index: ContentIndex, storyline: Storyline) {
     updates7d: storyline.updates7d,
     lastActivityAt: storyline.lastActivityAt,
     headNodeId: head(storyline).id,
+  };
+}
+
+/** The share of an entry's overlay that one cause its owner named takes. */
+const CAUSE_WEIGHT = 0.25;
+
+/** The namespace of the ids of links a person drew, so that one link keeps one id. */
+const CAUSE_LINKS = '1f0b7a52-3c86-4d19-9a54-6e2d8c07b3f1';
+
+/** A link from a cause to a written entry. The owner's note on it is read with the entry, not with the tree. */
+export const causeLink = (fromNodeId: string, toNodeId: string) => ({
+  id: uuidv5(`${fromNodeId}>${toNodeId}`, CAUSE_LINKS),
+  fromNodeId,
+  toNodeId,
+  weight: CAUSE_WEIGHT,
+  summary: '',
+});
+
+export const writtenRef = (storyline: Omit<WrittenBranch, 'nodes'>): BranchRef => ({
+  id: storyline.id,
+  slug: storyline.id,
+  title: storyline.title,
+  color: storyline.color,
+  realm: null,
+  written: true,
+});
+
+/** The same facts as `stats`, for a storyline nobody but its owner and their readers can watch. */
+export function writtenStats(storyline: WrittenBranch): BranchStats {
+  const last = storyline.nodes.at(-1)!;
+  return {
+    ...writtenRef(storyline),
+    status: storyline.status,
+    tags: [],
+    nodeCount: storyline.nodes.length,
+    watcherCount: 0,
+    updates7d: 0,
+    lastActivityAt: `${last.occurredOn}T12:00:00.000Z`,
+    headNodeId: last.id,
   };
 }
 
@@ -136,18 +191,75 @@ export class GraphService {
   }
 
   /**
-   * A tree of the storylines a person pinned, in the order they pinned them.
-   * Slugs that no longer name a storyline rising from the trunk are skipped:
-   * content can be withdrawn after it was pinned.
+   * A tree of the storylines a person pinned, in the order they pinned them,
+   * followed by the ones they wrote. Slugs that no longer name a storyline
+   * rising from the trunk are skipped: content can be withdrawn after it was
+   * pinned. Written storylines carry no tags, so they add no roots.
    */
-  personalTree(slugs: readonly string[], personal: PersonalMark): TreeSnapshot {
+  personalTree(
+    slugs: readonly string[],
+    written: readonly WrittenBranch[],
+    personal: PersonalMark,
+  ): TreeSnapshot {
     const index = this.content.current();
     const listed = this.pinnable(slugs);
-    return this.snapshot(index, listed, {
+    const tree = this.snapshot(index, listed, {
       realm: null,
       personal,
       tags: index.rootsOf(listed, TREE_TAGS),
     });
+    if (written.length === 0) return tree;
+
+    const branches = [
+      ...tree.branches,
+      ...written.map(
+        (storyline): BranchSummary => ({
+          ...writtenStats(storyline),
+          attachToNodeId: null,
+          nodes: storyline.nodes
+            .slice(-TREE_NODES_PER_BRANCH)
+            .reverse()
+            .map(({ causes: _causes, ...node }) => node),
+        }),
+      ),
+    ];
+    const shown = new Set(branches.flatMap((branch) => branch.nodes.map((node) => node.id)));
+    const influences = [...tree.influences];
+    const crossings = [...tree.crossings];
+    for (const node of written.flatMap((storyline) => storyline.nodes)) {
+      if (!shown.has(node.id)) continue;
+      for (const cause of node.causes) {
+        if (shown.has(cause)) influences.push(causeLink(cause, node.id));
+      }
+      // A cause whose storyline is not on the tree marks the entry, as a link between realms does.
+      const elsewhere = node.causes
+        .map((cause) => index.locate(cause)?.storyline)
+        .filter((from) => from && !tree.branches.some((branch) => branch.slug === from.slug))
+        .map((from) => index.realmOf(from!))
+        .find((realm) => realm !== null);
+      if (elsewhere) crossings.push({ nodeId: node.id, realm: elsewhere });
+    }
+    return {
+      ...tree,
+      branches,
+      influences,
+      crossings,
+      provenance: [...new Set([...tree.provenance, 'personal' as const])].sort(),
+    };
+  }
+
+  /** A public entry with the storyline it is in, for a written entry that names it as a cause. */
+  publicEntry(id: string): { branch: BranchRef; node: NodeSummary & { points: Point[] } } | null {
+    const index = this.content.current();
+    const located = index.locate(id);
+    if (!located) return null;
+    return {
+      branch: ref(index, located.storyline),
+      node: {
+        ...summary(located.node),
+        points: located.node.points.slice(0, INFLUENCE_POINTS),
+      },
+    };
   }
 
   /** The storylines these slugs name that can be pinned: ones that exist and rise from the trunk. */

@@ -106,8 +106,13 @@ const branchRefSchema = z.object({
   slug: slugSchema,
   title: z.string(),
   color: colorSchema,
-  /** The realm the storyline lives in. Null for one stored before realms existed. */
+  /** The realm the storyline lives in. Null for one stored before realms existed, and for a written one. */
   realm: realmSlugSchema.nullable(),
+  /**
+   * True for a storyline a person wrote on their own tree. It has no public
+   * page: it is read through that tree, and its slug is simply its id.
+   */
+  written: z.boolean().default(false),
 });
 export type BranchRef = z.infer<typeof branchRefSchema>;
 
@@ -121,9 +126,10 @@ export type BranchStatus = z.infer<typeof branchStatusSchema>;
 /**
  * Where content came from. `demo`: invented to exercise the product.
  * `ai_draft`: researched and written by AI, not yet checked by a person.
- * `reviewed`: checked by people.
+ * `reviewed`: checked by people. `personal`: written by one person on their
+ * own tree, and reviewed by nobody; never found on the public trees.
  */
-export const provenanceSchema = z.enum(['demo', 'ai_draft', 'reviewed']);
+export const provenanceSchema = z.enum(['demo', 'ai_draft', 'reviewed', 'personal']);
 export type Provenance = z.infer<typeof provenanceSchema>;
 
 const branchStatsSchema = branchRefSchema.extend({
@@ -172,9 +178,17 @@ export type Crossing = z.infer<typeof crossingSchema>;
 export const TREE_LIMITS = {
   /** Trees one account may keep. */
   trees: 3,
-  /** Storylines pinned to one tree. */
+  /** Storylines on one tree, the pinned ones and the written ones counted together. */
   branches: 16,
   titleChars: 60,
+  /** Accounts one tree may be shared with. */
+  readers: 20,
+  /** Entries in one written storyline. What one entry may hold is in `NODE_LIMITS`. */
+  nodes: 30,
+  /** Entries elsewhere on the tree that a written entry may name as what led to it. */
+  causes: 3,
+  causeNoteChars: 240,
+  reportChars: 500,
 } as const;
 
 const treeTitleSchema = z.string().trim().min(1).max(TREE_LIMITS.titleChars);
@@ -183,8 +197,10 @@ const treeTitleSchema = z.string().trim().min(1).max(TREE_LIMITS.titleChars);
 export const personalMarkSchema = z.object({
   id: idSchema,
   title: z.string(),
-  /** Changes whenever a storyline is pinned or taken off, so a scene knows to redraw. */
+  /** Changes whenever anything drawn on the tree does, so a scene knows to redraw. */
   updatedAt: dateTimeSchema,
+  /** The handle of the tree's owner, when it is somebody else's, shared with the reader. */
+  sharedBy: z.string().nullable().default(null),
 });
 export type PersonalMark = z.infer<typeof personalMarkSchema>;
 
@@ -193,7 +209,7 @@ export const treeSnapshotSchema = z.object({
   generatedAt: dateTimeSchema,
   /** The realm this tree shows. Null for the "Now" tree, which draws on every realm, and for a personal tree. */
   realm: realmSlugSchema.nullable(),
-  /** Set when this is a tree a person put together for themselves; null for the public trees. */
+  /** Set when this is a tree a person put together themselves; null for the public trees. */
   personal: personalMarkSchema.nullable().default(null),
   /** Every realm that has storylines, for moving between trees. */
   realms: z.array(realmSchema),
@@ -584,21 +600,61 @@ export const proposalSchema = z.object({
 export type Proposal = z.infer<typeof proposalSchema>;
 
 /*
- * Personal trees: a tree a signed-in person puts together for themselves.
- * For now it holds public storylines they pinned, so everything on it is
- * already public and it needs no review. Only its owner can read it.
+ * Personal trees: a tree a signed-in person puts together themselves. It holds
+ * public storylines they pinned and storylines they wrote. Nobody reviews it.
+ * Only its owner can change it, and only its owner and the accounts they
+ * share it with can read it.
  */
 
-/** A personal tree without its scene: enough to list it and to say what is pinned. */
+/** Whether a written storyline is still going. It never merges into another. */
+export const writtenStatusSchema = z.enum(['active', 'concluded']);
+export type WrittenStatus = z.infer<typeof writtenStatusSchema>;
+
+/**
+ * The colours a written storyline can take. A fixed list, because a thread is
+ * made of light: a dark or muddy colour would not show against the sky.
+ */
+export const STORYLINE_COLORS = [
+  '#ffcf7a',
+  '#ff8f6b',
+  '#ff7eb6',
+  '#c08bff',
+  '#6aa9ff',
+  '#4fd8e8',
+  '#5bd6a0',
+  '#c5e86c',
+] as const;
+export const storylineColorSchema = z.enum(STORYLINE_COLORS);
+export type StorylineColor = z.infer<typeof storylineColorSchema>;
+
+/** A storyline written on a personal tree, as the tree lists it. */
+export const writtenStorylineSchema = z.object({
+  id: idSchema,
+  title: z.string(),
+  color: colorSchema,
+  status: writtenStatusSchema,
+  nodeCount: countSchema,
+});
+export type WrittenStoryline = z.infer<typeof writtenStorylineSchema>;
+
+/** A personal tree without its scene: enough to list it and to say what is on it. */
 export const personalTreeSummarySchema = z.object({
   id: idSchema,
   title: z.string(),
   /** The pinned storylines, in the order they were pinned. */
   branches: z.array(slugSchema).max(TREE_LIMITS.branches),
+  /** The storylines written on it, oldest first. */
+  written: z.array(writtenStorylineSchema).max(TREE_LIMITS.branches),
+  /** How many accounts it is shared with. Null to anybody but its owner. */
+  readerCount: countSchema.nullable(),
   createdAt: dateTimeSchema,
   updatedAt: dateTimeSchema,
 });
 export type PersonalTreeSummary = z.infer<typeof personalTreeSummarySchema>;
+
+/** Storylines on a tree, pinned and written: what counts against `TREE_LIMITS.branches`. */
+export const storylineCount = (tree: Pick<PersonalTreeSummary, 'branches' | 'written'>): number =>
+  tree.branches.length + tree.written.length;
 
 /** `GET /v1/me/trees`: the account's trees, oldest first. */
 export const personalTreeListSchema = z.object({
@@ -606,7 +662,11 @@ export const personalTreeListSchema = z.object({
 });
 export type PersonalTreeList = z.infer<typeof personalTreeListSchema>;
 
-/** `GET /v1/me/trees/:id`: one tree with everything its scene draws. */
+/**
+ * `GET /v1/me/trees/:id`: one tree with everything its scene draws. Answers
+ * for the owner and for the accounts it is shared with; `tree.personal` says
+ * which the caller is.
+ */
 export const personalTreeSchema = personalTreeSummarySchema.extend({
   tree: treeSnapshotSchema,
 });
@@ -615,6 +675,102 @@ export type PersonalTree = z.infer<typeof personalTreeSchema>;
 /** Body of `POST /v1/me/trees` and of `PATCH /v1/me/trees/:id`. */
 export const personalTreeTitleSchema = z.object({ title: treeTitleSchema });
 export type PersonalTreeTitle = z.infer<typeof personalTreeTitleSchema>;
+
+/** One point of a written entry. A person's own note may leave out its date and its source. */
+export const writtenPointSchema = z.object({
+  date: dateSchema.nullable(),
+  text: z.string().trim().min(1).max(NODE_LIMITS.pointChars),
+  sourceUrl: httpUrlSchema.max(2000).nullable(),
+});
+export type WrittenPoint = z.infer<typeof writtenPointSchema>;
+
+/**
+ * What led to a written entry: an entry of another storyline, public or
+ * written on the same tree. Links run one way. Nothing public ever points
+ * into a personal tree.
+ */
+export const writtenCauseSchema = z.object({
+  nodeId: idSchema,
+  note: z.string().trim().max(TREE_LIMITS.causeNoteChars),
+});
+export type WrittenCause = z.infer<typeof writtenCauseSchema>;
+
+/**
+ * A written entry, whole: the body of `POST .../storylines/:id/nodes` and of
+ * `PUT .../nodes/:id`. Entries carry no position. A storyline runs in the
+ * order of their dates.
+ */
+export const writtenNodeSchema = z
+  .object({
+    headline: z.string().trim().min(1).max(NODE_LIMITS.headlineChars),
+    occurredOn: dateSchema,
+    occurredUntil: dateSchema.nullable().default(null),
+    points: z.array(writtenPointSchema).max(NODE_LIMITS.points).default([]),
+    causes: z.array(writtenCauseSchema).max(TREE_LIMITS.causes).default([]),
+  })
+  .refine((node) => node.occurredUntil === null || node.occurredUntil >= node.occurredOn, {
+    message: 'It cannot end before it begins',
+    path: ['occurredUntil'],
+  })
+  .refine((node) => new Set(node.causes.map((cause) => cause.nodeId)).size === node.causes.length, {
+    message: 'Each cause can be named once',
+    path: ['causes'],
+  });
+export type WrittenNode = z.infer<typeof writtenNodeSchema>;
+
+const writtenStorylineFieldsSchema = z.object({
+  title: z.string().trim().min(1).max(TREE_LIMITS.titleChars),
+  color: storylineColorSchema,
+  status: writtenStatusSchema,
+});
+
+/** Body of `POST /v1/me/trees/:id/storylines`. A storyline starts with its first entry, so none is ever empty. */
+export const newStorylineSchema = writtenStorylineFieldsSchema.extend({
+  first: writtenNodeSchema,
+});
+export type NewStoryline = z.infer<typeof newStorylineSchema>;
+
+/** Body of `PATCH /v1/me/trees/:id/storylines/:id`. */
+export const updateStorylineSchema = writtenStorylineFieldsSchema
+  .partial()
+  .refine((body) => Object.values(body).some((value) => value !== undefined), {
+    message: 'Nothing to change',
+  });
+export type UpdateStoryline = z.infer<typeof updateStorylineSchema>;
+
+/** What saving a written entry answers: where it is, and the tree as it now stands. */
+export const writtenEntrySavedSchema = z.object({
+  storylineId: idSchema,
+  nodeId: idSchema,
+  tree: personalTreeSummarySchema,
+});
+export type WrittenEntrySaved = z.infer<typeof writtenEntrySavedSchema>;
+
+/** `GET /v1/me/trees/:id/readers`: who the tree is shared with, for its owner. */
+export const treeReadersSchema = z.object({
+  items: z.array(z.object({ handle: handleSchema })).max(TREE_LIMITS.readers),
+});
+export type TreeReaders = z.infer<typeof treeReadersSchema>;
+
+/** A tree somebody shared with the signed-in account, as a list shows it. */
+export const sharedTreeSchema = z.object({
+  id: idSchema,
+  title: z.string(),
+  ownerHandle: handleSchema,
+  storylineCount: countSchema,
+  updatedAt: dateTimeSchema,
+});
+export type SharedTree = z.infer<typeof sharedTreeSchema>;
+
+/** `GET /v1/me/shared-trees`, most recently changed first. */
+export const sharedTreeListSchema = z.object({ items: z.array(sharedTreeSchema) });
+export type SharedTreeList = z.infer<typeof sharedTreeListSchema>;
+
+/** Body of `POST /v1/me/shared-trees/:id/report`. */
+export const treeReportSchema = z.object({
+  reason: z.string().trim().min(1).max(TREE_LIMITS.reportChars),
+});
+export type TreeReport = z.infer<typeof treeReportSchema>;
 
 /**
  * `GET /v1/branches`: every storyline a person can pin, for choosing from.

@@ -19,8 +19,21 @@ import {
   type ProposalStore,
   type StoredProposal,
 } from '../src/proposals/proposal-store.js';
+import { FirestoreReportStore } from '../src/trees/firestore-report-store.js';
 import { FirestoreTreeStore } from '../src/trees/firestore-tree-store.js';
-import { MemoryTreeStore, type StoredTree, type TreeStore } from '../src/trees/tree-store.js';
+import {
+  MemoryReportStore,
+  type ReportStore,
+  type StoredReport,
+} from '../src/trees/report-store.js';
+import {
+  MemoryTreeStore,
+  type StoredNode,
+  type StoredNodeText,
+  type StoredStoryline,
+  type StoredTree,
+  type TreeStore,
+} from '../src/trees/tree-store.js';
 
 /*
  * The same expectations for both kinds of store. The in-memory ones always
@@ -169,6 +182,28 @@ function accountStoreContract(open: () => Promise<AccountStore>) {
     expect(await store.create(account('uid-ada', 'another'))).toEqual(ada);
     // The handle offered the second time was not used up.
     expect(await store.create(account('uid-grace', 'another'))).not.toBeNull();
+  });
+
+  it('finds accounts by handle, and by id', async () => {
+    const ada = account('uid-ada', 'ada');
+    const grace = account('uid-grace', 'grace');
+    await store.create(ada);
+    await store.create(grace);
+    await store.reserveHandles(['mimir']);
+
+    expect(await store.findByHandle('ada')).toEqual(ada);
+    expect(await store.findByHandle('nobody')).toBeNull();
+    expect(await store.findByHandle('mimir')).toBeNull();
+    // By the handle it goes by now, not the one it had.
+    await store.rename('uid-ada', 'countess');
+    expect(await store.findByHandle('ada')).toBeNull();
+    expect((await store.findByHandle('countess'))?.id).toBe(ada.id);
+
+    // More ids than one Firestore query takes, most of them nobody's.
+    const ids = [grace.id, ...Array.from({ length: 40 }, () => randomUUID()), ada.id, grace.id];
+    const found = await store.findByIds(ids);
+    expect(found.map((each) => each.handle).sort()).toEqual(['countess', 'grace']);
+    expect(await store.findByIds([])).toEqual([]);
   });
 
   it('creates one account when the first requests arrive together', async () => {
@@ -368,11 +403,46 @@ function treeStoreContract(open: () => Promise<TreeStore>) {
   const tree = (ownerId: string, title = 'Mine'): StoredTree => {
     // Each a second after the last, so "oldest first" has something to go on.
     const at = new Date(Date.UTC(2026, 11, 1, 0, 0, made++)).toISOString();
-    return { id: randomUUID(), ownerId, title, slugs: [], createdAt: at, updatedAt: at };
+    return {
+      id: randomUUID(),
+      ownerId,
+      title,
+      slugs: [],
+      storylines: [],
+      readerIds: [],
+      createdAt: at,
+      updatedAt: at,
+    };
   };
 
+  const entry = (headline: string, causes: string[] = []): StoredNode => ({
+    id: randomUUID(),
+    headline,
+    occurredOn: '2026-12-01',
+    occurredUntil: null,
+    causes,
+  });
+  const storyline = (...nodes: StoredNode[]): StoredStoryline => ({
+    id: randomUUID(),
+    title: 'Written',
+    color: '#ffcf7a',
+    status: 'active',
+    nodes,
+  });
+  const textOf = (node: StoredNode, words = 'What happened'): StoredNodeText => ({
+    id: node.id,
+    points: [{ date: null, text: words, sourceUrl: null }],
+    causeNotes: node.causes.map((nodeId) => ({ nodeId, note: 'Because' })),
+    updatedAt: '2026-12-01T00:00:00.000Z',
+  });
+
   it('hands back exactly what was stored, and nothing for an id it does not hold', async () => {
-    const mine = { ...tree(randomUUID()), slugs: ['b', 'a'] };
+    const mine: StoredTree = {
+      ...tree(randomUUID()),
+      slugs: ['b', 'a'],
+      storylines: [storyline(entry('One'), entry('Two', [randomUUID()]))],
+      readerIds: [randomUUID(), randomUUID()],
+    };
     expect(await store.create(mine, 3)).toEqual(mine);
     expect(await store.find(mine.id)).toEqual(mine);
     expect(await store.find(randomUUID())).toBeNull();
@@ -449,6 +519,61 @@ function treeStoreContract(open: () => Promise<TreeStore>) {
     expect(await store.listByOwner(mine.ownerId)).toEqual([]);
     await store.delete(mine.id);
   });
+
+  it('keeps an entry’s text with the tree, and drops it when the entry goes', async () => {
+    const mine = tree(randomUUID());
+    await store.create(mine, 3);
+    const [one, two] = [entry('One'), entry('Two', [randomUUID()])];
+
+    const written = storyline(one);
+    await store.update(mine.id, (stored) => ({ ...stored, storylines: [written] }), textOf(one));
+    await store.update(
+      mine.id,
+      (stored) => ({ ...stored, storylines: [{ ...written, nodes: [one, two] }] }),
+      textOf(two),
+    );
+    expect(await store.findNodeText(mine.id, one.id)).toEqual(textOf(one));
+    expect(await store.findNodeText(mine.id, two.id)).toEqual(textOf(two));
+    expect(await store.findNodeText(randomUUID(), one.id)).toBeNull();
+
+    // New words for an entry replace its old ones, with the tree itself untouched.
+    await store.update(mine.id, (stored) => stored, textOf(one, 'Said better'));
+    expect((await store.findNodeText(mine.id, one.id))!.points[0].text).toBe('Said better');
+
+    // A refused change stores no text either.
+    await expect(
+      store.update(
+        mine.id,
+        () => {
+          throw new Error('refused');
+        },
+        textOf(one, 'Never kept'),
+      ),
+    ).rejects.toThrow('refused');
+    expect((await store.findNodeText(mine.id, one.id))!.points[0].text).toBe('Said better');
+
+    await store.update(mine.id, (stored) => ({
+      ...stored,
+      storylines: [{ ...written, nodes: [two] }],
+    }));
+    expect(await store.findNodeText(mine.id, one.id)).toBeNull();
+    expect(await store.findNodeText(mine.id, two.id)).toEqual(textOf(two));
+
+    await store.delete(mine.id);
+    expect(await store.findNodeText(mine.id, two.id)).toBeNull();
+  });
+
+  it('lists the trees shared with an account, and no others', async () => {
+    const bob = randomUUID();
+    const shared = { ...tree(randomUUID(), 'Shared'), readerIds: [randomUUID(), bob] };
+    const also = { ...tree(randomUUID(), 'Shared too'), readerIds: [bob] };
+    for (const each of [shared, also, tree(randomUUID()), tree(bob)]) await store.create(each, 3);
+
+    const listed = await store.listSharedWith(bob, 10);
+    expect(listed.map((each) => each.title).sort()).toEqual(['Shared', 'Shared too']);
+    expect(await store.listSharedWith(bob, 1)).toHaveLength(1);
+    expect(await store.listSharedWith(randomUUID(), 10)).toEqual([]);
+  });
 }
 
 describe('personal trees kept in memory', () => {
@@ -463,5 +588,53 @@ describe.skipIf(!emulator)('personal trees kept in Firestore', () => {
     const { app, db } = freshFirestore();
     apps.push(app);
     return new FirestoreTreeStore(db);
+  });
+});
+
+function reportStoreContract(open: () => Promise<{ store: ReportStore; all: () => Promise<StoredReport[]> }>) {
+  const report = (treeId: string, reporterId: string, reason: string): StoredReport => ({
+    id: randomUUID(),
+    treeId,
+    treeTitle: 'Reported',
+    ownerId: 'the-owner',
+    reporterId,
+    reason,
+    status: 'open',
+    createdAt: '2026-12-01T00:00:00.000Z',
+  });
+
+  it('keeps one report per reader and tree: the latest', async () => {
+    const { store, all } = await open();
+    const latest = report('tree-1', 'bob', 'Said again');
+    const others = [report('tree-1', 'cy', 'By another'), report('tree-2', 'bob', 'Another tree')];
+    for (const each of [report('tree-1', 'bob', 'Said once'), ...others, latest]) {
+      await store.put(each);
+    }
+    const byId = (a: StoredReport, b: StoredReport) => (a.id < b.id ? -1 : 1);
+    expect((await all()).sort(byId)).toEqual([...others, latest].sort(byId));
+  });
+}
+
+describe('reports kept in memory', () => {
+  reportStoreContract(async () => {
+    const store = new MemoryReportStore();
+    return { store, all: async () => [...store.reports.values()] };
+  });
+});
+
+describe.skipIf(!emulator)('reports kept in Firestore', () => {
+  const apps: App[] = [];
+  afterAll(() => Promise.all(apps.map((app) => deleteApp(app))));
+
+  reportStoreContract(async () => {
+    const { app, db } = freshFirestore();
+    apps.push(app);
+    return {
+      store: new FirestoreReportStore(db),
+      all: async () =>
+        (await db.collection('reports').get()).docs.map(
+          (doc) => ({ id: doc.id, ...doc.data() }) as StoredReport,
+        ),
+    };
   });
 });

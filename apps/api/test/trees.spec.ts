@@ -112,7 +112,12 @@ describe('personal trees', () => {
     expect(full.tree.branches).toEqual([]);
     expect(full.tree.tags).toEqual([]);
     expect(full.tree.realm).toBeNull();
-    expect(full.tree.personal).toEqual({ id: tree.id, title: 'Empty', updatedAt: tree.updatedAt });
+    expect(full.tree.personal).toEqual({
+      id: tree.id,
+      title: 'Empty',
+      updatedAt: tree.updatedAt,
+      sharedBy: null,
+    });
   });
 
   it('pins public storylines in the order asked, and draws them with their links', async () => {

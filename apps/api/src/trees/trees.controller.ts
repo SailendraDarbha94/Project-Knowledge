@@ -12,26 +12,35 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  handleSchema,
   personalTreeTitleSchema,
   slugSchema,
   type PersonalTree,
   type PersonalTreeList,
   type PersonalTreeSummary,
   type PersonalTreeTitle,
+  type TreeReaders,
 } from '@yggdrasil/shared';
 import { z } from 'zod';
 import type { Account } from '../accounts/account-store.js';
 import { AuthGuard, CurrentAccount } from '../accounts/auth.guard.js';
+import { SharingService } from './sharing.service.js';
 import { TreesService } from './trees.service.js';
 
 /** Personal data: no browser, proxy or CDN may keep a copy. */
 const PRIVATE = 'private, no-store';
 
-/** The signed-in account's own trees. Nobody else's are reachable from here. */
+/**
+ * The signed-in account's own trees. Of anybody else's, only one shared with
+ * the account can be read here, and none can be changed.
+ */
 @Controller('me/trees')
 @UseGuards(AuthGuard)
 export class TreesController {
-  constructor(private readonly trees: TreesService) {}
+  constructor(
+    private readonly trees: TreesService,
+    private readonly sharing: SharingService,
+  ) {}
 
   @Get()
   @Header('Cache-Control', PRIVATE)
@@ -98,5 +107,36 @@ export class TreesController {
     @Param('slug', { schema: slugSchema }) slug: string,
   ): Promise<PersonalTreeSummary> {
     return this.trees.unpin(account, id, slug);
+  }
+
+  /** Who the tree is shared with. */
+  @Get(':id/readers')
+  @Header('Cache-Control', PRIVATE)
+  readers(
+    @CurrentAccount() account: Account,
+    @Param('id', { schema: z.uuid() }) id: string,
+  ): Promise<TreeReaders> {
+    return this.sharing.readers(account, id);
+  }
+
+  /** Shares the tree, for reading only, with whoever goes by the handle. */
+  @Put(':id/readers/:handle')
+  @Header('Cache-Control', PRIVATE)
+  share(
+    @CurrentAccount() account: Account,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Param('handle', { schema: handleSchema }) handle: string,
+  ): Promise<TreeReaders> {
+    return this.sharing.share(account, id, handle);
+  }
+
+  @Delete(':id/readers/:handle')
+  @Header('Cache-Control', PRIVATE)
+  unshare(
+    @CurrentAccount() account: Account,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Param('handle', { schema: handleSchema }) handle: string,
+  ): Promise<TreeReaders> {
+    return this.sharing.unshare(account, id, handle);
   }
 }

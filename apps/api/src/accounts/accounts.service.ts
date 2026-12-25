@@ -70,6 +70,20 @@ export class AccountsService {
     throw new Error('Could not find a free handle for a new account');
   }
 
+  /** The account that goes by a handle, or null when nobody does. */
+  async findByHandle(handle: string): Promise<Account | null> {
+    // The store cannot be asked for these names, and nobody can hold one.
+    if (STORE_RESERVED.test(handle)) return null;
+    return this.store.findByHandle(handle);
+  }
+
+  /** The handles these accounts go by now, by account id. An account that is gone has none. */
+  async handlesOf(ids: readonly string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const accounts = await this.store.findByIds(ids);
+    return new Map(accounts.map((account) => [account.id, account.handle]));
+  }
+
   async rename(account: Account, handle: string): Promise<Account> {
     if (handle === account.handle) return account;
     if (RESERVED_HANDLES.has(handle) || STORE_RESERVED.test(handle)) {

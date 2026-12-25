@@ -1,4 +1,26 @@
-/** A personal tree as it is kept: who owns it, what it is called and what is pinned to it. */
+import type { WrittenPoint, WrittenStatus } from '@yggdrasil/shared';
+
+/** What the scene draws of a written entry. Its text is kept apart; see `StoredNodeText`. */
+export interface StoredNode {
+  id: string;
+  headline: string;
+  occurredOn: string;
+  occurredUntil: string | null;
+  /** Ids of the entries that led to it: public ones, or written ones on the same tree. */
+  causes: string[];
+}
+
+/** A storyline its owner wrote on the tree. */
+export interface StoredStoryline {
+  id: string;
+  title: string;
+  color: string;
+  status: WrittenStatus;
+  /** Never empty, and in no particular order: a written storyline runs in the order of its dates. */
+  nodes: StoredNode[];
+}
+
+/** A personal tree as it is kept: whose it is, who may read it, and what is on it. */
 export interface StoredTree {
   id: string;
   /** The owner's account id, not the sign-in provider's. */
@@ -6,20 +28,44 @@ export interface StoredTree {
   title: string;
   /** Slugs of the pinned public storylines, in the order they were pinned. */
   slugs: string[];
+  /** The storylines written on it, oldest first. */
+  storylines: StoredStoryline[];
+  /** Account ids of the people it is shared with, in the order they were added. */
+  readerIds: string[];
   createdAt: string;
   updatedAt: string;
 }
 
 /**
+ * The part of a written entry that is read only when it is opened. Kept apart
+ * from the tree so that drawing a tree stays one read of a small document,
+ * however much is written on it.
+ */
+export interface StoredNodeText {
+  /** The entry's id. */
+  id: string;
+  points: WrittenPoint[];
+  /** What the owner says about each cause, by the cause's entry id. A cause without a note is left out. */
+  causeNotes: { nodeId: string; note: string }[];
+  updatedAt: string;
+}
+
+/**
  * Where personal trees are kept. They belong to one account each and change
- * whenever their owner pins something, so they live in their own collection
+ * whenever their owner touches them, so they live in their own collection
  * and are read directly, never put in the content the API holds in memory.
  */
 export abstract class TreeStore {
   /** The account's trees, oldest first. */
   abstract listByOwner(ownerId: string): Promise<StoredTree[]>;
 
+  /** Trees shared with the account, at most `limit` of them, in no particular order. */
+  abstract listSharedWith(readerId: string, limit: number): Promise<StoredTree[]>;
+
   abstract find(id: string): Promise<StoredTree | null>;
+
+  /** A written entry's text. Null when the tree has no such entry. */
+  abstract findNodeText(treeId: string, nodeId: string): Promise<StoredNodeText | null>;
 
   /**
    * Stores a new tree, unless its owner already has `limit` of them: then it
@@ -32,20 +78,35 @@ export abstract class TreeStore {
    * Changes a tree in one step: reads it, hands it to `change`, and stores
    * what comes back. Resolves to null when there is no such tree. `change`
    * may throw to refuse, and then nothing is stored; handing the tree back
-   * untouched stores nothing either.
+   * untouched leaves the tree as it is.
+   *
+   * `text`, when given, is stored in the same step. An entry that the change
+   * takes off the tree loses its text in it too, so none is left behind.
    */
   abstract update(
     id: string,
     change: (tree: StoredTree) => StoredTree,
+    text?: StoredNodeText,
   ): Promise<StoredTree | null>;
 
-  /** Removes a tree. Removing one that is not there is not an error. */
+  /** Removes a tree and everything written on it. Removing one that is not there is not an error. */
   abstract delete(id: string): Promise<void>;
+}
+
+const nodeIds = (tree: StoredTree) =>
+  tree.storylines.flatMap((storyline) => storyline.nodes.map((node) => node.id));
+
+/** The entries that were on the tree before a change and are not after it. */
+export function removedNodeIds(before: StoredTree, after: StoredTree): string[] {
+  const left = new Set(nodeIds(after));
+  return nodeIds(before).filter((id) => !left.has(id));
 }
 
 /** Keeps personal trees in this process. They are gone on restart. */
 export class MemoryTreeStore extends TreeStore {
   private readonly byId = new Map<string, StoredTree>();
+  /** Entry texts, by tree id and then entry id. */
+  private readonly texts = new Map<string, Map<string, StoredNodeText>>();
 
   async listByOwner(ownerId: string): Promise<StoredTree[]> {
     return [...this.byId.values()]
@@ -54,9 +115,21 @@ export class MemoryTreeStore extends TreeStore {
       .map((tree) => structuredClone(tree));
   }
 
+  async listSharedWith(readerId: string, limit: number): Promise<StoredTree[]> {
+    return [...this.byId.values()]
+      .filter((tree) => tree.readerIds.includes(readerId))
+      .slice(0, limit)
+      .map((tree) => structuredClone(tree));
+  }
+
   async find(id: string): Promise<StoredTree | null> {
     const tree = this.byId.get(id);
     return tree ? structuredClone(tree) : null;
+  }
+
+  async findNodeText(treeId: string, nodeId: string): Promise<StoredNodeText | null> {
+    const text = this.texts.get(treeId)?.get(nodeId);
+    return text ? structuredClone(text) : null;
   }
 
   async create(tree: StoredTree, limit: number): Promise<StoredTree | null> {
@@ -71,16 +144,23 @@ export class MemoryTreeStore extends TreeStore {
   async update(
     id: string,
     change: (tree: StoredTree) => StoredTree,
+    text?: StoredNodeText,
   ): Promise<StoredTree | null> {
     const tree = this.byId.get(id);
     if (!tree) return null;
     const changed = change(structuredClone(tree));
     this.byId.set(id, structuredClone(changed));
+
+    const texts = this.texts.get(id) ?? new Map<string, StoredNodeText>();
+    for (const gone of removedNodeIds(tree, changed)) texts.delete(gone);
+    if (text) texts.set(text.id, structuredClone(text));
+    this.texts.set(id, texts);
     return structuredClone(changed);
   }
 
   async delete(id: string): Promise<void> {
     this.byId.delete(id);
+    this.texts.delete(id);
   }
 }
 

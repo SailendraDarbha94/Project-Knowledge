@@ -11,7 +11,9 @@ import { FirestoreContentStore } from './firestore-content-store.js';
 import { demoGraph } from './seed-data.js';
 import { FirestoreProposalStore } from '../proposals/firestore-proposal-store.js';
 import { MemoryProposalStore, ProposalStore } from '../proposals/proposal-store.js';
+import { FirestoreReportStore } from '../trees/firestore-report-store.js';
 import { FirestoreTreeStore } from '../trees/firestore-tree-store.js';
+import { MemoryReportStore, ReportStore } from '../trees/report-store.js';
 import { MemoryTreeStore, TreeStore } from '../trees/tree-store.js';
 
 export interface Stores {
@@ -19,6 +21,7 @@ export interface Stores {
   accounts: AccountStore;
   proposals: ProposalStore;
   trees: TreeStore;
+  reports: ReportStore;
   /** For the start-up log: where the data lives. */
   description: string;
   /** Lets a one-off command exit. The API itself runs until it is stopped. */
@@ -69,6 +72,7 @@ export async function openStores(
       accounts: new FirestoreAccountStore(db),
       proposals: new FirestoreProposalStore(db),
       trees: new FirestoreTreeStore(db),
+      reports: new FirestoreReportStore(db),
       description: env.FIRESTORE_EMULATOR_HOST
         ? `the Firestore emulator at ${env.FIRESTORE_EMULATOR_HOST}`
         : `Firestore in project "${env.FIREBASE_PROJECT_ID}"`,
@@ -91,6 +95,7 @@ export async function openStores(
     accounts,
     proposals: new MemoryProposalStore(),
     trees: new MemoryTreeStore(),
+    reports: new MemoryReportStore(),
     description: `memory, with ${
       graph.provenance === 'ai_draft' ? 'the AI-drafted storylines' : 'demo data'
     } (set DATABASE=firestore to keep accounts across restarts)`,
