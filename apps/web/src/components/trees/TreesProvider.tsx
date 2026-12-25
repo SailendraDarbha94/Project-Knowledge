@@ -1,6 +1,7 @@
 'use client';
 
 import type {
+  BlockedList,
   NewStoryline,
   PersonalTreeSummary,
   SharedTree,
@@ -21,6 +22,7 @@ import {
 } from 'react';
 import { useAccount } from '@/components/account/AccountProvider';
 import {
+  blockPerson,
   createEntry,
   createStoryline,
   createTree,
@@ -29,6 +31,7 @@ import {
   deleteTree,
   explainTreeError,
   leaveSharedTree,
+  listBlocked,
   listReaders,
   listSharedTrees,
   listTrees,
@@ -36,6 +39,7 @@ import {
   renameTree,
   reportSharedTree,
   shareTree,
+  unblockPerson,
   unpinBranch,
   unshareTree,
   updateEntry,
@@ -64,6 +68,13 @@ interface TreesState {
   readers(id: string): Promise<TreeReaders>;
   share(id: string, handle: string): Promise<TreeReaders>;
   unshare(id: string, handle: string): Promise<TreeReaders>;
+
+  /** The handles of the people they blocked. Null until something has asked for them with `loadBlocked`. */
+  blocked: string[] | null;
+  loadBlocked(): Promise<void>;
+  /** Blocks somebody: neither can share a tree with the other, and what they shared before stops. */
+  block(handle: string): Promise<void>;
+  unblock(handle: string): Promise<void>;
 
   /**
    * Counts what was written from this page, so that a storyline or an entry
@@ -102,13 +113,14 @@ export function TreesProvider({ children }: { children: ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   const [shared, setShared] = useState<SharedTree[] | null>(null);
   const [sharedAttempt, setSharedAttempt] = useState(0);
+  const [blocked, setBlocked] = useState<string[] | null>(null);
   const [edits, setEdits] = useState(0);
   /** Guards against an answer for whoever was signed in before. */
   const turn = useRef(0);
 
+  useEffect(() => setTrees(null), [who]);
   useEffect(() => {
     const mine = ++turn.current;
-    setTrees(null);
     setFailed(false);
     if (who === null) return;
     idToken()
@@ -125,7 +137,10 @@ export function TreesProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(() => setAttempt((count) => count + 1), []);
 
-  useEffect(() => setShared(null), [who]);
+  useEffect(() => {
+    setShared(null);
+    setBlocked(null);
+  }, [who]);
   useEffect(() => {
     if (who === null) return;
     let cancelled = false;
@@ -173,6 +188,8 @@ export function TreesProvider({ children }: { children: ReactNode }) {
       );
       return readers;
     };
+    const putBlocked = (list: BlockedList) =>
+      setBlocked(list.items.map((person) => person.handle));
     const dropShared = (id: string) =>
       setShared((all) => all && all.filter((tree) => tree.id !== id));
     return {
@@ -206,6 +223,17 @@ export function TreesProvider({ children }: { children: ReactNode }) {
       unshare: (id: string, handle: string) =>
         run(async (token) => counted(id, await unshareTree(token, id, handle)), UNFILLED.handle),
 
+      loadBlocked: () => run(async (token) => putBlocked(await listBlocked(token))),
+      block: (handle: string) =>
+        run(async (token) => {
+          putBlocked(await blockPerson(token, handle));
+          setShared((all) => all && all.filter((tree) => tree.ownerHandle !== handle));
+          // They are off this person's own trees too, which changes how many read each.
+          reload();
+        }, UNFILLED.handle),
+      unblock: (handle: string) =>
+        run(async (token) => putBlocked(await unblockPerson(token, handle)), UNFILLED.handle),
+
       writeStoryline: (treeId: string, storyline: NewStoryline) =>
         run(async (token) => {
           const saved = await createStoryline(token, treeId, storyline);
@@ -233,11 +261,11 @@ export function TreesProvider({ children }: { children: ReactNode }) {
       removeEntry: (treeId: string, nodeId: string) =>
         run(async (token) => wrote(await deleteEntry(token, treeId, nodeId))),
     };
-  }, [idToken]);
+  }, [idToken, reload]);
 
   const state = useMemo(
-    () => ({ trees, failed, reload, shared, reloadShared, edits, ...actions }),
-    [trees, failed, reload, shared, reloadShared, edits, actions],
+    () => ({ trees, failed, reload, shared, reloadShared, blocked, edits, ...actions }),
+    [trees, failed, reload, shared, reloadShared, blocked, edits, actions],
   );
   return <TreesContext value={state}>{children}</TreesContext>;
 }

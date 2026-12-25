@@ -1,7 +1,15 @@
 'use client';
 
-import { NODE_ORDERS, type NodeOrder } from '@yggdrasil/shared';
+import {
+  handleSchema,
+  MAX_BLOCKED,
+  NODE_ORDERS,
+  type NodeOrder,
+  type Restriction,
+} from '@yggdrasil/shared';
+import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useTrees } from '@/components/trees/TreesProvider';
 import {
   LOW_POWER_SETTINGS,
   setLowPowerSetting,
@@ -9,6 +17,8 @@ import {
   type LowPowerSetting,
 } from '@/components/universe/power';
 import { authEmulatorUrl } from '@/lib/account/config';
+import { formatMoment } from '@/lib/format';
+import { fetchQueue } from '@/lib/moderation/api';
 import { useAccount, type AccountState } from './AccountProvider';
 
 type SignedIn = Extract<AccountState, { status: 'signedIn' }>;
@@ -325,6 +335,153 @@ function LowPowerRow() {
   );
 }
 
+/** The people this person blocked, with the way to block somebody and to let them back. */
+function BlockedRow() {
+  const { blocked: handles, loadBlocked, block, unblock } = useTrees();
+  const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState('');
+  const task = useTask();
+
+  useEffect(() => {
+    loadBlocked().catch(() => setFailed(true));
+  }, [loadBlocked]);
+
+  if (!open || !handles) {
+    return (
+      <div className="account__row">
+        <dt>Blocked</dt>
+        <dd>
+          {!handles
+            ? failed
+              ? 'Could not load'
+              : 'Loading…'
+            : handles.length === 0
+              ? 'Nobody'
+              : `${handles.length} ${handles.length === 1 ? 'person' : 'people'}`}
+          {handles && (
+            <button type="button" onClick={() => setOpen(true)}>
+              {handles.length === 0 ? 'Block someone' : 'Change'}
+            </button>
+          )}
+        </dd>
+      </div>
+    );
+  }
+
+  const add = (event: FormEvent) => {
+    event.preventDefault();
+    void task.run(async () => {
+      const wanted = handleSchema.safeParse(draft.trim().replace(/^@/, '').toLowerCase());
+      if (!wanted.success) {
+        throw new Error('A handle is 3 to 24 lower-case letters, digits or underscores.');
+      }
+      await block(wanted.data);
+      setDraft('');
+    });
+  };
+
+  return (
+    <div className="account__row account__row--editing">
+      <dt>Blocked</dt>
+      <dd>
+        {handles.length > 0 && (
+          <ul className="account__people">
+            {handles.map((handle) => (
+              <li key={handle}>
+                @{handle}
+                <button
+                  type="button"
+                  disabled={task.busy}
+                  onClick={() => void task.run(() => unblock(handle))}
+                >
+                  Unblock<span className="sr-only"> @{handle}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {handles.length < MAX_BLOCKED && (
+          <form className="account__handle" onSubmit={add} noValidate>
+            <label>
+              <span className="sr-only">Handle of the person to block</span>
+              <span aria-hidden>@</span>
+              <input
+                name="block"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+              />
+            </label>
+            <button type="submit" disabled={task.busy}>
+              Block
+            </button>
+            <button type="button" disabled={task.busy} onClick={() => setOpen(false)}>
+              Close
+            </button>
+          </form>
+        )}
+        <small>
+          You and somebody you block cannot share trees with each other. What you shared before
+          stops being shared. They are not told.
+        </small>
+        <Note message={task.message} />
+      </dd>
+    </div>
+  );
+}
+
+/** For somebody who looks after the site: how much waits for them, and the way there. */
+function ReportsRow({ onLeave }: { onLeave: () => void }) {
+  const { idToken } = useAccount();
+  const [waiting, setWaiting] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    idToken()
+      .then(fetchQueue)
+      .then(
+        ({ items, more }) => {
+          if (cancelled) return;
+          setWaiting(
+            items.length === 0 ? 'Nothing waiting' : `${items.length}${more ? '+' : ''} waiting`,
+          );
+        },
+        () => {
+          if (!cancelled) setWaiting('Could not load');
+        },
+      );
+    return () => {
+      cancelled = true;
+    };
+  }, [idToken]);
+
+  return (
+    <div className="account__row">
+      <dt>Reports</dt>
+      <dd>
+        {waiting ?? 'Loading…'}
+        <Link href="/moderation" onClick={onLeave}>
+          Open
+        </Link>
+      </dd>
+    </div>
+  );
+}
+
+/** Tells somebody that their account is suspended, why, and what they can still do. */
+function Suspended({ suspension }: { suspension: Restriction }) {
+  return (
+    <p className="account__note" data-kind="error" role="alert">
+      Your account has been suspended since {formatMoment(suspension.since)}. The reason given:
+      “{suspension.reason}” You can read, and delete what is yours, but not add or change
+      anything. Nobody else sees the trees you shared.
+    </p>
+  );
+}
+
 export function ConfirmEmail({ email }: { email: string }) {
   const { resendVerification, recheck } = useAccount();
   const task = useTask();
@@ -399,8 +556,8 @@ function DeleteAccountForm({
     >
       <h3>Delete your account</h3>
       <p>
-        This removes your handle and settings, your own trees, the suggestions you have sent,
-        and your email address and password. It happens at once and cannot be undone.
+        This removes your handle and settings, your own trees, the suggestions and reports you
+        have sent, and your email address and password. It happens at once and cannot be undone.
       </p>
       <form className="account__form" onSubmit={submit}>
         <label>
@@ -445,10 +602,13 @@ function AccountView({
   account,
   startDeleting,
   onDeleted,
+  onLeave,
 }: {
   account: SignedIn;
   startDeleting: boolean;
   onDeleted: () => void;
+  /** Closes the dialog on the way to another page. */
+  onLeave: () => void;
 }) {
   const { signOut, recheck } = useAccount();
   const [deleting, setDeleting] = useState(startDeleting);
@@ -457,6 +617,7 @@ function AccountView({
   return (
     <>
       <h2>Your account</h2>
+      {account.me?.suspension && <Suspended suspension={account.me.suspension} />}
       <dl className="account__details">
         {account.me ? (
           <HandleRow handle={account.me.handle} />
@@ -484,6 +645,8 @@ function AccountView({
         {account.me && <NodeOrderRow nodeOrder={account.me.nodeOrder} />}
         {account.me && <SparklesRow sparkles={account.me.sparkles} />}
         <LowPowerRow />
+        {account.me && <BlockedRow />}
+        {account.me?.moderator && <ReportsRow onLeave={onLeave} />}
       </dl>
       {account.meFailed && (
         <p className="account__note" data-kind="error" role="alert">
@@ -575,6 +738,7 @@ export function AccountDialog({
         account={account}
         startDeleting={startDeleting}
         onDeleted={() => setDeleted(true)}
+        onLeave={() => dialog.current?.close()}
       />
     );
   } else if (deleted) body = <Deleted onClose={() => dialog.current?.close()} />;
