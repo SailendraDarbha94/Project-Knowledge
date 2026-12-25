@@ -1,6 +1,6 @@
 'use client';
 
-import { TREE_LIMITS, type PersonalTreeSummary } from '@yggdrasil/shared';
+import { storylineCount, TREE_LIMITS, type PersonalTreeSummary } from '@yggdrasil/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
@@ -12,6 +12,8 @@ import { useTrees } from './TreesProvider';
 
 export const storylinesWord = (count: number) =>
   `${count} ${count === 1 ? 'storyline' : 'storylines'}`;
+
+export const entriesWord = (count: number) => `${count} ${count === 1 ? 'entry' : 'entries'}`;
 
 /** Names a new tree and makes it. Tells the caller which tree was made. */
 export function NewTreeForm({
@@ -82,8 +84,9 @@ function MyTrees({ close }: { close: () => void }) {
     <>
       <h2>My trees</h2>
       <p className="account__lead">
-        A tree of your own holds the storylines you choose to follow, up to{' '}
-        {TREE_LIMITS.branches} on each. Only you can see it.
+        A tree of your own holds the public storylines you choose to follow and the ones you
+        write yourself, up to {TREE_LIMITS.branches} on each. Only you can see it, and the people
+        you share it with.
       </p>
       <TreesPending />
       {trees && trees.length > 0 && (
@@ -92,7 +95,10 @@ function MyTrees({ close }: { close: () => void }) {
             <li key={tree.id}>
               <Link href={personalTreeHref(tree.id)} onClick={close}>
                 <strong>{tree.title}</strong>
-                <small>{storylinesWord(tree.branches.length)}</small>
+                <small>
+                  {storylinesWord(storylineCount(tree))}
+                  {tree.readerCount ? ' · shared' : ''}
+                </small>
               </Link>
             </li>
           ))}
@@ -129,8 +135,8 @@ export function TreesDialog({ onClose }: { onClose: () => void }) {
         ) : (
           <>
             <p className="account__lead">
-              Sign in to keep trees of your own: the storylines you choose, on a tree only you
-              can see.
+              Sign in to keep trees of your own, with the storylines you choose and the ones you
+              write, and to see the trees others share with you.
             </p>
             <SignInForm />
           </>

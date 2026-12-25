@@ -7,9 +7,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
+import { useAccount } from '@/components/account/AccountProvider';
 
 /** When the tree already on screen may stay, although the page names another. */
 export interface Keep {
@@ -50,9 +52,13 @@ function sameTree(a: TreeSnapshot, b: TreeSnapshot): boolean {
  * reader's own tree: a storyline pinned to it opens on it.
  */
 export function TreeProvider({ children }: { children: ReactNode }) {
+  const { account } = useAccount();
   const [tree, setTree] = useState<TreeSnapshot | null>(null);
+  /** The last public tree a page named, whether or not it was put on screen. */
+  const named = useRef<TreeSnapshot | null>(null);
 
   const show = useCallback((next: TreeSnapshot, keep?: Keep) => {
+    if (!next.personal) named.current = next;
     setTree((current) => {
       if (!current) return next;
       if (sameTree(current, next)) {
@@ -69,6 +75,13 @@ export function TreeProvider({ children }: { children: ReactNode }) {
       return next;
     });
   }, []);
+
+  // A personal tree goes from the screen with the person who could read it,
+  // also when the page over it is a public storyline's.
+  const signedOut = account.status === 'signedOut';
+  useEffect(() => {
+    if (signedOut) setTree((current) => (current?.personal ? named.current : current));
+  }, [signedOut]);
 
   const state = useMemo(() => ({ tree, show }), [tree, show]);
   return <TreeContext value={state}>{children}</TreeContext>;

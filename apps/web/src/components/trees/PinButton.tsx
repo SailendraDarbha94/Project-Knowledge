@@ -1,6 +1,6 @@
 'use client';
 
-import { TREE_LIMITS, type PersonalTreeSummary } from '@yggdrasil/shared';
+import { storylineCount, TREE_LIMITS, type PersonalTreeSummary } from '@yggdrasil/shared';
 import { useState } from 'react';
 import { Note, SignInForm, useTask } from '@/components/account/AccountDialog';
 import { useAccount } from '@/components/account/AccountProvider';
@@ -12,7 +12,7 @@ function TreeRow({ tree, slug }: { tree: PersonalTreeSummary; slug: string }) {
   const { pin, unpin } = useTrees();
   const task = useTask();
   const pinned = tree.branches.includes(slug);
-  const full = !pinned && tree.branches.length >= TREE_LIMITS.branches;
+  const full = !pinned && storylineCount(tree) >= TREE_LIMITS.branches;
 
   return (
     <li>
@@ -28,7 +28,7 @@ function TreeRow({ tree, slug }: { tree: PersonalTreeSummary; slug: string }) {
           <small>
             {full
               ? `Full: it holds ${TREE_LIMITS.branches} storylines`
-              : `${tree.branches.length} of ${TREE_LIMITS.branches} storylines`}
+              : `${storylineCount(tree)} of ${TREE_LIMITS.branches} storylines`}
           </small>
         </span>
       </label>

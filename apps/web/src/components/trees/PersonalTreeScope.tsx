@@ -1,0 +1,218 @@
+'use client';
+
+import type { PersonalTree, PersonalTreeSummary, TreeSnapshot } from '@yggdrasil/shared';
+import Link from 'next/link';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { useAccount } from '@/components/account/AccountProvider';
+import { useShowTree } from '@/components/universe/TreeProvider';
+import { fetchTree, TreeApiError } from '@/lib/trees/api';
+import { TreesDialog } from './TreesDialog';
+import { useTrees } from './TreesProvider';
+
+/** The personal tree that a page is about. */
+interface PersonalTreeState {
+  /** What is on it. For the reader's own tree this follows every change they make at once. */
+  tree: PersonalTreeSummary;
+  /** What the scene draws of it. */
+  scene: TreeSnapshot;
+  /** The handle of its owner, when it is somebody else's. */
+  sharedBy: string | null;
+}
+
+const PersonalTreeContext = createContext<PersonalTreeState | null>(null);
+
+type Loaded =
+  | { status: 'loading' | 'missing' | 'failed' }
+  | { status: 'ready'; tree: PersonalTree };
+
+/** Whether the server's answer means the reader cannot see it, rather than that something went wrong. */
+export const isGone = (error: unknown) =>
+  error instanceof TreeApiError && (error.status === 404 || error.status === 400);
+
+/**
+ * Fetches a personal tree in the browser, with the reader's sign-in, and
+ * hands it to the scene and to the page. A page inside is rendered only once
+ * the tree is there; until then, and when it never comes, this says why.
+ */
+export function PersonalTreeScope({
+  id,
+  fallback,
+  children,
+}: {
+  id: string;
+  fallback: TreeSnapshot;
+  children: ReactNode;
+}) {
+  const { account, idToken } = useAccount();
+  const { trees } = useTrees();
+  const show = useShowTree();
+  const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' });
+  const [signingIn, setSigningIn] = useState(false);
+
+  const signedIn = account.status === 'signedIn';
+  const who = signedIn ? account.email : null;
+  // The copy the header and the dialogs change, when the tree is the reader's
+  // own. Its time of last change moves when anything drawn on the tree does,
+  // and the scene is fetched again.
+  const summary = trees?.find((tree) => tree.id === id);
+  const revision = summary?.updatedAt;
+
+  /** The reader's own tree as it was last fetched, so the same state of it is not fetched twice. */
+  const own = useRef<string | null>(null);
+  useEffect(() => {
+    if (who === null) {
+      // Nothing of this reader's may be left for the next one to sign in here.
+      own.current = null;
+      setLoaded({ status: 'loading' });
+      return;
+    }
+    // Somebody else's tree is fetched whenever the reader comes to it: only
+    // the server knows whether it has changed, or is still shared with them.
+    if (own.current !== null && (revision === undefined || revision === own.current)) return;
+    let cancelled = false;
+    idToken()
+      .then((token) => fetchTree(token, id))
+      .then(
+        (tree) => {
+          if (cancelled) return;
+          own.current = tree.tree.personal?.sharedBy ? null : tree.updatedAt;
+          setLoaded({ status: 'ready', tree });
+        },
+        (error: unknown) => {
+          if (cancelled) return;
+          setLoaded((current) =>
+            isGone(error)
+              ? { status: 'missing' }
+              : // A copy that could not be refreshed is better than none.
+                current.status === 'ready'
+                ? current
+                : { status: 'failed' },
+          );
+        },
+      );
+    return () => {
+      cancelled = true;
+    };
+  }, [who, id, revision, idToken]);
+
+  // With no tree of the reader's to show, the public one stands behind the page.
+  const cannotShow =
+    account.status === 'signedOut' ||
+    account.status === 'unconfigured' ||
+    (signedIn && (loaded.status === 'missing' || loaded.status === 'failed'));
+  const scene = signedIn && loaded.status === 'ready' ? loaded.tree.tree : null;
+  // Runs again each time the reader comes back to a page of this tree, which
+  // Next keeps mounted out of sight: another tree may be on screen by then.
+  useEffect(() => {
+    if (scene) show(scene);
+    else if (cannotShow) show(fallback);
+  }, [scene, cannotShow, fallback, show]);
+
+  const state = useMemo<PersonalTreeState | null>(
+    () =>
+      loaded.status === 'ready'
+        ? {
+            tree: summary ?? loaded.tree,
+            scene: loaded.tree.tree,
+            sharedBy: loaded.tree.tree.personal?.sharedBy ?? null,
+          }
+        : null,
+    [loaded, summary],
+  );
+
+  if (account.status === 'loading') return null;
+
+  if (!signedIn) {
+    return (
+      <>
+        <div className="tree-bar">
+          <span>
+            This is somebody’s own tree. Sign in to see it, if it is yours or was shared with you.
+          </span>
+          {account.status === 'signedOut' && (
+            <button type="button" aria-haspopup="dialog" onClick={() => setSigningIn(true)}>
+              Sign in
+            </button>
+          )}
+        </div>
+        {signingIn && <TreesDialog onClose={() => setSigningIn(false)} />}
+      </>
+    );
+  }
+
+  if (loaded.status === 'loading') return null;
+  if (!state) {
+    return (
+      <div className="tree-bar" role="alert">
+        <span>
+          {loaded.status === 'missing'
+            ? 'This tree could not be found. It may have been deleted, or not be shared with you.'
+            : 'This tree could not be loaded. Reload the page to try again.'}
+        </span>
+        <Link href="/">Back to the world tree</Link>
+      </div>
+    );
+  }
+
+  return <PersonalTreeContext value={state}>{children}</PersonalTreeContext>;
+}
+
+/** The personal tree around this page. */
+export function usePersonalTree(): PersonalTreeState {
+  const state = useContext(PersonalTreeContext);
+  if (!state) throw new Error('usePersonalTree must be used inside <PersonalTreeScope>');
+  return state;
+}
+
+export type Written<T> =
+  | { status: 'loading' | 'missing' | 'failed' }
+  | { status: 'ready'; value: T };
+
+/**
+ * Something written on a personal tree, fetched in the browser each time the
+ * reader comes to it and again after every change they make to what is
+ * written. `load` must be the same function from one render to the next.
+ */
+export function useWritten<T>(
+  load: (token: string, treeId: string, id: string) => Promise<T>,
+  treeId: string,
+  id: string,
+): Written<T> {
+  const { idToken } = useAccount();
+  const { edits } = useTrees();
+  const [written, setWritten] = useState<Written<T>>({ status: 'loading' });
+
+  useEffect(() => {
+    let cancelled = false;
+    idToken()
+      .then((token) => load(token, treeId, id))
+      .then(
+        (value) => {
+          if (!cancelled) setWritten({ status: 'ready', value });
+        },
+        (error: unknown) => {
+          if (cancelled) return;
+          setWritten((current) =>
+            isGone(error)
+              ? { status: 'missing' }
+              : current.status === 'ready'
+                ? current
+                : { status: 'failed' },
+          );
+        },
+      );
+    return () => {
+      cancelled = true;
+    };
+  }, [load, treeId, id, edits, idToken]);
+
+  return written;
+}

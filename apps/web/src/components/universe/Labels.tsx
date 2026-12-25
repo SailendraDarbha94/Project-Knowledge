@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { Vector3, type Group } from 'three';
 import { formatDay } from '@/lib/format';
-import { tagHref } from '@/lib/links';
+import { storylineHref, tagHref } from '@/lib/links';
 import {
   ROOT_REST_LEVEL,
   showsBranchLabel,
@@ -155,7 +155,7 @@ export function Labels({ layout, focus, light, hover, registry }: LabelsProps) {
               registry={registry}
             >
               <Link
-                href={`/b/${slug}`}
+                href={storylineHref(placed.branch, layout.personalId)}
                 className="branch-label"
                 // A name waits until its thread is pointed at. It stays in the page
                 // so the keyboard can reach it; focus reveals it.

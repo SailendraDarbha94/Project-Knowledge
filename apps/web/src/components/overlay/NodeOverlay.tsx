@@ -20,9 +20,19 @@ import {
   type CSSProperties,
 } from 'react';
 import { formatCount, formatDay, formatPeriod } from '@/lib/format';
-import { tagHref } from '@/lib/links';
+import { entryHref, storylineHref, tagHref } from '@/lib/links';
 import { NewInfoDialog } from './NewInfoDialog';
 import { SuggestEditDialog } from './SuggestEditDialog';
+
+/** What is different about an entry a person wrote on their own tree. */
+export interface WrittenOn {
+  /** The tree it is read through. */
+  treeId: string;
+  /** The handle of whoever wrote it, when that is not the reader. */
+  sharedBy: string | null;
+  /** Opens the form that changes it. For its writer only. */
+  onEdit?: () => void;
+}
 
 /** Length of the closing animation in globals.css. */
 const LEAVE_MS = 190;
@@ -61,14 +71,24 @@ function PointItem({ point }: { point: Point }) {
 
 function Chronology({
   node,
+  written,
   onOpen,
 }: {
   node: NodeDetail;
+  written?: WrittenOn;
   onOpen: (href: string) => void;
 }) {
   return (
     <section className="panel panel--chronology">
       <h2>What happened</h2>
+      {/* A person's own entry may be no more than a headline and a date. */}
+      {node.points.length === 0 && (
+        <p className="panel__empty">
+          {written?.onEdit
+            ? 'Nothing more is written here yet. Choose “Edit entry” to add to it.'
+            : 'Nothing more is written here.'}
+        </p>
+      )}
       <ol className="timeline">
         {node.points.map((point, index) => (
           <PointItem key={index} point={point} />
@@ -82,7 +102,9 @@ function Chronology({
               key={influence.id}
               type="button"
               style={{ '--branch': influence.toBranch.color } as CSSProperties}
-              onClick={() => onOpen(`/n/${influence.toNode.id}`)}
+              onClick={() =>
+                onOpen(entryHref(influence.toNode.id, influence.toBranch, written?.treeId))
+              }
             >
               {influence.toBranch.title}
               {influence.toBranch.realm && influence.toBranch.realm !== node.branch.realm
@@ -157,11 +179,14 @@ function MediaPanel({ media }: { media: Media[] }) {
 function IncomingPanel({
   influence,
   home,
+  treeId,
   onOpen,
 }: {
   influence: IncomingInfluence;
   /** The realm of the node being read. */
   home: RealmSlug | null;
+  /** The personal tree the node being read is written on. */
+  treeId?: string;
   onOpen: (href: string) => void;
 }) {
   // A cause that lives in another realm says so: following it changes trees.
@@ -181,14 +206,14 @@ function IncomingPanel({
     >
       <p className="eyebrow">
         Flowing in from{' '}
-        <Link href={`/b/${influence.fromBranch.slug}`}>
+        <Link href={storylineHref(influence.fromBranch, treeId)}>
           {influence.fromBranch.title}
         </Link>
         {elsewhere && ` · ${REALMS[elsewhere].name}`}
       </p>
       <h3>{influence.fromNode.headline}</h3>
       <p className="when">{formatDay(influence.fromNode.occurredOn)}</p>
-      <p className="summary">{influence.summary}</p>
+      {influence.summary && <p className="summary">{influence.summary}</p>}
       <ol className="timeline timeline--compact">
         {influence.fromNode.points.map((point, index) => (
           <PointItem key={index} point={point} />
@@ -197,7 +222,7 @@ function IncomingPanel({
       <button
         type="button"
         className="follow"
-        onClick={() => onOpen(`/n/${influence.fromNode.id}`)}
+        onClick={() => onOpen(entryHref(influence.fromNode.id, influence.fromBranch, treeId))}
       >
         Follow this thread →
       </button>
@@ -205,7 +230,12 @@ function IncomingPanel({
   );
 }
 
-export function NodeOverlay({ node }: { node: NodeDetail }) {
+/**
+ * One entry, over the scene. `written` is given for an entry on a personal
+ * tree, which has no tags, votes, questions or media, and which its writer
+ * edits directly instead of proposing a change.
+ */
+export function NodeOverlay({ node, written }: { node: NodeDetail; written?: WrittenOn }) {
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
   const [proposing, setProposing] = useState<'new-info' | 'edit' | null>(null);
@@ -231,9 +261,13 @@ export function NodeOverlay({ node }: { node: NodeDetail }) {
     [leaving, router],
   );
 
-  const branchHref = `/b/${node.branch.slug}`;
-  const olderHref = node.olderNodeId ? `/n/${node.olderNodeId}` : null;
-  const newerHref = node.newerNodeId ? `/n/${node.newerNodeId}` : null;
+  const branchHref = storylineHref(node.branch, written?.treeId);
+  const olderHref = node.olderNodeId
+    ? entryHref(node.olderNodeId, node.branch, written?.treeId)
+    : null;
+  const newerHref = node.newerNodeId
+    ? entryHref(node.newerNodeId, node.branch, written?.treeId)
+    : null;
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -299,12 +333,16 @@ export function NodeOverlay({ node }: { node: NodeDetail }) {
               {node.isHead ? ' · where things stand' : ''}
               {node.provenance === 'ai_draft' ? ' · AI-drafted, not yet reviewed' : ''}
               {node.provenance === 'reviewed' ? ' · Checked against its sources by a person' : ''}
+              {written &&
+                (written.sharedBy
+                  ? ` · Written by @${written.sharedBy}, not reviewed`
+                  : ' · Written by you')}
             </span>
           </div>
           <h1 id={headlineId}>{node.headline}</h1>
           <div className="overlay__meta">
-            {/* The newest entry says how fresh it is; past entries say when they happened. */}
-            {node.isHead ? (
+            {/* The newest entry says how fresh it is; past and written entries say when they happened. */}
+            {node.isHead && !written ? (
               <time className="overlay__date" dateTime={node.updatedAt}>
                 As of {formatDay(node.updatedAt.slice(0, 10))}
               </time>
@@ -322,18 +360,32 @@ export function NodeOverlay({ node }: { node: NodeDetail }) {
                 </li>
               ))}
             </ul>
-            <span className="overlay__votes">▲ {formatCount(node.upvotes)}</span>
+            {!written && (
+              <span className="overlay__votes">▲ {formatCount(node.upvotes)}</span>
+            )}
             <div className="overlay__actions">
-              <button
-                type="button"
-                className="add-info add-info--quiet"
-                aria-haspopup="dialog"
-                onClick={() => setProposing('edit')}
-              >
-                Suggest edit
-              </button>
+              {written?.onEdit && (
+                <button
+                  type="button"
+                  className="add-info"
+                  aria-haspopup="dialog"
+                  onClick={written.onEdit}
+                >
+                  Edit entry
+                </button>
+              )}
+              {!written && (
+                <button
+                  type="button"
+                  className="add-info add-info--quiet"
+                  aria-haspopup="dialog"
+                  onClick={() => setProposing('edit')}
+                >
+                  Suggest edit
+                </button>
+              )}
               {/* New information only ever goes on the newest entry of a running storyline. */}
-              {node.isHead && (
+              {!written && node.isHead && (
                 <button
                   type="button"
                   className="add-info"
@@ -361,11 +413,13 @@ export function NodeOverlay({ node }: { node: NodeDetail }) {
           style={{ '--incoming-share': share } as CSSProperties}
         >
           <div className="overlay__own">
-            <Chronology node={node} onOpen={open} />
-            <div className="overlay__foot">
-              <Questions node={node} />
-              <MediaPanel media={node.media} />
-            </div>
+            <Chronology node={node} written={written} onOpen={open} />
+            {!written && (
+              <div className="overlay__foot">
+                <Questions node={node} />
+                <MediaPanel media={node.media} />
+              </div>
+            )}
           </div>
           {split && (
             <div className="overlay__incoming">
@@ -374,6 +428,7 @@ export function NodeOverlay({ node }: { node: NodeDetail }) {
                   key={influence.id}
                   influence={influence}
                   home={node.branch.realm}
+                  treeId={written?.treeId}
                   onOpen={open}
                 />
               ))}

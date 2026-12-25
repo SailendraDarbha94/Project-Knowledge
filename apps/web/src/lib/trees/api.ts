@@ -5,13 +5,26 @@
  * never rendered into the shared HTML.
  */
 import {
+  branchDetailSchema,
   branchListSchema,
+  nodeDetailSchema,
   personalTreeListSchema,
   personalTreeSchema,
   personalTreeSummarySchema,
+  sharedTreeListSchema,
+  treeReadersSchema,
+  writtenEntrySavedSchema,
+  type BranchDetail,
   type BranchStats,
+  type NewStoryline,
+  type NodeDetail,
   type PersonalTree,
   type PersonalTreeSummary,
+  type SharedTree,
+  type TreeReaders,
+  type UpdateStoryline,
+  type WrittenEntrySaved,
+  type WrittenNode,
 } from '@yggdrasil/shared';
 
 export class TreeApiError extends Error {
@@ -49,11 +62,14 @@ async function call(
   return response.status === 204 ? null : response.json();
 }
 
-/** Turns a refusal from the server into a sentence a person can act on. */
-export function explainTreeError(error: unknown): Error {
+/**
+ * Turns a refusal from the server into a sentence a person can act on.
+ * `unfilled` is what to say when it did not accept what was typed.
+ */
+export function explainTreeError(error: unknown, unfilled: string): Error {
   if (error instanceof TreeApiError) {
     if (error.status === 401) return new Error('Your session has expired. Sign in again.');
-    if (error.status === 400) return new Error('Give the tree a name of up to 60 characters.');
+    if (error.status === 400) return new Error(unfilled);
     if (error.status >= 500) {
       return new Error('The server could not take it just now. Try again in a moment.');
     }
@@ -114,4 +130,141 @@ export async function unpinBranch(
 /** Every storyline that can be pinned. Public, so it needs no token. */
 export async function listBranches(): Promise<BranchStats[]> {
   return branchListSchema.parse(await call('branches', null)).items;
+}
+
+/** A public storyline with its entries, to choose from what led to a written one. Needs no token. */
+export async function fetchPublicStoryline(slug: string): Promise<BranchDetail> {
+  return branchDetailSchema.parse(await call(`branches/${slug}?limit=100`, null));
+}
+
+/** A storyline written on a tree, with all its entries. */
+export async function fetchStoryline(
+  token: string,
+  treeId: string,
+  storylineId: string,
+): Promise<BranchDetail> {
+  return branchDetailSchema.parse(
+    await call(`me/trees/${treeId}/storylines/${storylineId}`, token),
+  );
+}
+
+/** A written entry, whole. */
+export async function fetchEntry(
+  token: string,
+  treeId: string,
+  nodeId: string,
+): Promise<NodeDetail> {
+  return nodeDetailSchema.parse(await call(`me/trees/${treeId}/nodes/${nodeId}`, token));
+}
+
+export async function createStoryline(
+  token: string,
+  treeId: string,
+  body: NewStoryline,
+): Promise<WrittenEntrySaved> {
+  return writtenEntrySavedSchema.parse(
+    await call(`me/trees/${treeId}/storylines`, token, { method: 'POST', body }),
+  );
+}
+
+export async function updateStoryline(
+  token: string,
+  treeId: string,
+  storylineId: string,
+  body: UpdateStoryline,
+): Promise<PersonalTreeSummary> {
+  return personalTreeSummarySchema.parse(
+    await call(`me/trees/${treeId}/storylines/${storylineId}`, token, { method: 'PATCH', body }),
+  );
+}
+
+export async function deleteStoryline(
+  token: string,
+  treeId: string,
+  storylineId: string,
+): Promise<PersonalTreeSummary> {
+  return personalTreeSummarySchema.parse(
+    await call(`me/trees/${treeId}/storylines/${storylineId}`, token, { method: 'DELETE' }),
+  );
+}
+
+export async function createEntry(
+  token: string,
+  treeId: string,
+  storylineId: string,
+  body: WrittenNode,
+): Promise<WrittenEntrySaved> {
+  return writtenEntrySavedSchema.parse(
+    await call(`me/trees/${treeId}/storylines/${storylineId}/nodes`, token, {
+      method: 'POST',
+      body,
+    }),
+  );
+}
+
+export async function updateEntry(
+  token: string,
+  treeId: string,
+  nodeId: string,
+  body: WrittenNode,
+): Promise<WrittenEntrySaved> {
+  return writtenEntrySavedSchema.parse(
+    await call(`me/trees/${treeId}/nodes/${nodeId}`, token, { method: 'PUT', body }),
+  );
+}
+
+export async function deleteEntry(
+  token: string,
+  treeId: string,
+  nodeId: string,
+): Promise<PersonalTreeSummary> {
+  return personalTreeSummarySchema.parse(
+    await call(`me/trees/${treeId}/nodes/${nodeId}`, token, { method: 'DELETE' }),
+  );
+}
+
+/** Who a tree is shared with. */
+export async function listReaders(token: string, treeId: string): Promise<TreeReaders> {
+  return treeReadersSchema.parse(await call(`me/trees/${treeId}/readers`, token));
+}
+
+export async function shareTree(
+  token: string,
+  treeId: string,
+  handle: string,
+): Promise<TreeReaders> {
+  return treeReadersSchema.parse(
+    await call(`me/trees/${treeId}/readers/${encodeURIComponent(handle)}`, token, {
+      method: 'PUT',
+    }),
+  );
+}
+
+export async function unshareTree(
+  token: string,
+  treeId: string,
+  handle: string,
+): Promise<TreeReaders> {
+  return treeReadersSchema.parse(
+    await call(`me/trees/${treeId}/readers/${encodeURIComponent(handle)}`, token, {
+      method: 'DELETE',
+    }),
+  );
+}
+
+/** The trees others share with this person. */
+export async function listSharedTrees(token: string): Promise<SharedTree[]> {
+  return sharedTreeListSchema.parse(await call('me/shared-trees', token)).items;
+}
+
+export async function leaveSharedTree(token: string, treeId: string): Promise<void> {
+  await call(`me/shared-trees/${treeId}`, token, { method: 'DELETE' });
+}
+
+export async function reportSharedTree(
+  token: string,
+  treeId: string,
+  reason: string,
+): Promise<void> {
+  await call(`me/shared-trees/${treeId}/report`, token, { method: 'POST', body: { reason } });
 }

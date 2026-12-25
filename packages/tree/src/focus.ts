@@ -4,12 +4,25 @@ import type { TreeLayout } from './layout.js';
 /** What the URL says the visitor is looking at. The scene follows it. */
 export type Focus =
   | { kind: 'tree' }
-  | { kind: 'branch'; slug: string }
-  | { kind: 'node'; id: string }
+  /** `treeId` names the personal tree a written storyline is read through. */
+  | { kind: 'branch'; slug: string; treeId?: string }
+  /**
+   * `slug` is the node's storyline, when it is known without the node being
+   * drawn: a long storyline shows only its newest nodes, and an older one is
+   * then looked at as a place on its thread.
+   */
+  | { kind: 'node'; id: string; slug?: string; treeId?: string }
   | { kind: 'tag'; slug: string };
 
 export function focusFromPath(pathname: string): Focus {
-  const [section, value] = pathname.split('/').filter(Boolean);
+  const [section, value, ...rest] = pathname.split('/').filter(Boolean);
+  if (section === 'y') {
+    // `/y/<tree>/b/<storyline>/n/<entry>`: what is written on a personal tree.
+    const [b, slug, n, id] = rest;
+    if (b === 'b' && slug && n === 'n' && id) return { kind: 'node', id, slug, treeId: value };
+    if (b === 'b' && slug) return { kind: 'branch', slug, treeId: value };
+    return { kind: 'tree' };
+  }
   if (value) {
     if (section === 'b') return { kind: 'branch', slug: value };
     if (section === 'n') return { kind: 'node', id: value };
@@ -121,11 +134,12 @@ export function poseFor(
     }
   }
 
-  if (focus.kind === 'branch') {
+  if ((focus.kind === 'branch' || focus.kind === 'node') && focus.slug) {
     const placed = layout.branchBySlug.get(focus.slug);
     if (placed) {
       const center = placed.bounds.getCenter(new Vector3());
-      const wide = viewport.sidePanel ?? viewport.width >= WIDE;
+      // An entry's overlay covers the middle, with no panel beside it.
+      const wide = focus.kind === 'branch' && (viewport.sidePanel ?? viewport.width >= WIDE);
       // A thread that runs toward or away from the viewer is looked at from
       // the side, so its nodes do not bunch up behind one another.
       const azimuth = MathUtils.clamp(placed.sideOn, -MAX_TURN, MAX_TURN);

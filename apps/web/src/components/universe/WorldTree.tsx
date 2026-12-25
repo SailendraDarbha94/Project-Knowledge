@@ -18,7 +18,7 @@ import {
   type Sprite,
   type Vector3,
 } from 'three';
-import { tagHref } from '@/lib/links';
+import { entryHref, storylineHref, tagHref } from '@/lib/links';
 import {
   createThreadMaterial,
   glowTexture,
@@ -397,7 +397,7 @@ export function WorldTree({
             placed={placed}
             level={branchLevel(slug) * (isHovered('branch', slug) ? 1.5 : 1)}
             onHover={(hovered) => onHover('branch', slug, hovered)}
-            onSelect={() => onNavigate(`/b/${slug}`)}
+            onSelect={() => onNavigate(storylineHref(placed.branch, layout.personalId))}
           />
         );
       })}
@@ -413,7 +413,7 @@ export function WorldTree({
               (focus.kind === 'node' && focus.id === node.node.id)
             }
             onHover={(hovered) => onHover('node', node.node.id, hovered)}
-            onSelect={() => onNavigate(`/n/${node.node.id}`)}
+            onSelect={() => onNavigate(entryHref(node.node.id, node.branch, layout.personalId))}
           />
         )),
       )}

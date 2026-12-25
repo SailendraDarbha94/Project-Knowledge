@@ -1775,6 +1775,13 @@ button {
   background: rgba(255, 207, 122, 0.1);
 }
 
+.tree-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
 /* A list of trees, or of storylines to put on one. */
 .tree-list {
   display: flex;
@@ -1807,6 +1814,18 @@ button {
 
 .tree-list > li > a:first-child {
   justify-content: space-between;
+}
+
+.tree-list > .tree-list__row {
+  justify-content: space-between;
+}
+
+.tree-list__row button {
+  font-size: 12.5px;
+  color: #ffdf9e;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 207, 122, 0.4);
+  text-underline-offset: 3px;
 }
 
 .tree-list > li > a:first-child:hover strong {
@@ -1892,6 +1911,98 @@ button {
   flex-basis: 100%;
   font-size: 13px;
   color: #ffd2cc;
+}
+
+/* Only the first of the two dialogs after the realms is set apart from them. */
+.realm-nav button + button::before {
+  display: none;
+}
+
+/* The owner's buttons on the panel of a storyline they wrote. */
+.branch-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The forms a storyline and its entries are written in. */
+.entry-form__pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.entry-form__pair > label {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.account .entry-form__check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--color-ink);
+}
+
+.account .entry-form__check input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--color-gold);
+}
+
+.entry-form__cause strong {
+  display: block;
+  font-weight: 500;
+}
+
+.account .new-info__point select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+
+.account .swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.account .swatches legend {
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--color-mute);
+}
+
+.account .swatches label {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--branch) content-box;
+  padding: 3px;
+  cursor: pointer;
+}
+
+.account .swatches input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  opacity: 0;
+}
+
+.account .swatches label:has(input:checked) {
+  border-color: var(--branch);
+}
+
+.account .swatches label:has(input:focus-visible) {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
 }
 
 /* ───────────── Small screens ───────────── */

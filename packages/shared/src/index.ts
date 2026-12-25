@@ -627,6 +627,18 @@ export const STORYLINE_COLORS = [
 export const storylineColorSchema = z.enum(STORYLINE_COLORS);
 export type StorylineColor = z.infer<typeof storylineColorSchema>;
 
+/** What each colour is called, for a reader who cannot tell the swatches apart. */
+export const STORYLINE_COLOR_NAMES: Record<StorylineColor, string> = {
+  '#ffcf7a': 'Gold',
+  '#ff8f6b': 'Coral',
+  '#ff7eb6': 'Pink',
+  '#c08bff': 'Violet',
+  '#6aa9ff': 'Blue',
+  '#4fd8e8': 'Cyan',
+  '#5bd6a0': 'Green',
+  '#c5e86c': 'Lime',
+};
+
 /** A storyline written on a personal tree, as the tree lists it. */
 export const writtenStorylineSchema = z.object({
   id: idSchema,
@@ -717,6 +729,82 @@ export const writtenNodeSchema = z
     path: ['causes'],
   });
 export type WrittenNode = z.infer<typeof writtenNodeSchema>;
+
+/**
+ * A written entry while its owner fills it in, on the website or in the app:
+ * every field is text, and nothing has been checked yet.
+ */
+export interface WrittenEntryDraft {
+  headline: string;
+  occurredOn: string;
+  /** Empty when it was over in a day. */
+  occurredUntil: string;
+  points: { date: string; text: string; sourceUrl: string }[];
+  /** The causes, with what is needed to say which entries they are. */
+  causes: (WrittenCause & Pick<NodeSummary, 'headline' | 'occurredOn'> & { storyline: string })[];
+}
+
+export const EMPTY_WRITTEN_POINT = { date: '', text: '', sourceUrl: '' };
+
+/** An entry as it stands, ready to be changed in a form. */
+export function writtenEntryDraft(node: NodeDetail): WrittenEntryDraft {
+  return {
+    headline: node.headline,
+    occurredOn: node.occurredOn,
+    occurredUntil: node.occurredUntil ?? '',
+    points: node.points.map((point) => ({
+      date: point.date ?? '',
+      text: point.text,
+      sourceUrl: point.sourceUrl ?? '',
+    })),
+    causes: node.incoming.map(({ fromNode, fromBranch, summary }) => ({
+      nodeId: fromNode.id,
+      note: summary,
+      headline: fromNode.headline,
+      occurredOn: fromNode.occurredOn,
+      storyline: fromBranch.title,
+    })),
+  };
+}
+
+/**
+ * The entry a filled-in form stands for. Points left blank are dropped.
+ * Throws an error whose message says, to the person filling it in, the first
+ * thing that is missing or wrong.
+ */
+export function writtenEntryFrom(draft: WrittenEntryDraft): WrittenNode {
+  if (!draft.headline.trim()) throw new Error('Give the entry a headline.');
+  if (!draft.occurredOn) throw new Error('Say when it happened.');
+  if (draft.occurredUntil && draft.occurredUntil < draft.occurredOn) {
+    throw new Error('It cannot end before it begins.');
+  }
+  const points = draft.points
+    .map((point) => ({ ...point, text: point.text.trim(), sourceUrl: point.sourceUrl.trim() }))
+    .filter((point) => point.text || point.sourceUrl || point.date);
+  if (points.some((point) => !point.text)) {
+    throw new Error('A point has a date or a source but no text.');
+  }
+  if (points.some((point) => point.sourceUrl && !/^https?:\/\/\S+\.\S+/.test(point.sourceUrl))) {
+    throw new Error('A source has to be a web address starting with https://.');
+  }
+  const late = draft.causes.find((cause) => cause.occurredOn > draft.occurredOn);
+  if (late) {
+    throw new Error(`“${late.headline}” happened after this entry, so it cannot have led to it.`);
+  }
+  const parsed = writtenNodeSchema.safeParse({
+    headline: draft.headline,
+    occurredOn: draft.occurredOn,
+    occurredUntil: draft.occurredUntil || null,
+    points: points.map((point) => ({
+      date: point.date || null,
+      text: point.text,
+      sourceUrl: point.sourceUrl || null,
+    })),
+    causes: draft.causes.map(({ nodeId, note }) => ({ nodeId, note })),
+  });
+  if (!parsed.success) throw new Error('Something in the form is not filled in correctly.');
+  return parsed.data;
+}
 
 const writtenStorylineFieldsSchema = z.object({
   title: z.string().trim().min(1).max(TREE_LIMITS.titleChars),

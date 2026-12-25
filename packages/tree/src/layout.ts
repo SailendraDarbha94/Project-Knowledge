@@ -82,6 +82,8 @@ export interface PlacedRoot {
 export interface TreeLayout {
   /** The realm this tree shows; null for the Now tree. */
   realm: RealmSlug | null;
+  /** The id of the personal tree this is; null for the public ones. */
+  personalId: string | null;
   branches: PlacedBranch[];
   links: PlacedLink[];
   roots: PlacedRoot[];
@@ -555,6 +557,7 @@ export function layoutTree(
 
   return {
     realm: tree.realm,
+    personalId: tree.personal?.id ?? null,
     branches,
     links,
     roots,

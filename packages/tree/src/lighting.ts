@@ -24,7 +24,7 @@ export function lighting(layout: TreeLayout, focus: Focus): Lighting {
     focus.kind === 'branch'
       ? focus.slug
       : focus.kind === 'node'
-        ? layout.nodeById.get(focus.id)?.branch.slug
+        ? (layout.nodeById.get(focus.id)?.branch.slug ?? focus.slug)
         : undefined;
   const focused = focusSlug ? layout.branchBySlug.get(focusSlug) : undefined;
 

@@ -3,13 +3,14 @@
 import type { Realm } from '@yggdrasil/shared';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
+import { SharedTreesButton } from '@/components/trees/SharedTrees';
 import { MyTreesButton } from '@/components/trees/TreesDialog';
 import { personalTreeHref, treeHref } from '@/lib/links';
 import { useTree } from './TreeProvider';
 
 /**
  * Moves between trees: "Now", which draws on every realm, one tree per
- * realm, and the reader's own. Marks the tree on screen, which is not always
+ * realm, the reader's own, and the ones shared with them. Marks the tree on screen, which is not always
  * the one the address names: a storyline opened from the Now tree stays on
  * the Now tree.
  */
@@ -36,7 +37,8 @@ export function RealmNav({ realms }: { realms: Realm[] }) {
           {realm.name}
         </Link>
       ))}
-      <MyTreesButton current={Boolean(tree?.personal)} />
+      <MyTreesButton current={tree?.personal?.sharedBy === null} />
+      <SharedTreesButton current={typeof tree?.personal?.sharedBy === 'string'} />
     </nav>
   );
 }
