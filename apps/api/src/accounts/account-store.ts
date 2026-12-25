@@ -40,13 +40,32 @@ export abstract class AccountStore {
 
   abstract setSparkles(uid: string, sparkles: boolean): Promise<Account>;
 
+  /**
+   * Removes the account and frees its handle, in one step. Remembers for a
+   * day that this sign-in was deleted. Removing an account that is not there
+   * is not an error.
+   */
+  abstract delete(uid: string): Promise<void>;
+
+  /**
+   * Whether the account behind this sign-in was deleted lately. Its last
+   * token stays valid for up to an hour, on another phone or in another tab,
+   * and must not bring the account back.
+   */
+  abstract wasDeleted(uid: string): Promise<boolean>;
+
   /** Keeps these handles from ever being claimed, such as names the content gives its authors. */
   abstract reserveHandles(handles: string[]): Promise<void>;
 }
 
+/** How long a deleted sign-in is remembered: well past the hour its last token can live. */
+export const DELETED_SIGN_IN_MS = 24 * 60 * 60 * 1000;
+
 /** Keeps accounts in this process. They are gone on restart. */
 export class MemoryAccountStore extends AccountStore {
   private readonly byUid = new Map<string, Account>();
+  /** Deleted sign-ins, and when each was deleted. */
+  private readonly deleted = new Map<string, number>();
   private readonly handles = new Set<string>();
 
   async findByUid(uid: string): Promise<Account | null> {
@@ -81,6 +100,22 @@ export class MemoryAccountStore extends AccountStore {
 
   async setSparkles(uid: string, sparkles: boolean): Promise<Account> {
     return this.put({ ...this.require(uid), sparkles });
+  }
+
+  async delete(uid: string): Promise<void> {
+    const account = this.byUid.get(uid);
+    if (!account) return;
+    const now = Date.now();
+    for (const [old, at] of this.deleted) {
+      if (at < now - DELETED_SIGN_IN_MS) this.deleted.delete(old);
+    }
+    this.handles.delete(account.handle);
+    this.byUid.delete(uid);
+    this.deleted.set(uid, now);
+  }
+
+  async wasDeleted(uid: string): Promise<boolean> {
+    return this.deleted.has(uid);
   }
 
   async reserveHandles(handles: string[]): Promise<void> {

@@ -44,7 +44,11 @@ export class FirebaseTokenVerifier extends TokenVerifier {
     if (!this.auth) return null;
     try {
       const claims = await this.auth.verifyIdToken(token);
-      return { uid: claims.uid, emailVerified: claims.email_verified === true };
+      return {
+        uid: claims.uid,
+        emailVerified: claims.email_verified === true,
+        signedInAt: new Date(claims.auth_time * 1000),
+      };
     } catch (error) {
       // The SDK reports "could not download Google's keys" with the same code
       // as a forged token. That one is our outage, not the caller's mistake.

@@ -17,7 +17,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AccountApiError, fetchMe, updateMe } from '@/lib/account/api';
+import { AccountApiError, deleteMe, fetchMe, updateMe } from '@/lib/account/api';
 import { signInConfigured } from '@/lib/account/config';
 
 type Sdk = typeof import('@/lib/account/firebase');
@@ -53,6 +53,11 @@ interface AccountActions {
   setNodeOrder(nodeOrder: NodeOrder): Promise<void>;
   /** Saves whether this person wants the decorative sparkles around the tree. */
   setSparkles(sparkles: boolean): Promise<void>;
+  /**
+   * Deletes the account and everything in it, for good, and signs out here.
+   * Asks for the password so that a computer left signed in is not enough.
+   */
+  deleteAccount(password: string): Promise<void>;
   /** A fresh sign-in token for a call to the API. Fails when nobody is signed in. */
   idToken(): Promise<string>;
 }
@@ -140,6 +145,19 @@ function explain(error: unknown): Error {
     );
   }
   return new Error(SIGN_IN_MESSAGES[code] ?? 'Something went wrong. Try again.');
+}
+
+/** The same for deleting the account, where a password is all the person typed. */
+function explainDeletion(error: unknown): Error {
+  // The API's own words: they say whether anything was removed.
+  if (error instanceof AccountApiError && [401, 403, 503].includes(error.status)) {
+    return new Error(`${error.message}.`);
+  }
+  const code = error && typeof error === 'object' && 'code' in error ? error.code : '';
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
+    return new Error('That password is not right.');
+  }
+  return explain(error);
 }
 
 export function AccountProvider({ children }: { children: ReactNode }) {
@@ -238,6 +256,16 @@ export function AccountProvider({ children }: { children: ReactNode }) {
             previous.status === 'signedIn' ? { ...previous, me, meFailed: false } : previous,
           );
         }),
+      deleteAccount: async (password) => {
+        try {
+          const sdk = await loadSdk();
+          await deleteMe(await sdk.confirmPassword(password));
+          // The sign-in is gone already; this makes the browser forget it.
+          await sdk.signOut();
+        } catch (error) {
+          throw explainDeletion(error);
+        }
+      },
     };
   }, [sync]);
 

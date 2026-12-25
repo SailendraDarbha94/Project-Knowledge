@@ -72,6 +72,13 @@ export class FirestoreTreeStore extends TreeStore {
   async delete(id: string): Promise<void> {
     await this.trees.doc(id).delete();
   }
+
+  async deleteAllOf(ownerId: string): Promise<void> {
+    const owned = await this.trees.where('ownerId', '==', ownerId).get();
+    const batch = this.db.batch();
+    for (const tree of owned.docs) batch.delete(tree.ref);
+    await batch.commit();
+  }
 }
 
 function fromDoc(snapshot: DocumentSnapshot): StoredTree {

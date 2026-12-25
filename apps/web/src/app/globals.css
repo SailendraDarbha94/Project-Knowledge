@@ -1544,6 +1544,17 @@ button {
   background: rgba(255, 207, 122, 0.24);
 }
 
+/* Removes something for good. */
+.account__primary[data-danger] {
+  border-color: rgba(255, 138, 128, 0.6);
+  background: rgba(255, 138, 128, 0.14);
+  color: #ffd2cc;
+}
+
+.account__primary[data-danger]:hover {
+  background: rgba(255, 138, 128, 0.24);
+}
+
 .account button:disabled {
   cursor: progress;
   opacity: 0.55;
@@ -1667,6 +1678,22 @@ button {
   border: 1px solid rgba(255, 207, 122, 0.3);
   border-radius: 12px;
   background: rgba(255, 207, 122, 0.05);
+}
+
+.account__delete {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgba(255, 138, 128, 0.35);
+  border-radius: 12px;
+  background: rgba(255, 138, 128, 0.05);
+}
+
+.account__delete p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-mute);
 }
 
 /* ───────────── Personal trees ───────────── */
@@ -1942,6 +1969,16 @@ button {
   /* Too narrow for the full sentence; the label itself must stay. */
   .demo-badge span {
     display: none;
+  }
+
+  /* Longer than the other notices: it must stay clear of the header on a small phone. */
+  .notice--long {
+    top: auto;
+    bottom: 10px;
+    max-height: calc(100vh - 156px);
+    padding: 20px;
+    overflow-y: auto;
+    transform: translateX(-50%);
   }
 
   /* The panel becomes a sheet under the scene instead of a column beside it. */

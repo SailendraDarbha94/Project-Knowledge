@@ -15,7 +15,7 @@ export class AccountApiError extends Error {
   }
 }
 
-async function request(token: string, init: RequestInit = {}): Promise<Me> {
+async function request(token: string, init: RequestInit = {}): Promise<Response> {
   const response = await fetch('/api/v1/me', {
     ...init,
     cache: 'no-store',
@@ -33,13 +33,19 @@ async function request(token: string, init: RequestInit = {}): Promise<Me> {
         : `The server responded ${response.status}`;
     throw new AccountApiError(response.status, message);
   }
+  return response;
+}
+
+export async function fetchMe(token: string): Promise<Me> {
+  return meSchema.parse(await (await request(token)).json());
+}
+
+export async function updateMe(token: string, change: UpdateMe): Promise<Me> {
+  const response = await request(token, { method: 'PATCH', body: JSON.stringify(change) });
   return meSchema.parse(await response.json());
 }
 
-export function fetchMe(token: string): Promise<Me> {
-  return request(token);
-}
-
-export function updateMe(token: string, change: UpdateMe): Promise<Me> {
-  return request(token, { method: 'PATCH', body: JSON.stringify(change) });
+/** Deletes the account, the sign-in included. The token must come from a password typed just now. */
+export async function deleteMe(token: string): Promise<void> {
+  await request(token, { method: 'DELETE' });
 }

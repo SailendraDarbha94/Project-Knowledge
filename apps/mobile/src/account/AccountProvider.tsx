@@ -16,9 +16,9 @@ import {
   type ReactNode,
 } from 'react';
 import { AppState } from 'react-native';
-import { fetchMe, updateMe } from './api';
+import { deleteMe, fetchMe, updateMe } from './api';
 import { signInConfigured } from './config';
-import { explain } from './messages';
+import { explain, explainDeletion } from './messages';
 import * as sdk from './sdk';
 
 export type AccountState =
@@ -44,6 +44,11 @@ interface AccountActions {
   rename(handle: string): Promise<void>;
   /** Saves which way this person wants threads to run on the tree. */
   setNodeOrder(nodeOrder: NodeOrder): Promise<void>;
+  /**
+   * Deletes the account and everything in it, for good, and signs out here.
+   * Asks for the password so that a phone left unlocked is not enough.
+   */
+  deleteAccount(password: string): Promise<void>;
   /** A fresh sign-in token for a call to the API. Fails when nobody is signed in. */
   idToken(): Promise<string>;
 }
@@ -142,6 +147,15 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         }),
       rename: (handle) => change({ handle }),
       setNodeOrder: (nodeOrder) => change({ nodeOrder }),
+      deleteAccount: async (password) => {
+        try {
+          await deleteMe(await sdk.confirmPassword(password));
+          // The sign-in is gone already; this makes the phone forget it.
+          await sdk.signOut();
+        } catch (error) {
+          throw explainDeletion(error);
+        }
+      },
     };
   }, [sync]);
 

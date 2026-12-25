@@ -369,8 +369,89 @@ export function ConfirmEmail({ email }: { email: string }) {
   );
 }
 
-function AccountView({ account }: { account: SignedIn }) {
+/** What deleting removes, and the password that confirms it. */
+function DeleteAccountForm({
+  email,
+  onDeleted,
+  onCancel,
+}: {
+  email: string;
+  onDeleted: () => void;
+  onCancel: () => void;
+}) {
+  const { deleteAccount, resetPassword } = useAccount();
+  const [password, setPassword] = useState('');
+  const task = useTask();
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void task.run(async () => {
+      await deleteAccount(password);
+      onDeleted();
+    });
+  };
+
+  return (
+    <section
+      className="account__delete"
+      // It opens at the foot of a long dialog; bring all of it into view.
+      ref={(element) => element?.scrollIntoView({ block: 'nearest' })}
+    >
+      <h3>Delete your account</h3>
+      <p>
+        This removes your handle and settings, your own trees, the suggestions you have sent,
+        and your email address and password. It happens at once and cannot be undone.
+      </p>
+      <form className="account__form" onSubmit={submit}>
+        <label>
+          Your password, to confirm
+          <input
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            required
+            autoFocus
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </label>
+        <Note message={task.message} />
+        <button type="submit" className="account__primary" data-danger disabled={task.busy}>
+          {task.busy ? 'Deleting…' : 'Delete my account'}
+        </button>
+      </form>
+      <div className="account__links">
+        <button type="button" onClick={onCancel} disabled={task.busy}>
+          Keep my account
+        </button>
+        <button
+          type="button"
+          disabled={task.busy}
+          onClick={() =>
+            void task.run(
+              () => resetPassword(email),
+              'A reset link is on its way. Sign in with the new password, then come back here.',
+            )
+          }
+        >
+          Forgot password?
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function AccountView({
+  account,
+  startDeleting,
+  onDeleted,
+}: {
+  account: SignedIn;
+  startDeleting: boolean;
+  onDeleted: () => void;
+}) {
   const { signOut, recheck } = useAccount();
+  const [deleting, setDeleting] = useState(startDeleting);
   const task = useTask();
 
   return (
@@ -422,11 +503,36 @@ function AccountView({ account }: { account: SignedIn }) {
       )}
       {!account.emailVerified && <ConfirmEmail email={account.email} />}
       <Note message={task.message} />
-      <div className="account__links">
-        <button type="button" onClick={() => void task.run(signOut)} disabled={task.busy}>
-          Sign out
-        </button>
-      </div>
+      {deleting ? (
+        <DeleteAccountForm
+          email={account.email}
+          onDeleted={onDeleted}
+          onCancel={() => setDeleting(false)}
+        />
+      ) : (
+        <div className="account__links">
+          <button type="button" onClick={() => void task.run(signOut)} disabled={task.busy}>
+            Sign out
+          </button>
+          <button type="button" onClick={() => setDeleting(true)} disabled={task.busy}>
+            Delete account
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Deleted({ onClose }: { onClose: () => void }) {
+  return (
+    <>
+      <h2>Your account is deleted</h2>
+      <p className="account__lead" role="status">
+        Your account and everything in it are gone. You can go on reading without one.
+      </p>
+      <button type="button" className="account__primary" onClick={onClose}>
+        Close
+      </button>
     </>
   );
 }
@@ -443,8 +549,16 @@ function NotSetUp() {
   );
 }
 
-export function AccountDialog({ onClose }: { onClose: () => void }) {
+export function AccountDialog({
+  startDeleting = false,
+  onClose,
+}: {
+  /** Opens at the question whether to delete the account, once somebody is signed in. */
+  startDeleting?: boolean;
+  onClose: () => void;
+}) {
   const { account } = useAccount();
+  const [deleted, setDeleted] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
 
   // A modal <dialog> traps focus, closes on Escape and makes the page behind inert.
@@ -455,7 +569,15 @@ export function AccountDialog({ onClose }: { onClose: () => void }) {
 
   let body: ReactNode;
   if (account.status === 'unconfigured') body = <NotSetUp />;
-  else if (account.status === 'signedIn') body = <AccountView account={account} />;
+  else if (account.status === 'signedIn') {
+    body = (
+      <AccountView
+        account={account}
+        startDeleting={startDeleting}
+        onDeleted={() => setDeleted(true)}
+      />
+    );
+  } else if (deleted) body = <Deleted onClose={() => dialog.current?.close()} />;
   else body = <SignInForm />;
 
   return (

@@ -25,6 +25,9 @@ export abstract class ProposalStore {
 
   /** How many of this account's proposals are still waiting for review. */
   abstract countOpenBy(authorId: string): Promise<number>;
+
+  /** Removes every proposal the account made, for when the account itself is deleted. */
+  abstract deleteAllBy(authorId: string): Promise<void>;
 }
 
 /** Keeps proposals in this process. They are gone on restart. */
@@ -42,5 +45,11 @@ export class MemoryProposalStore extends ProposalStore {
       if (proposal.authorId === authorId && proposal.status === 'open') count++;
     }
     return count;
+  }
+
+  async deleteAllBy(authorId: string): Promise<void> {
+    for (const proposal of this.byId.values()) {
+      if (proposal.authorId === authorId) this.byId.delete(proposal.id);
+    }
   }
 }
