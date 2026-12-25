@@ -220,7 +220,7 @@ export class StorylinesService {
 
   /** A storyline with all its entries, newest first, for anybody who may read the tree. */
   async get(account: Account, treeId: string, storylineId: string): Promise<BranchDetail> {
-    const tree = await this.trees.readable(account, treeId);
+    const { tree } = await this.trees.read(account, treeId);
     const storyline = tree.storylines.find((candidate) => candidate.id === storylineId);
     if (!storyline) throw noSuchStoryline();
     const branch = toBranch(storyline);
@@ -233,7 +233,7 @@ export class StorylinesService {
 
   /** An entry with its text and what led to it, in the shape of a public one. */
   async getNode(account: Account, treeId: string, nodeId: string): Promise<NodeDetail> {
-    const tree = await this.trees.readable(account, treeId);
+    const { tree } = await this.trees.read(account, treeId);
     const found = locate(tree, nodeId);
     if (!found) throw noSuchEntry();
     const text = await this.store.findNodeText(treeId, nodeId);

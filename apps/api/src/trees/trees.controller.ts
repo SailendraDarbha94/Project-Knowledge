@@ -24,6 +24,7 @@ import {
 import { z } from 'zod';
 import type { Account } from '../accounts/account-store.js';
 import { AuthGuard, CurrentAccount } from '../accounts/auth.guard.js';
+import { Limit } from '../limits/limits.js';
 import { SharingService } from './sharing.service.js';
 import { TreesService } from './trees.service.js';
 
@@ -121,6 +122,7 @@ export class TreesController {
 
   /** Shares the tree, for reading only, with whoever goes by the handle. */
   @Put(':id/readers/:handle')
+  @Limit('share')
   @Header('Cache-Control', PRIVATE)
   share(
     @CurrentAccount() account: Account,

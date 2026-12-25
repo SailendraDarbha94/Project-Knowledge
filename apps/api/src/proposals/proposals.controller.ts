@@ -9,6 +9,7 @@ import {
 import { z } from 'zod';
 import { AuthGuard, CurrentAccount } from '../accounts/auth.guard.js';
 import type { Account } from '../accounts/account-store.js';
+import { Limit } from '../limits/limits.js';
 import { ProposalsService } from './proposals.service.js';
 
 @Controller()
@@ -18,6 +19,7 @@ export class ProposalsController {
 
   /** "Add new info" on the newest entry of a storyline. */
   @Post('nodes/:id/new-info')
+  @Limit('propose')
   @HttpCode(201)
   @Header('Cache-Control', 'private, no-store')
   submitNewInfo(
@@ -30,6 +32,7 @@ export class ProposalsController {
 
   /** "Suggest edit" on any entry. */
   @Post('nodes/:id/edits')
+  @Limit('propose')
   @HttpCode(201)
   @Header('Cache-Control', 'private, no-store')
   submitEdit(

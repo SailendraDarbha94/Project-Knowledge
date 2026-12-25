@@ -3,11 +3,21 @@ import { AccountsModule } from './accounts/accounts.module.js';
 import { DbModule } from './db/db.module.js';
 import { GraphModule } from './graph/graph.module.js';
 import { HealthController } from './health.controller.js';
+import { LimitsModule } from './limits/limits.module.js';
+import { ModerationModule } from './moderation/moderation.module.js';
 import { ProposalsModule } from './proposals/proposals.module.js';
 import { TreesModule } from './trees/trees.module.js';
 
 @Module({
-  imports: [DbModule, GraphModule, AccountsModule, ProposalsModule, TreesModule],
+  imports: [
+    DbModule,
+    LimitsModule,
+    GraphModule,
+    AccountsModule,
+    ModerationModule,
+    ProposalsModule,
+    TreesModule,
+  ],
   controllers: [HealthController],
 })
 export class AppModule {}

@@ -52,6 +52,7 @@ export class TreesService {
         slugs: [],
         storylines: [],
         readerIds: [],
+        takenDown: null,
         createdAt: now,
         updatedAt: now,
       },
@@ -67,13 +68,7 @@ export class TreesService {
 
   /** One tree with everything its scene draws, for its owner or somebody it is shared with. */
   async get(account: Account, id: string): Promise<PersonalTree> {
-    const tree = await this.readable(account, id);
-    let sharedBy: string | null = null;
-    if (tree.ownerId !== account.id) {
-      sharedBy = (await this.accounts.handlesOf([tree.ownerId])).get(tree.ownerId) ?? null;
-      // Whose tree it is must always be said, so one whose owner is gone is not shown.
-      if (sharedBy === null) throw noSuchTree();
-    }
+    const { tree, sharedBy } = await this.read(account, id);
     const summary = this.summary(tree, account);
     return {
       ...summary,
@@ -86,12 +81,19 @@ export class TreesService {
     };
   }
 
-  /** The tree as it is kept, when this account may read it. */
-  async readable(account: Account, id: string): Promise<StoredTree> {
+  /**
+   * The tree as it is kept, when this account may read it, and the handle of
+   * its owner when that is somebody else.
+   */
+  async read(account: Account, id: string): Promise<{ tree: StoredTree; sharedBy: string | null }> {
     const tree = await this.store.find(id);
     if (!tree) throw noSuchTree();
-    if (tree.ownerId !== account.id && !tree.readerIds.includes(account.id)) throw noSuchTree();
-    return tree;
+    if (tree.ownerId === account.id) return { tree, sharedBy: null };
+    if (tree.takenDown || !tree.readerIds.includes(account.id)) throw noSuchTree();
+    // Whose tree it is must always be said, so one whose owner cannot be shown is not shown either.
+    const sharedBy = (await this.accounts.authorsFor(account, [tree.ownerId])).get(tree.ownerId);
+    if (!sharedBy) throw noSuchTree();
+    return { tree, sharedBy };
   }
 
   /** The tree as it is kept, when it is this account's own. */
@@ -179,6 +181,7 @@ export class TreesService {
       })),
       // Who else reads a tree is its owner's business.
       readerCount: tree.ownerId === reader.id ? tree.readerIds.length : null,
+      takenDown: tree.takenDown,
       createdAt: tree.createdAt,
       updatedAt: tree.updatedAt,
     };

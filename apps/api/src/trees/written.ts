@@ -1,5 +1,6 @@
+import type { SubjectBlock } from '@yggdrasil/shared';
 import type { WrittenBranch } from '../graph/graph.service.js';
-import type { StoredNode, StoredStoryline } from './tree-store.js';
+import type { StoredNode, StoredNodeText, StoredStoryline } from './tree-store.js';
 
 /** By date; the id, which runs with time, settles two entries of one day by which was written first. */
 const byDate = (a: StoredNode, b: StoredNode) =>
@@ -31,4 +32,30 @@ export function toBranch(storyline: StoredStoryline): WrittenBranch {
       causes: node.causes,
     })),
   };
+}
+
+/** Everything written in some storylines, laid out for a moderator to read. */
+export function toBlocks(
+  storylines: readonly StoredStoryline[],
+  texts: readonly StoredNodeText[],
+): SubjectBlock[] {
+  const byNode = new Map(texts.map((text) => [text.id, text]));
+  return storylines.flatMap((storyline) =>
+    inOrder(storyline.nodes).map((node) => {
+      const text = byNode.get(node.id);
+      return {
+        part: storyline.title,
+        heading: node.headline,
+        date: node.occurredOn,
+        lines: [
+          ...(text?.points ?? []),
+          ...(text?.causeNotes ?? []).map(({ note }) => ({
+            text: `What led to it: ${note}`,
+            date: null,
+            sourceUrl: null,
+          })),
+        ],
+      };
+    }),
+  );
 }

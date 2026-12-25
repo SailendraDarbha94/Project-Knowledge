@@ -479,6 +479,16 @@ export const DEFAULT_NODE_ORDER: NodeOrder = 'newest_at_trunk';
  */
 export const DEFAULT_SPARKLES = true;
 
+/**
+ * What a moderator stopped or hid, as the person it concerns is told: an
+ * account that was suspended, or something of theirs that was taken down.
+ */
+export const restrictionSchema = z.object({
+  since: dateTimeSchema,
+  reason: z.string(),
+});
+export type Restriction = z.infer<typeof restrictionSchema>;
+
 /** The signed-in account, as `GET /v1/me` returns it. Personal, so never cached. */
 export const meSchema = z.object({
   id: idSchema,
@@ -488,6 +498,10 @@ export const meSchema = z.object({
   trustPoints: z.number().int(),
   nodeOrder: nodeOrderSchema,
   sparkles: z.boolean(),
+  /** Whether this person decides about what others report. */
+  moderator: z.boolean(),
+  /** Set while the account is suspended: it can then read and delete, but add or change nothing. */
+  suspension: restrictionSchema.nullable(),
   createdAt: dateTimeSchema,
 });
 export type Me = z.infer<typeof meSchema>;
@@ -503,6 +517,15 @@ export const updateMeSchema = z
     message: 'Nothing to change',
   });
 export type UpdateMe = z.infer<typeof updateMeSchema>;
+
+/** How many people one account may block. */
+export const MAX_BLOCKED = 100;
+
+/** `GET /v1/me/blocks`: the people this account blocked, by the handles they go by now. */
+export const blockedListSchema = z.object({
+  items: z.array(z.object({ handle: handleSchema })),
+});
+export type BlockedList = z.infer<typeof blockedListSchema>;
 
 /**
  * Split of a merge overlay between the node's own branch and the incoming
@@ -659,6 +682,8 @@ export const personalTreeSummarySchema = z.object({
   written: z.array(writtenStorylineSchema).max(TREE_LIMITS.branches),
   /** How many accounts it is shared with. Null to anybody but its owner. */
   readerCount: countSchema.nullable(),
+  /** Set when a moderator took the tree down: only its owner can then see it, and it cannot be shared. */
+  takenDown: restrictionSchema.nullable(),
   createdAt: dateTimeSchema,
   updatedAt: dateTimeSchema,
 });
@@ -870,3 +895,134 @@ export const branchListSchema = z.object({
 });
 export type BranchList = z.infer<typeof branchListSchema>;
 export type BranchStats = z.infer<typeof branchStatsSchema>;
+
+/*
+ * Moderation: what people report, and what a moderator decides about it. Only
+ * moderators can ask for any of this.
+ */
+
+/** The kinds of thing that can be reported and taken down. */
+export const SUBJECT_KINDS = ['shared_tree'] as const;
+export const subjectKindSchema = z.enum(SUBJECT_KINDS);
+export type SubjectKind = z.infer<typeof subjectKindSchema>;
+
+/** How long the reason for a decision may be. */
+export const DECISION_REASON_CHARS = 500;
+
+/** Somebody's account, as a moderator sees it. */
+export const moderatedAccountSchema = z.object({
+  id: idSchema,
+  handle: handleSchema,
+  suspension: restrictionSchema.nullable(),
+});
+export type ModeratedAccount = z.infer<typeof moderatedAccountSchema>;
+
+export const moderationReportSchema = z.object({
+  id: idSchema,
+  /** The handle of whoever reported it. The owner of what was reported is never told. */
+  reporter: handleSchema.nullable(),
+  reason: z.string(),
+  createdAt: dateTimeSchema,
+});
+export type ModerationReport = z.infer<typeof moderationReportSchema>;
+
+/** One thing people reported, with every report of it that is still open. */
+export const reportedSubjectSchema = z.object({
+  kind: subjectKindSchema,
+  id: idSchema,
+  /** What it was called when it was last reported. */
+  title: z.string(),
+  owner: moderatedAccountSchema.nullable(),
+  /** Oldest first. */
+  reports: z.array(moderationReportSchema),
+});
+export type ReportedSubject = z.infer<typeof reportedSubjectSchema>;
+
+/** `GET /v1/moderation/queue`: what waits for a decision, the longest waiting first. */
+export const moderationQueueSchema = z.object({
+  items: z.array(reportedSubjectSchema),
+  /** Whether more reports wait than are listed here. */
+  more: z.boolean(),
+});
+export type ModerationQueue = z.infer<typeof moderationQueueSchema>;
+
+/** What can be decided about something that was reported. */
+export const subjectActionSchema = z.enum(['dismiss', 'take_down', 'put_back']);
+export type SubjectAction = z.infer<typeof subjectActionSchema>;
+
+/** What can be decided about an account. */
+export const accountActionSchema = z.enum(['suspend', 'reinstate']);
+export type AccountAction = z.infer<typeof accountActionSchema>;
+
+/** A decision as it was recorded. Never changed afterwards: undoing one is another decision. */
+export const decisionSchema = z.object({
+  id: idSchema,
+  action: z.union([subjectActionSchema, accountActionSchema]),
+  reason: z.string(),
+  /** The handle of the moderator who decided. Null once their account is gone. */
+  moderator: handleSchema.nullable(),
+  /** Whose thing or whose account it was about. */
+  account: moderatedAccountSchema.nullable(),
+  /** What it was about. Null for a decision about the account itself. */
+  subject: z.object({ kind: subjectKindSchema, id: idSchema, title: z.string() }).nullable(),
+  createdAt: dateTimeSchema,
+});
+export type Decision = z.infer<typeof decisionSchema>;
+
+/** `GET /v1/moderation/decisions`, newest first. */
+export const decisionListSchema = z.object({
+  items: z.array(decisionSchema),
+  /** Hand back as `before` for the ones decided earlier. */
+  nextBefore: dateTimeSchema.nullable(),
+});
+export type DecisionList = z.infer<typeof decisionListSchema>;
+
+export const decisionsQuerySchema = z.object({ before: dateTimeSchema.optional() });
+export type DecisionsQuery = z.infer<typeof decisionsQuerySchema>;
+
+/** A piece of what somebody wrote, laid out for reading: an entry on a tree, or a comment. */
+export const subjectBlockSchema = z.object({
+  /** What it is part of, such as the title of its storyline. */
+  part: z.string().nullable(),
+  heading: z.string().nullable(),
+  date: dateSchema.nullable(),
+  lines: z.array(
+    z.object({
+      text: z.string(),
+      date: dateSchema.nullable(),
+      sourceUrl: z.string().nullable(),
+    }),
+  ),
+});
+export type SubjectBlock = z.infer<typeof subjectBlockSchema>;
+
+/** `GET /v1/moderation/subjects/:kind/:id`: everything a moderator needs to decide. */
+export const subjectReviewSchema = reportedSubjectSchema.extend({
+  /** The thing as it stands now. Null when its owner deleted it. */
+  current: z
+    .object({
+      title: z.string(),
+      takenDown: restrictionSchema.nullable(),
+      changedAt: dateTimeSchema,
+      blocks: z.array(subjectBlockSchema),
+    })
+    .nullable(),
+  /** Earlier decisions about it or about its owner, newest first. */
+  decisions: z.array(decisionSchema),
+});
+export type SubjectReview = z.infer<typeof subjectReviewSchema>;
+
+const decisionReasonSchema = z.string().trim().max(DECISION_REASON_CHARS).default('');
+const NEEDS_REASON = { message: 'Say why: the person is shown it', path: ['reason'] };
+
+/** Body of `POST /v1/moderation/subjects/:kind/:id/decisions`. */
+export const subjectDecisionSchema = z
+  .object({ action: subjectActionSchema, reason: decisionReasonSchema })
+  .refine((body) => body.action !== 'take_down' || body.reason !== '', NEEDS_REASON);
+export type SubjectDecision = z.infer<typeof subjectDecisionSchema>;
+
+/** Body of `POST /v1/moderation/accounts/:id/decisions`. */
+export const accountDecisionSchema = z
+  .object({ action: accountActionSchema, reason: decisionReasonSchema })
+  .refine((body) => body.action !== 'suspend' || body.reason !== '', NEEDS_REASON);
+export type AccountDecision = z.infer<typeof accountDecisionSchema>;

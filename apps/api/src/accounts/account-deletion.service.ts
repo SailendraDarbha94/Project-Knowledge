@@ -4,8 +4,9 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { LimitStore } from '../limits/limit-store.js';
+import { ReportStore } from '../moderation/report-store.js';
 import { ProposalStore } from '../proposals/proposal-store.js';
-import { ReportStore } from '../trees/report-store.js';
 import { TreeStore } from '../trees/tree-store.js';
 import { AccountStore } from './account-store.js';
 import { SignInDirectory } from './sign-in-directory.js';
@@ -35,6 +36,7 @@ export class AccountDeletionService {
     private readonly trees: TreeStore,
     private readonly reports: ReportStore,
     private readonly proposals: ProposalStore,
+    private readonly limits: LimitStore,
     private readonly signIns: SignInDirectory,
   ) {}
 
@@ -58,6 +60,8 @@ export class AccountDeletionService {
         await this.trees.removeReader(account.id);
         await this.reports.deleteAllOf(account.id);
         await this.proposals.deleteAllBy(account.id);
+        await this.limits.deleteAllOf(account.id);
+        await this.accounts.forgetBlocked(account.id);
         await this.accounts.delete(identity.uid);
       }
       await this.signIns.remove(identity.uid);

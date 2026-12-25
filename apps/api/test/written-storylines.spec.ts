@@ -22,7 +22,7 @@ import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { toContent } from '../src/db/content.js';
 import { demoGraph } from '../src/db/seed-data.js';
-import { MemoryReportStore, ReportStore } from '../src/trees/report-store.js';
+import { MemoryReportStore, ReportStore } from '../src/moderation/report-store.js';
 import { TreeStore } from '../src/trees/tree-store.js';
 
 /** Anybody signs in with `token-<name>`; `token-new-<name>` has not confirmed their address. */
@@ -539,10 +539,11 @@ describe('storylines a person writes', () => {
         expect((await call('POST', `/shared-trees/${tree.id}/report`, 'gil', { reason })).status).toBe(204);
       }
       const store = app.get<MemoryReportStore>(ReportStore);
-      const kept = [...store.reports.values()].filter((report) => report.treeId === tree.id);
+      const kept = [...store.reports.values()].filter((report) => report.subjectId === tree.id);
       expect(kept).toHaveLength(1);
       expect(kept[0]).toMatchObject({
-        treeTitle: 'Reported tree',
+        kind: 'shared_tree',
+        title: 'Reported tree',
         reason: 'It names a private person',
         status: 'open',
       });
