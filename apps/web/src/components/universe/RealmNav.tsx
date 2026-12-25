@@ -2,7 +2,7 @@
 
 import type { Realm } from '@yggdrasil/shared';
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { SharedTreesButton } from '@/components/trees/SharedTrees';
 import { MyTreesButton } from '@/components/trees/TreesDialog';
 import { communityHref, personalTreeHref, treeHref } from '@/lib/links';
@@ -17,13 +17,22 @@ import { useListing, useTree } from './TreeProvider';
 export function RealmNav({ realms }: { realms: Realm[] }) {
   const listing = useListing();
   const onScreen = useTree();
+  const nav = useRef<HTMLElement>(null);
+  // On a phone the row is wider than the screen; the one that is marked should be in view.
+  useEffect(() => {
+    const row = nav.current;
+    const marked = row?.querySelector<HTMLElement>('[aria-current]');
+    if (row && marked) {
+      row.scrollLeft = marked.offsetLeft - (row.clientWidth - marked.offsetWidth) / 2;
+    }
+  }, [listing, onScreen]);
   if (realms.length === 0) return null;
   // The list of published trees is about none of them.
   const tree = listing ? null : onScreen;
   const personal = tree?.personal ?? null;
 
   return (
-    <nav className="realm-nav" aria-label="Trees">
+    <nav ref={nav} className="realm-nav" aria-label="Trees">
       <Link
         href="/"
         aria-current={tree && tree.realm === null && !personal ? 'true' : undefined}

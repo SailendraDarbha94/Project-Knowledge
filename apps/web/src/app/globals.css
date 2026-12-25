@@ -292,6 +292,7 @@ button {
 
 /* Moves between trees: Now, and one per realm. */
 .realm-nav {
+  position: relative;
   display: flex;
   gap: 4px;
   padding: 4px;
@@ -1145,6 +1146,17 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* On a phone the realms do not all fit side by side. */
+.tag-sheet__filters .sorts {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tag-sheet__filters .sorts a {
+  white-space: nowrap;
 }
 
 .tag-sheet__empty {
