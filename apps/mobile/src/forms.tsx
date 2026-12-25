@@ -386,6 +386,42 @@ export function Choice<T extends string>({
   );
 }
 
+/** One of several choices of any length, wrapping when they do not fit beside each other. */
+export function Pills<T extends string | null>({
+  options,
+  value,
+  onChange,
+  disabled,
+}: {
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <View style={[styles.pills, disabled && styles.disabled]} accessibilityRole="radiogroup">
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <Pressable
+            key={option.value ?? ''}
+            onPress={() => {
+              if (!selected) onChange(option.value);
+            }}
+            disabled={disabled}
+            hitSlop={4}
+            accessibilityRole="radio"
+            accessibilityState={{ selected, disabled: Boolean(disabled) }}
+            style={[styles.pill, selected && styles.pillOn]}
+          >
+            <Text style={[styles.optionText, selected && styles.optionTextOn]}>{option.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -602,6 +638,24 @@ const styles = StyleSheet.create({
     borderRadius: 9,
   },
   optionOn: {
+    backgroundColor: 'rgba(255, 207, 122, 0.16)',
+  },
+  pills: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  pill: {
+    minHeight: 34,
+    justifyContent: 'center',
+    paddingHorizontal: 13,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 999,
+    backgroundColor: colors.glass,
+  },
+  pillOn: {
+    borderColor: 'rgba(255, 207, 122, 0.45)',
     backgroundColor: 'rgba(255, 207, 122, 0.16)',
   },
   optionText: {

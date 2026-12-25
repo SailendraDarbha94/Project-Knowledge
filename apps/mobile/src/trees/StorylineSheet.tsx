@@ -1,4 +1,5 @@
 import type { PersonalTreeSummary, WrittenStoryline } from '@yggdrasil/shared';
+import type { TreeRef } from '@yggdrasil/tree';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAccount } from '../account/AccountProvider';
 import { Timeline } from '../panels/Timeline';
@@ -10,7 +11,7 @@ import { useTrees } from './TreesProvider';
 
 /** A storyline written on a personal tree: the panel over the scene, as a public one has. */
 export function StorylineSheet({
-  treeId,
+  at,
   id,
   height,
   treeName,
@@ -21,7 +22,8 @@ export function StorylineSheet({
   onAdd,
   onEdit,
 }: {
-  treeId: string;
+  /** The tree it is written on, or the published copy of one. */
+  at: TreeRef;
   id: string;
   height: number;
   /** The tree behind the panel, which "back" returns to. */
@@ -39,8 +41,8 @@ export function StorylineSheet({
   const { idToken } = useAccount();
   const { edits } = useTrees();
   const resource = useResource(
-    `written:${treeId}:${id}`,
-    () => idToken().then((token) => fetchStoryline(token, treeId, id)),
+    `written:${at.id}:${id}`,
+    () => fetchStoryline(idToken, at, id),
     String(edits),
   );
   const branch = resource.data;

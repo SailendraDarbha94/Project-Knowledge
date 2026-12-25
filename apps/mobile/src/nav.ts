@@ -4,7 +4,7 @@
  * gesture walks. The scene follows the last entry: each is a camera pose.
  */
 import type { TreeSnapshot } from '@yggdrasil/shared';
-import type { Focus } from '@yggdrasil/tree';
+import type { Focus, TreeRef } from '@yggdrasil/tree';
 import type { Hit } from './scene/picking';
 
 /** What was opened, oldest first. Empty on the tree itself. */
@@ -16,10 +16,13 @@ export type NavAction =
   /** Step back to what was open before. */
   | { type: 'back' }
   /** Close an entry, landing on the storyline it belongs to, on the personal tree it is written on if any. */
-  | { type: 'close-node'; branchSlug: string; treeId?: string }
+  | { type: 'close-node'; branchSlug: string; on?: TreeRef }
   /** Back to the whole tree. */
   | { type: 'home' }
-  /** The reader signed out: what was written on personal trees is no longer theirs to step back to. */
+  /**
+   * The reader signed out: what was written on personal trees is no longer theirs to step back to.
+   * What somebody published still is.
+   */
   | { type: 'signed-out' };
 
 /** A trail this long is someone wandering; nobody steps back through more. */
@@ -27,9 +30,26 @@ const MAX_TRAIL = 40;
 
 const TREE: Focus = { kind: 'tree' };
 
-/** A storyline to open. `treeId` is given for one that is written on a personal tree. */
-export const branchFocus = (slug: string, treeId?: string): Focus =>
-  treeId ? { kind: 'branch', slug, treeId } : { kind: 'branch', slug };
+/** What a focus says about the personal tree, or the published copy of one, that it is read through. */
+const through = ({ id, published }: TreeRef) =>
+  published ? { treeId: id, published } : { treeId: id };
+
+/** A storyline to open. `on` is given for one that is written on a personal tree. */
+export const branchFocus = (slug: string, on?: TreeRef): Focus => ({
+  kind: 'branch',
+  slug,
+  ...(on && through(on)),
+});
+
+/** An entry to open. `on` is given for one that is written on a personal tree, with its storyline. */
+export const nodeFocus = (id: string, slug?: string, on?: TreeRef): Focus =>
+  on ? { kind: 'node', id, slug, ...through(on) } : { kind: 'node', id };
+
+/** The personal tree that what is open is written on. Null for anything public. */
+export function writtenOn(focus: Focus): TreeRef | null {
+  if ((focus.kind !== 'branch' && focus.kind !== 'node') || !focus.treeId) return null;
+  return { id: focus.treeId, ...(focus.published ? { published: true } : {}) };
+}
 
 /**
  * What a tap on the scene opens. On a personal tree some storylines are
@@ -48,8 +68,8 @@ export function focusOn(
   );
   if (!branch?.written) return hit;
   return hit.kind === 'branch'
-    ? branchFocus(branch.slug, tree.personal.id)
-    : { kind: 'node', id: hit.id, slug: branch.slug, treeId: tree.personal.id };
+    ? branchFocus(branch.slug, tree.personal)
+    : nodeFocus(hit.id, branch.slug, tree.personal);
 }
 
 export function currentFocus(trail: Trail): Focus {
@@ -58,6 +78,8 @@ export function currentFocus(trail: Trail): Focus {
 
 function same(a: Focus, b: Focus): boolean {
   if (a.kind !== b.kind) return false;
+  // What is written on a tree and what is in its published copy are two things to read.
+  if (writtenOn(a)?.id !== writtenOn(b)?.id) return false;
   if (a.kind === 'branch' || a.kind === 'tag') return a.slug === (b as typeof a).slug;
   if (a.kind === 'node') return a.id === (b as typeof a).id;
   return true;
@@ -76,10 +98,10 @@ export function navigate(trail: Trail, action: NavAction): Trail {
     case 'back':
       return trail.slice(0, -1);
     case 'close-node':
-      return [branchFocus(action.branchSlug, action.treeId)];
+      return [branchFocus(action.branchSlug, action.on)];
     case 'home':
       return [];
     case 'signed-out':
-      return trail.filter((focus) => !('treeId' in focus));
+      return trail.filter((focus) => !writtenOn(focus) || writtenOn(focus)?.published);
   }
 }

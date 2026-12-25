@@ -24,8 +24,10 @@ import {
   type WrittenEntrySaved,
   type WrittenNode,
 } from '@yggdrasil/shared';
+import type { TreeRef } from '@yggdrasil/tree';
 import { authed } from '../account/api';
 import { ApiError } from '../account/messages';
+import { read } from '../api';
 
 export async function listTrees(token: string): Promise<PersonalTreeSummary[]> {
   return personalTreeListSchema.parse(await authed(token, '/me/trees')).items;
@@ -53,23 +55,32 @@ export async function fetchTree(token: string, id: string): Promise<PersonalTree
   return body === null ? null : personalTreeSchema.parse(body);
 }
 
+/** How the calls below get the reader's token. A published copy is there for anybody, and needs none. */
+type IdToken = () => Promise<string>;
+
+async function readWritten(idToken: IdToken, tree: TreeRef, path: string): Promise<unknown> {
+  return tree.published
+    ? read(`/community/${tree.id}/${path}`)
+    : orNull(authed(await idToken(), `/me/trees/${tree.id}/${path}`));
+}
+
 /** A storyline written on a tree, with all its entries. */
 export async function fetchStoryline(
-  token: string,
-  treeId: string,
+  idToken: IdToken,
+  tree: TreeRef,
   storylineId: string,
 ): Promise<BranchDetail | null> {
-  const body = await orNull(authed(token, `/me/trees/${treeId}/storylines/${storylineId}`));
+  const body = await readWritten(idToken, tree, `storylines/${storylineId}`);
   return body === null ? null : branchDetailSchema.parse(body);
 }
 
 /** A written entry, whole. */
 export async function fetchEntry(
-  token: string,
-  treeId: string,
+  idToken: IdToken,
+  tree: TreeRef,
   nodeId: string,
 ): Promise<NodeDetail | null> {
-  const body = await orNull(authed(token, `/me/trees/${treeId}/nodes/${nodeId}`));
+  const body = await readWritten(idToken, tree, `nodes/${nodeId}`);
   return body === null ? null : nodeDetailSchema.parse(body);
 }
 

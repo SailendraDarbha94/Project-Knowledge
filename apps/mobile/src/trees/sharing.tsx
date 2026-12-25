@@ -22,6 +22,7 @@ import {
   useTask,
 } from '../forms';
 import { colors } from '../theme';
+import { ReportForm } from './ReportForm';
 import { useTrees } from './TreesProvider';
 import { storylinesWord } from './words';
 
@@ -185,88 +186,20 @@ export function ReportTreeScreen({
   onClose: () => void;
 }) {
   const { report } = useTrees();
-  const [reason, setReason] = useState('');
-  const [sent, setSent] = useState(false);
-  const task = useTask();
-
-  const submit = () =>
-    void task.run(async () => {
-      if (!reason.trim()) throw new Error('Say briefly what is wrong.');
-      await report(tree.id, reason);
-      setSent(true);
-    });
-
-  if (sent) {
-    return (
-      <Screen title="Report sent" onClose={onClose}>
-        <Lead>
-          Thank you. The people who run Yggdrasil will look at it. The tree stays on your list
-          until you remove it.
-        </Lead>
-        <PrimaryButton label="Done" onPress={onClose} />
-      </Screen>
-    );
-  }
-
   return (
     <Screen title="Report this tree" onClose={onClose}>
-      <Lead>
-        For something that should not be here: abuse, private information about somebody, or
-        anything unlawful. Whoever shared <Text style={styles.strong}>{tree.title}</Text> is not
-        told.
-      </Lead>
-      <Field
-        label="What is wrong"
-        value={reason}
-        onChangeText={setReason}
-        multiline
-        maxLength={TREE_LIMITS.reportChars}
-        hint={`${reason.length} / ${TREE_LIMITS.reportChars}`}
-      />
-      <Note message={task.message} />
-      <PrimaryButton
-        label={task.busy ? 'Sending…' : 'Send report'}
-        onPress={submit}
-        disabled={task.busy}
-      />
-    </Screen>
-  );
-}
-
-/** Keeps the person who shared a tree away from the reader, and the tree with them. */
-export function BlockOwnerScreen({
-  handle,
-  onBlocked,
-  onClose,
-}: {
-  handle: string;
-  onBlocked: () => void;
-  onClose: () => void;
-}) {
-  const { block } = useTrees();
-  const task = useTask();
-
-  return (
-    <Screen title={`Block @${handle}`} onClose={onClose}>
-      <Lead>
-        You and <Text style={styles.strong}>@{handle}</Text> will no longer be able to share trees
-        with each other. What you share with each other now stops being shared, this tree included.
-        They are not told. You can unblock them in your account.
-      </Lead>
-      <Note message={task.message} />
-      <PrimaryButton
-        label={task.busy ? 'One moment…' : 'Block'}
-        disabled={task.busy}
-        onPress={() =>
-          void task.run(async () => {
-            await block(handle);
-            onBlocked();
-          })
+      <ReportForm
+        lead={
+          <>
+            For something that should not be here: abuse, private information about somebody, or
+            anything unlawful. Whoever shared <Text style={styles.strong}>{tree.title}</Text> is
+            not told.
+          </>
         }
+        sent="Thank you. The people who run Yggdrasil will look at it. The tree stays on your list until you remove it."
+        send={(reason) => report(tree.id, reason)}
+        onDone={onClose}
       />
-      <Actions>
-        <PlainButton quiet label="Cancel" disabled={task.busy} onPress={onClose} />
-      </Actions>
     </Screen>
   );
 }

@@ -5,6 +5,7 @@ import {
   type BranchStats,
   type PersonalTreeSummary,
 } from '@yggdrasil/shared';
+import type { TreeRef } from '@yggdrasil/tree';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAccount } from '../account/AccountProvider';
@@ -27,6 +28,7 @@ import {
 } from '../forms';
 import { describeError } from '../panels/ui';
 import { colors } from '../theme';
+import { PublishTree } from '../community/PublishTree';
 import { useResource } from '../useResource';
 import { SharedTrees, ShareTree } from './sharing';
 import { useTrees } from './TreesProvider';
@@ -99,7 +101,7 @@ function TreeList({
       <Lead>
         A tree of your own holds the public storylines you choose to follow and the ones you write
         yourself, up to {TREE_LIMITS.branches} on each. Only you can see it, and the people you
-        share it with.
+        share it with, unless you publish it in the community tab.
       </Lead>
       <TreesPending />
       {trees && trees.length > 0 && (
@@ -177,7 +179,7 @@ function EditTree({
   tree: PersonalTreeSummary;
   onBack: () => void;
   onShow: (id: string) => void;
-  onView: (view: 'write' | 'share') => void;
+  onView: (view: 'write' | 'share' | 'publish') => void;
   onOpenStoryline: (id: string) => void;
   onDeleted: (id: string) => void;
 }) {
@@ -222,6 +224,7 @@ function EditTree({
       <Actions>
         <PlainButton label="Write a storyline" onPress={() => onView('write')} />
         <PlainButton label="Share" onPress={() => onView('share')} />
+        <PlainButton label="Publish" onPress={() => onView('publish')} />
       </Actions>
 
       <Text style={styles.heading}>
@@ -281,7 +284,8 @@ function EditTree({
           (tree.written.length > 0
             ? ` and the ${storylinesWord(tree.written.length)} you wrote on it`
             : '') +
-          `${tree.readerCount ? ', also for the people you share it with' : ''}?`
+          `${tree.readerCount ? ', also for the people you share it with' : ''}? ` +
+          'If you published it, it leaves the community tab with its likes and comments.'
         }
         busy={deleting.busy}
         onDelete={() =>
@@ -296,18 +300,19 @@ function EditTree({
 }
 
 /** What the screen shows: the list, or something about one of the reader's own trees. */
-export type TreesView = { view: 'list' } | { view: 'edit' | 'write' | 'share'; id: string };
+export type TreesView = { view: 'list' } | { view: 'edit' | 'write' | 'share' | 'publish'; id: string };
 
 const TITLES = {
   list: 'My trees',
   edit: 'Edit tree',
   write: 'Write a storyline',
   share: 'Share this tree',
+  publish: 'Publish this tree',
 } as const;
 
 /**
  * The reader's own trees and the ones shared with them: choose one to show,
- * make one, change what is on one, write on it, or share it. All one screen
+ * make one, change what is on one, write on it, share it, or publish it. All one screen
  * that changes what it shows, because an iPhone drops a screen that opens
  * while another is closing. Asks them to sign in first when nobody is.
  */
@@ -320,8 +325,8 @@ export function TreesScreen({
 }: {
   /** What to start with. */
   open: TreesView;
-  /** Puts a tree on screen. */
-  onShow: (id: string) => void;
+  /** Puts a tree on screen, or the public copy of one. */
+  onShow: (at: TreeRef) => void;
   /** Puts a tree on screen with one of its written storylines open. */
   onOpenStoryline: (treeId: string, storylineId: string) => void;
   onDeleted: (id: string) => void;
@@ -349,8 +354,8 @@ export function TreesScreen({
     );
   }
 
-  const show = (id: string) => {
-    onShow(id);
+  const show = (at: TreeRef) => {
+    onShow(at);
     onClose();
   };
   const openStoryline = (treeId: string, storylineId: string) => {
@@ -363,14 +368,14 @@ export function TreesScreen({
 
   return (
     <Screen title={TITLES[view]} unsaved={view === 'write' && unsaved} onClose={onClose}>
-      {!tree && <TreeList onShow={show} onEdit={(id) => setCurrent({ view: 'edit', id })} />}
+      {!tree && <TreeList onShow={(id) => show({ id })} onEdit={(id) => setCurrent({ view: 'edit', id })} />}
       {tree && view === 'edit' && (
         // Keyed by tree, so the name field starts from this tree's own name.
         <EditTree
           key={tree.id}
           tree={tree}
           onBack={() => setCurrent({ view: 'list' })}
-          onShow={show}
+          onShow={(id) => show({ id })}
           onView={(next) => setCurrent({ view: next, id: tree.id })}
           onOpenStoryline={(id) => openStoryline(tree.id, id)}
           onDeleted={(id) => {
@@ -387,6 +392,9 @@ export function TreesScreen({
         />
       )}
       {tree && view === 'share' && <ShareTree tree={tree} />}
+      {tree && view === 'publish' && (
+        <PublishTree tree={tree} onShow={(id) => show({ id, published: true })} />
+      )}
     </Screen>
   );
 }

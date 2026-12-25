@@ -121,7 +121,7 @@ function CauseEntries({
     source.written ? `causes:${tree.id}:${source.id}` : `causes:${source.id}`,
     () =>
       source.written
-        ? idToken().then((token) => fetchStoryline(token, tree.id, source.id))
+        ? fetchStoryline(idToken, { id: tree.id }, source.id)
         : getBranch(source.id, 100),
     source.written ? String(edits) : '',
   );

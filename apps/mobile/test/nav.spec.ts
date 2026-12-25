@@ -60,7 +60,7 @@ describe('the trail of what the reader has opened', () => {
     const trail = navigate([{ kind: 'node', id: 'e', slug: 's', treeId: 'mine' }], {
       type: 'close-node',
       branchSlug: 's',
-      treeId: 'mine',
+      on: { id: 'mine' },
     });
     expect(trail).toEqual([{ kind: 'branch', slug: 's', treeId: 'mine' }]);
   });
@@ -73,6 +73,20 @@ describe('the trail of what the reader has opened', () => {
     ];
     expect(navigate(trail, { type: 'signed-out' })).toEqual([node('n1')]);
   });
+
+  it('keeps what somebody published to step back to, which needs no sign-in', () => {
+    const trail: Trail = [
+      { kind: 'branch', slug: 's', treeId: 'copy', published: true },
+      { kind: 'branch', slug: 't', treeId: 'mine' },
+    ];
+    expect(navigate(trail, { type: 'signed-out' })).toEqual([trail[0]]);
+  });
+
+  it('tells a storyline from the same one in a published copy', () => {
+    const own: Trail = [{ kind: 'branch', slug: 's', treeId: 'mine' }];
+    const copy = { kind: 'branch', slug: 's', treeId: 'copy', published: true } as const;
+    expect(navigate(own, { type: 'open', focus: copy })).toEqual([...own, copy]);
+  });
 });
 
 describe('what a tap on the scene opens', () => {
@@ -83,7 +97,7 @@ describe('what a tap on the scene opens', () => {
       nodes: nodes.map((id) => ({ id, seq: 1, headline: id, occurredOn: '2026-12-01' })),
     }) as BranchSummary;
   const tree = {
-    personal: { id: 'mine', title: 'Mine', updatedAt: '2026-12-01T12:00:00.000Z', sharedBy: null },
+    personal: { id: 'mine', title: 'Mine', updatedAt: '2026-12-01T12:00:00.000Z', sharedBy: null, published: false },
     branches: [summary('fusion', false, ['n1']), summary('s', true, ['e'])],
   };
 
@@ -99,6 +113,24 @@ describe('what a tap on the scene opens', () => {
       slug: 's',
       treeId: 'mine',
     });
+  });
+
+  it('reads what is written on a published tree through the published copy', () => {
+    const copy = { ...tree, personal: { ...tree.personal, id: 'copy', published: true } };
+    expect(focusOn({ kind: 'branch', slug: 's' }, copy)).toEqual({
+      kind: 'branch',
+      slug: 's',
+      treeId: 'copy',
+      published: true,
+    });
+    expect(focusOn({ kind: 'node', id: 'e' }, copy)).toEqual({
+      kind: 'node',
+      id: 'e',
+      slug: 's',
+      treeId: 'copy',
+      published: true,
+    });
+    expect(focusOn({ kind: 'branch', slug: 'fusion' }, copy)).toEqual(branch('fusion'));
   });
 
   it('opens a public storyline as everywhere else', () => {

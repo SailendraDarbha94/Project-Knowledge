@@ -1,4 +1,5 @@
 import type { NodeDetail, PersonalTreeSummary } from '@yggdrasil/shared';
+import type { TreeRef } from '@yggdrasil/tree';
 import { StyleSheet, Text } from 'react-native';
 import { useAccount } from '../account/AccountProvider';
 import { formatPeriod } from '../format';
@@ -14,7 +15,7 @@ type Storyline = { slug: string; written: boolean };
 
 /** An entry written on a personal tree: the panel over the scene, as a public one has. */
 export function EntrySheet({
-  treeId,
+  at,
   id,
   slug,
   height,
@@ -25,7 +26,8 @@ export function EntrySheet({
   onOpenBranch,
   onEdit,
 }: {
-  treeId: string;
+  /** The tree it is written on, or the published copy of one. */
+  at: TreeRef;
   id: string;
   /** Its storyline, when that is known before the entry has loaded. */
   slug: string | undefined;
@@ -44,8 +46,8 @@ export function EntrySheet({
   const { idToken } = useAccount();
   const { edits } = useTrees();
   const resource = useResource(
-    `entry:${treeId}:${id}`,
-    () => idToken().then((token) => fetchEntry(token, treeId, id)),
+    `entry:${at.id}:${id}`,
+    () => fetchEntry(idToken, at, id),
     String(edits),
   );
   const node = resource.data;

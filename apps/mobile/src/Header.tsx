@@ -49,13 +49,14 @@ function AccountButton({ onPress }: { onPress: () => void }) {
 /**
  * The name of the app, what the content is, the way into the account, and
  * the trees to choose from: "Now", which draws on every realm, one tree per
- * realm, and the reader's own.
+ * realm, the reader's own, and the ones people published.
  */
 export function Header({
   tree,
   onRealm,
   onAccount,
   onTrees,
+  onCommunity,
   onLayout,
 }: {
   tree: TreeSnapshot | undefined;
@@ -63,6 +64,8 @@ export function Header({
   onAccount: () => void;
   /** Opens the reader's own trees. */
   onTrees: () => void;
+  /** Opens the trees that people published. */
+  onCommunity: () => void;
   onLayout: (event: LayoutChangeEvent) => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -101,8 +104,17 @@ export function Header({
           ))}
           {/* Nobody can have a tree of their own in a copy of the app with no sign-in. */}
           {account.status !== 'unconfigured' && (
-            <RealmTab name="My trees" selected={Boolean(tree.personal)} onPress={onTrees} />
+            <RealmTab
+              name="My trees"
+              selected={tree.personal?.published === false}
+              onPress={onTrees}
+            />
           )}
+          <RealmTab
+            name="Community"
+            selected={tree.personal?.published === true}
+            onPress={onCommunity}
+          />
         </ScrollView>
       )}
     </View>

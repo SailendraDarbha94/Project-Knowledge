@@ -44,8 +44,8 @@ export class UnreachableError extends Error {
   }
 }
 
-/** Resolves to `null` when the API says the resource does not exist. */
-async function read(path: string): Promise<unknown> {
+/** Reads what anybody may read. Resolves to `null` when the API says the resource does not exist. */
+export async function read(path: string): Promise<unknown> {
   const base = apiUrl();
   let response: Response;
   try {
