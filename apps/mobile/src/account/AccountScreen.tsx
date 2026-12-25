@@ -234,8 +234,74 @@ function NodeOrderRow({ nodeOrder }: { nodeOrder: NodeOrder }) {
   );
 }
 
-function AccountView({ account }: { account: SignedIn }) {
+/** What deleting removes, and the password that confirms it. */
+function DeleteAccountForm({
+  email,
+  onDeleted,
+  onCancel,
+}: {
+  email: string;
+  onDeleted: () => void;
+  onCancel: () => void;
+}) {
+  const { deleteAccount, resetPassword } = useAccount();
+  const [password, setPassword] = useState('');
+  const task = useTask();
+
+  const submit = () =>
+    void task.run(async () => {
+      if (!password) throw new Error('Type your password to confirm.');
+      await deleteAccount(password);
+      onDeleted();
+    });
+
+  return (
+    <View style={[styles.confirm, styles.delete]}>
+      <Text style={styles.confirmTitle}>Delete your account</Text>
+      <Text style={styles.confirmText}>
+        This removes your handle and settings, your own trees, the suggestions you have sent, and
+        your email address and password. It goes from the website too, happens at once and cannot be
+        undone.
+      </Text>
+      <Field
+        label="Your password, to confirm"
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="current-password"
+        textContentType="password"
+        returnKeyType="done"
+      />
+      <Note message={task.message} />
+      <Actions>
+        <PlainButton
+          danger
+          label={task.busy ? 'Deleting…' : 'Delete my account'}
+          onPress={submit}
+          disabled={task.busy}
+        />
+        <PlainButton quiet label="Keep my account" onPress={onCancel} disabled={task.busy} />
+        <PlainButton
+          quiet
+          label="Forgot password?"
+          disabled={task.busy}
+          onPress={() =>
+            void task.run(
+              () => resetPassword(email),
+              'A reset link is on its way. Sign in with the new password, then come back here.',
+            )
+          }
+        />
+      </Actions>
+    </View>
+  );
+}
+
+function AccountView({ account, onDeleted }: { account: SignedIn; onDeleted: () => void }) {
   const { signOut, recheck } = useAccount();
+  const [deleting, setDeleting] = useState(false);
   const task = useTask();
 
   return (
@@ -283,9 +349,28 @@ function AccountView({ account }: { account: SignedIn }) {
       )}
       {!account.emailVerified && <ConfirmEmail email={account.email} />}
       <Note message={task.message} />
-      <Actions>
-        <PlainButton label="Sign out" onPress={() => void task.run(signOut)} disabled={task.busy} />
-      </Actions>
+      {deleting ? (
+        <DeleteAccountForm
+          email={account.email}
+          onDeleted={onDeleted}
+          onCancel={() => setDeleting(false)}
+        />
+      ) : (
+        <Actions>
+          <PlainButton
+            label="Sign out"
+            onPress={() => void task.run(signOut)}
+            disabled={task.busy}
+          />
+          <PlainButton
+            quiet
+            danger
+            label="Delete account"
+            onPress={() => setDeleting(true)}
+            disabled={task.busy}
+          />
+        </Actions>
+      )}
     </>
   );
 }
@@ -293,6 +378,7 @@ function AccountView({ account }: { account: SignedIn }) {
 /** The account, over the tree: sign in, or see and change what the account holds. */
 export function AccountScreen({ onClose }: { onClose: () => void }) {
   const { account } = useAccount();
+  const [deleted, setDeleted] = useState(false);
 
   if (account.status === 'unconfigured') {
     return (
@@ -308,7 +394,17 @@ export function AccountScreen({ onClose }: { onClose: () => void }) {
   if (account.status === 'signedIn') {
     return (
       <Screen title="Your account" onClose={onClose}>
-        <AccountView account={account} />
+        <AccountView account={account} onDeleted={() => setDeleted(true)} />
+      </Screen>
+    );
+  }
+  if (deleted) {
+    return (
+      <Screen title="Your account is deleted" onClose={onClose}>
+        <Lead>
+          Your account and everything in it are gone. You can go on reading without one.
+        </Lead>
+        <PrimaryButton label="Close" onPress={onClose} />
       </Screen>
     );
   }
@@ -372,6 +468,10 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 207, 122, 0.3)',
     borderRadius: 12,
     backgroundColor: 'rgba(255, 207, 122, 0.06)',
+  },
+  delete: {
+    borderColor: 'rgba(255, 155, 143, 0.35)',
+    backgroundColor: 'rgba(255, 155, 143, 0.05)',
   },
   confirmTitle: {
     fontSize: 15,

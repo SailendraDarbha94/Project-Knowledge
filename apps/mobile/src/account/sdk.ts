@@ -4,7 +4,9 @@
  */
 import {
   createUserWithEmailAndPassword,
+  EmailAuthProvider,
   onIdTokenChanged,
+  reauthenticateWithCredential,
   reload,
   sendEmailVerification,
   sendPasswordResetEmail,
@@ -36,6 +38,21 @@ export async function signIn(email: string, password: string): Promise<void> {
 
 export function signOut(): Promise<void> {
   return firebaseSignOut(openAuth());
+}
+
+/**
+ * Checks the password of whoever is signed in once more, and hands back a
+ * token that says it was typed just now. The API asks for one before it
+ * deletes an account.
+ */
+export async function confirmPassword(password: string): Promise<string> {
+  const user = openAuth().currentUser;
+  if (!user?.email) throw new Error('You are signed out. Sign in again.');
+  const confirmed = await reauthenticateWithCredential(
+    user,
+    EmailAuthProvider.credential(user.email, password),
+  );
+  return confirmed.user.getIdToken();
 }
 
 export function resetPassword(email: string): Promise<void> {

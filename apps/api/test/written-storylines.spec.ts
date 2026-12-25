@@ -522,7 +522,7 @@ describe('storylines a person writes', () => {
       const accounts = app.get(AccountsService);
       const ids: string[] = [];
       for (let i = 0; i < TREE_LIMITS.readers; i++) {
-        ids.push((await accounts.forIdentity({ uid: `crowd-${i}`, emailVerified: true })).id);
+        ids.push((await accounts.forIdentity({ uid: `crowd-${i}`, emailVerified: true }))!.id);
       }
       await app.get(TreeStore).update(tree.id, (stored) => ({ ...stored, readerIds: ids }));
       const refused = await call('PUT', `/trees/${tree.id}/readers/${await handleOf('bea')}`, 'crowd');

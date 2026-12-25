@@ -20,6 +20,9 @@ export abstract class ReportStore {
    * replaces what it said before, so nobody can pile them up.
    */
   abstract put(report: StoredReport): Promise<void>;
+
+  /** Removes the reports an account made and those about its trees, for when the account is deleted. */
+  abstract deleteAllOf(accountId: string): Promise<void>;
 }
 
 /** Keeps reports in this process. They are gone on restart. */
@@ -33,5 +36,11 @@ export class MemoryReportStore extends ReportStore {
       }
     }
     this.reports.set(report.id, structuredClone(report));
+  }
+
+  async deleteAllOf(accountId: string): Promise<void> {
+    for (const [id, report] of this.reports) {
+      if (report.reporterId === accountId || report.ownerId === accountId) this.reports.delete(id);
+    }
   }
 }

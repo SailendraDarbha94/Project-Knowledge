@@ -3,6 +3,12 @@ export interface Identity {
   /** The identity provider's permanent id for this person. */
   uid: string;
   emailVerified: boolean;
+  /**
+   * When this person last proved who they are by typing their password. A
+   * token is renewed for as long as they stay signed in, so it can be much
+   * newer than this. Left out when the token does not say.
+   */
+  signedInAt?: Date;
 }
 
 /**

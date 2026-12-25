@@ -49,3 +49,8 @@ export async function fetchMe(token: string): Promise<Me> {
 export async function updateMe(token: string, change: UpdateMe): Promise<Me> {
   return meSchema.parse(await authed(token, '/me', { method: 'PATCH', body: change }));
 }
+
+/** Deletes the account, the sign-in included. The token must come from a password typed just now. */
+export async function deleteMe(token: string): Promise<void> {
+  await authed(token, '/me', { method: 'DELETE' });
+}

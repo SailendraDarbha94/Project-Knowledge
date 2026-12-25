@@ -10,17 +10,21 @@ import {
   type NodeOrder,
 } from '@yggdrasil/shared';
 import { z } from 'zod';
-import { AccountStore, type Account } from './account-store.js';
+import { AccountStore, DELETED_SIGN_IN_MS, type Account } from './account-store.js';
 
 /*
  * How accounts are laid out in Firestore:
  *
  *   users/{firebase uid}   the account
  *   handles/{handle}       who holds that handle (`uid: null` for a reserved one)
+ *   deletedSignIns/{uid}   when that sign-in's account was deleted, kept for about a day
  *
  * Firestore has no "this field must be unique" rule. A handle is unique
  * because claiming it means creating `handles/{handle}`, inside a transaction
  * that first checks the document is not there.
+ *
+ * Nothing runs on a timer here, so old `deletedSignIns` are cleared by the
+ * next deletion. They hold a time and nothing else about the person.
  */
 
 /** The most values Firestore takes in one `in` filter. */
@@ -40,11 +44,13 @@ const accountDocSchema = z.object({
 export class FirestoreAccountStore extends AccountStore {
   private readonly users: CollectionReference;
   private readonly handles: CollectionReference;
+  private readonly deletedSignIns: CollectionReference;
 
   constructor(private readonly db: Firestore) {
     super();
     this.users = db.collection('users');
     this.handles = db.collection('handles');
+    this.deletedSignIns = db.collection('deletedSignIns');
   }
 
   async findByUid(uid: string): Promise<Account | null> {
@@ -132,6 +138,32 @@ export class FirestoreAccountStore extends AccountStore {
       tx.update(user, { sparkles });
       return { ...fromDoc(snapshot), sparkles };
     });
+  }
+
+  async delete(uid: string): Promise<void> {
+    const user = this.users.doc(uid);
+    await this.db.runTransaction(async (tx) => {
+      const now = Date.now();
+      const [snapshot, outdated] = await Promise.all([
+        tx.get(user),
+        tx.get(
+          this.deletedSignIns.where(
+            'deletedAt',
+            '<',
+            new Date(now - DELETED_SIGN_IN_MS).toISOString(),
+          ),
+        ),
+      ]);
+      if (!snapshot.exists) return;
+      tx.delete(this.handles.doc(fromDoc(snapshot).handle));
+      tx.delete(user);
+      tx.set(this.deletedSignIns.doc(uid), { deletedAt: new Date(now).toISOString() });
+      for (const old of outdated.docs) tx.delete(old.ref);
+    });
+  }
+
+  async wasDeleted(uid: string): Promise<boolean> {
+    return (await this.deletedSignIns.doc(uid).get()).exists;
   }
 
   async reserveHandles(handles: string[]): Promise<void> {

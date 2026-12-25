@@ -1,7 +1,18 @@
-import { Body, Controller, Get, Header, Patch, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  HttpCode,
+  Patch,
+  UseGuards,
+} from '@nestjs/common';
 import { updateMeSchema, type Me, type UpdateMe } from '@yggdrasil/shared';
+import { AccountDeletionService } from './account-deletion.service.js';
 import { AccountsService, type Account } from './accounts.service.js';
-import { AuthGuard, CurrentAccount } from './auth.guard.js';
+import { AuthGuard, CurrentAccount, CurrentIdentity, SignInGuard } from './auth.guard.js';
+import type { Identity } from './token-verifier.js';
 
 /** Personal data: no browser, proxy or CDN may keep a copy. */
 const PRIVATE = 'private, no-store';
@@ -33,5 +44,22 @@ export class MeController {
       changed = await this.accounts.setSparkles(changed, body.sparkles);
     }
     return this.accounts.toMe(changed);
+  }
+}
+
+/**
+ * Deleting the account. Behind `SignInGuard` only: asked a second time, to
+ * finish a deletion that stopped halfway, there may be no account any more.
+ */
+@Controller('me')
+@UseGuards(SignInGuard)
+export class DeleteMeController {
+  constructor(private readonly deletion: AccountDeletionService) {}
+
+  @Delete()
+  @HttpCode(204)
+  @Header('Cache-Control', PRIVATE)
+  deleteMe(@CurrentIdentity() identity: Identity): Promise<void> {
+    return this.deletion.delete(identity);
   }
 }

@@ -91,6 +91,12 @@ export abstract class TreeStore {
 
   /** Removes a tree and everything written on it. Removing one that is not there is not an error. */
   abstract delete(id: string): Promise<void>;
+
+  /** Removes every tree the account owns, as `delete` does, for when the account itself is deleted. */
+  abstract deleteAllOf(ownerId: string): Promise<void>;
+
+  /** Takes the account off every tree shared with it, for when the account itself is deleted. */
+  abstract removeReader(readerId: string): Promise<void>;
 }
 
 const nodeIds = (tree: StoredTree) =>
@@ -161,6 +167,16 @@ export class MemoryTreeStore extends TreeStore {
   async delete(id: string): Promise<void> {
     this.byId.delete(id);
     this.texts.delete(id);
+  }
+
+  async deleteAllOf(ownerId: string): Promise<void> {
+    for (const tree of await this.listByOwner(ownerId)) await this.delete(tree.id);
+  }
+
+  async removeReader(readerId: string): Promise<void> {
+    for (const tree of this.byId.values()) {
+      tree.readerIds = tree.readerIds.filter((id) => id !== readerId);
+    }
   }
 }
 

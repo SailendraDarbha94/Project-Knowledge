@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError, explain } from '../src/account/messages';
+import { ApiError, explain, explainDeletion } from '../src/account/messages';
 
 describe('what a person is told when signing in goes wrong', () => {
   it('puts Firebase’s codes into words', () => {
@@ -34,6 +34,29 @@ describe('what a person is told when signing in goes wrong', () => {
   it('keeps a plain sentence as it is', () => {
     expect(explain(new Error('You are signed out. Sign in again.')).message).toBe(
       'You are signed out. Sign in again.',
+    );
+  });
+});
+
+describe('what a person is told when deleting their account goes wrong', () => {
+  it('speaks of the password alone, since that is all they typed', () => {
+    for (const code of ['auth/invalid-credential', 'auth/wrong-password']) {
+      expect(explainDeletion({ code }).message).toBe('That password is not right.');
+    }
+  });
+
+  it('passes on whether anything was removed', () => {
+    const refused = 'Accounts cannot be deleted right now, so nothing was removed';
+    expect(explainDeletion(new ApiError(503, refused)).message).toBe(`${refused}.`);
+    expect(explainDeletion(new ApiError(403, 'Type your password again')).message).toBe(
+      'Type your password again.',
+    );
+  });
+
+  it('says the rest as signing in does', () => {
+    expect(explainDeletion({ code: 'auth/too-many-requests' }).message).toMatch(/Wait a few/);
+    expect(explainDeletion(new ApiError(500, 'Internal server error')).message).toMatch(
+      /could not be reached/,
     );
   });
 });

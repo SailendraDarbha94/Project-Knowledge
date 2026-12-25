@@ -52,3 +52,16 @@ export function explain(error: unknown): Error {
   if (!code && error instanceof Error && error.message) return error;
   return new Error(SIGN_IN_MESSAGES[code] ?? 'Something went wrong. Try again.');
 }
+
+/** The same for deleting the account, where a password is all the person typed. */
+export function explainDeletion(error: unknown): Error {
+  // The API's own words: they say whether anything was removed.
+  if (error instanceof ApiError && [401, 403, 503].includes(error.status)) {
+    return new Error(`${error.message}.`);
+  }
+  const code = error && typeof error === 'object' && 'code' in error ? error.code : '';
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
+    return new Error('That password is not right.');
+  }
+  return explain(error);
+}

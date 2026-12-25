@@ -12,7 +12,7 @@ import { ProposalStore, type StoredProposal } from './proposal-store.js';
 export class FirestoreProposalStore extends ProposalStore {
   private readonly proposals: CollectionReference;
 
-  constructor(db: Firestore) {
+  constructor(private readonly db: Firestore) {
     super();
     this.proposals = db.collection('proposals');
   }
@@ -28,5 +28,12 @@ export class FirestoreProposalStore extends ProposalStore {
       .count()
       .get();
     return snapshot.data().count;
+  }
+
+  async deleteAllBy(authorId: string): Promise<void> {
+    const made = await this.proposals.where('authorId', '==', authorId).get();
+    const batch = this.db.batch();
+    for (const proposal of made.docs) batch.delete(proposal.ref);
+    await batch.commit();
   }
 }

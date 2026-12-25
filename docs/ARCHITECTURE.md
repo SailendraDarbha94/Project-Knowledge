@@ -31,6 +31,7 @@ recommendations and designs that are **not built yet**, except where they say so
 | Low power mode | Built, 8 tests, and tried in a browser with a software renderer (10 December 2026); not yet tried on a real call. For a device that is busy with something else, such as sharing its screen, or simply slow. The scene is then drawn at one pixel per CSS pixel instead of up to 1.75, 30 times a second instead of on every tick of the display, with lighter edge smoothing, no sparkles, and no blur behind the panels. The glow stays. Left on Automatic, the scene times its own frames: under 40 a second for 3 seconds running switches low power on, and full detail is tried again after 1, 3 and 10 minutes, then no more until the page is reloaded (`frameRate.ts`). The setting (Automatic, On, Off) sits in the account dialog but is kept in the browser, not on the account, because it is about the device. Signed-out readers get Automatic and have no switch |
 | Mobile app (`apps/mobile`) | First version built, 37 tests, run in a browser at phone size and bundled for iOS and Android (17 December 2026). **Not yet opened on a real phone.** Reads the tree, storylines, entries and tags. Sign-in with the website's accounts and personal trees were added on 19 December 2026 and tried the same way, in a browser at phone size against the Auth emulator, and so were "Add new info" and "Suggest edit" on 25 December 2026; **sign-in has not been tried on a phone or against the real Firebase project**. Section 8 has the detail |
 | Personal trees, step 1: a signed-in reader's own trees of pinned public storylines | Built (19 December 2026) in the API, the website and the mobile app. 14 API tests and 7 storage tests, which also pass against the Firestore emulator. Walked through in a browser on the website and in the app at phone size, against the Auth emulator with data in memory: making, renaming and deleting a tree, pinning and unpinning, the limit of 3, and that a signed-out reader or another account is not shown the tree. **Not tried against the real Firestore.** Written storylines and sharing are not built. Section 10 has the detail |
+| Deleting an account | Built (25 December 2026) in the API, the website and the mobile app. 6 API tests, and storage tests that also pass against the Firestore emulator. Walked through in a browser on the website and in the app at phone size, against the Auth and Firestore emulators: a wrong password, the deletion, what is left in the database, a second tab and a second device that were still signed in, and signing up again with the same address. **Not tried against the real Firebase project or on a phone.** Section 6 has the design |
 | Reviewing and merging proposals, asking and answering, votes, watchers, bookmarks, trust changes, AI checks | **Not built.** Proposals pile up as `open` until review exists |
 | Rate limits | **Not built**, including on sign-in routes |
 | Storage: in memory, or in Firestore (`DATABASE`) | Built. In memory: 20 tests. Firestore: 16 tests that run against its local emulator (`pnpm test:firestore`, which needs Java). On 4 December 2026 the tree and account tests also passed with the whole API on the emulator, and a storyline changed in the emulator showed on the running site about a minute later with no restart. The same day the 13 storylines were written to the real project's Firestore and the site was served from it. An account made by signing in was stored there and was still there after the API restarted. **Renaming a handle has not been tried on the real database.** Postgres, which this replaced that day, is gone |
@@ -112,6 +113,7 @@ idea in both:
 | `storylines/{slug}/nodes/{0001}` | One node: headline, dates, points with their sources, media, tags, provenance |
 | `users/{firebase uid}` | An account: handle, trust points, "email confirmed", branch order and sparkles preferences |
 | `handles/{handle}` | Who holds a handle. Firestore has no "must be unique" rule; a handle is unique because claiming it means creating this document, in a transaction that first checks it is not there |
+| `deletedSignIns/{firebase uid}` | When that sign-in's account was deleted, and nothing else. Cleared by a later deletion once it is a day old |
 | `trees/{id}` | A personal tree: its owner's uid, its title, the slugs of the public storylines pinned to it, and when it was made and last changed. Read directly with the owner's sign-in, never put in the content |
 | `proposals/{id}` | A suggested change from "Add new info": author, storyline, the head node and its `updatedAt` at the time, the change itself, status. Read directly, never put in the content |
 
@@ -294,7 +296,7 @@ head. Personal data is never rendered into shared HTML.
 | Time zones | Event dates are calendar dates. "Today" is computed in the reader's browser |
 | Contested facts | Mark a point as disputed and show both sourced positions. Deleting one side invites an edit war |
 | Edit wars on breaking news | Protection levels, slow mode, higher review threshold |
-| Deleted accounts | Anonymise authorship, keep revisions and ledger rows |
+| Deleted accounts | Everything kept about the person is removed, proposals included (built, see below). Once proposals can be merged, what was merged stays in the content without its author's name. Apple expects content a person shared to go with their account, so decide then whether that is enough |
 | Link rot, removed videos | Store an archive link with every source. Check links periodically |
 | Image rights | Images will be uploaded to Firebase storage (decided). That brings licensing, moderation and illegal-content scanning duties, so the rules need settling before uploads open. Videos stay as links |
 | Defamation and takedowns | A takedown path with an audit trail. Get legal advice before launch |
@@ -312,6 +314,29 @@ head. Personal data is never rendered into shared HTML.
 | Reduced-motion preference | Honoured: camera moves and overlay animations become instant |
 | Cache stampede when a hot page expires | Stale-while-revalidate serves the old copy while one request refreshes it |
 | Next keeps hidden routes mounted | Handled: the overlay resets its closing state when hidden |
+
+### Deleting an account (built)
+
+`DELETE /v1/me` (`account-deletion.service.ts`) removes, in this order: the person's trees,
+their proposals, the account together with its handle, and the sign-in at Firebase.
+
+- **Whatever stores something under an account must be removed there too.** A new
+  feature adds its own step before the account goes.
+- **It can stop halfway**, because Firebase Authentication is not part of a Firestore
+  transaction. The order makes asking again finish the job: the account's id is how the
+  trees and proposals are found, so it goes after them, and the sign-in goes last, since
+  without it nobody could ask. The route therefore checks only the sign-in, not that
+  there is an account.
+- **The password must have been typed in the last five minutes.** Both clients ask for it
+  and sign in again with it; the API reads the time from the token (`auth_time`). A
+  phone left unlocked is not enough.
+- **An old token cannot bring the account back.** Firebase's tokens stay valid for up to
+  an hour after the sign-in is gone, and an account is created on the first request that
+  has none. So a deleted sign-in is remembered in `deletedSignIns`, and refused.
+- **The API needs a key for this**, unlike for checking tokens. It asks Firebase about the
+  user first, so a server without the permission refuses before anything is removed.
+- **Known gap:** a tree made on another device in the same second as the deletion can be
+  left behind. Nobody can open it.
 
 ## 7. Deployment for fast loads worldwide
 
@@ -440,8 +465,9 @@ website does, so the API needed nothing new for sign-in.
   phone when the values point at an emulator on the computer's own `127.0.0.1`, which
   a phone cannot reach.
 - **The account screen** (`src/account`) signs in, creates an account, sends a
-  password reset, chooses or changes the handle, confirms the email address, and sets
-  the branch order, which the tree then follows. Sparkles and low power have no switch:
+  password reset, chooses or changes the handle, confirms the email address, deletes the
+  account (section 6; Apple requires that of an app with accounts), and sets the branch
+  order, which the tree then follows. Sparkles and low power have no switch:
   the app draws neither.
 - **Personal trees** (`src/trees`): the "My trees" tab, and "Pin to a tree" on a
   storyline's sheet. Section 10 describes them.
@@ -460,8 +486,6 @@ day, because reaching 1914 from today takes many swipes.
 
 ### Not built yet
 
-- Deleting an account, here or on the website. Apple requires it of an app with
-  accounts, so it must exist before a store build.
 - Deep links, so that a shared address opens the app at a storyline or entry.
 - Store builds. Nothing is set up for them: no bundle identifiers, no EAS project, no
   icons beyond Expo's placeholders. A store build also needs the API hosted somewhere

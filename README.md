@@ -145,6 +145,31 @@ The web values are public by design: every visitor's browser receives them. For
 sign-in the API needs no Firebase key at all. Keeping data in Firestore does need one:
 see [Database](#database).
 
+### Deleting an account
+
+A person deletes their own account by typing their password once more: on the website
+under their handle, at the foot of the account dialog, and in the app at the foot of the
+account screen. It is one account, so it goes from both. The page `/delete-account` says
+what is removed and leads to the same form without the app; it is the address to give
+Google Play, which asks for one.
+
+Removed at once: the account with its handle and settings, the person's own trees, the
+suggestions they sent, and the sign-in at Firebase with its email address and password.
+What stays is a note in Firestore (`deletedSignIns`) with the sign-in's id and the time.
+It keeps a phone or tab that is still signed in from bringing the account back, and is
+cleared when somebody else deletes theirs a day or more later. Say so in the privacy
+policy.
+
+The API removes the sign-in itself, so for this it needs more than the project id: the
+same service-account key it uses for Firestore ([Database](#database), step 2). The key
+the Firebase console generates is allowed to. With another service account, or on
+Google's hosting, give it the role **Firebase Authentication Admin**. Without it the API
+refuses the deletion before touching anything, and logs why. The local emulator needs
+nothing.
+
+Tried on 25 December 2026 against the Auth and Firestore emulators, on the website and in
+the app's browser preview. **Not tried against the real Firebase project or on a phone.**
+
 ## Your own trees
 
 A signed-in reader can keep up to 3 trees of their own. A tree holds up to 16 of the

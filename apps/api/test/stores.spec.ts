@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import {
+  DELETED_SIGN_IN_MS,
   MemoryAccountStore,
   type Account,
   type AccountStore,
@@ -274,6 +275,29 @@ function accountStoreContract(open: () => Promise<AccountStore>) {
     expect(await store.setSparkles('uid-ada', false)).toEqual({ ...ada, sparkles: false });
     expect((await store.findByUid('uid-ada'))?.sparkles).toBe(false);
   });
+
+  it('deletes an account, frees its handle and remembers the sign-in', async () => {
+    await store.create(account('uid-ada', 'ada'));
+    const grace = account('uid-grace', 'grace');
+    await store.create(grace);
+    expect(await store.wasDeleted('uid-ada')).toBe(false);
+
+    await store.delete('uid-ada');
+    expect(await store.findByUid('uid-ada')).toBeNull();
+    expect(await store.wasDeleted('uid-ada')).toBe(true);
+    expect(await store.findByUid('uid-grace')).toEqual(grace);
+    expect(await store.wasDeleted('uid-grace')).toBe(false);
+    expect((await store.rename('uid-grace', 'ada'))?.handle).toBe('ada');
+
+    // Asked again, it leaves whoever holds the handle now alone.
+    await store.delete('uid-ada');
+    expect((await store.findByUid('uid-grace'))?.handle).toBe('ada');
+  });
+
+  it('does not mind deleting an account that never was', async () => {
+    await store.delete('uid-nobody');
+    expect(await store.wasDeleted('uid-nobody')).toBe(false);
+  });
 }
 
 describe('content kept in memory', () => {
@@ -282,6 +306,32 @@ describe('content kept in memory', () => {
 
 describe('accounts kept in memory', () => {
   accountStoreContract(async () => new MemoryAccountStore());
+
+  it('forgets a deleted sign-in after a day, once another is deleted', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const store = new MemoryAccountStore();
+      const person = (uid: string, handle: string): Account => ({
+        id: randomUUID(),
+        firebaseUid: uid,
+        handle,
+        emailVerified: true,
+        trustPoints: 100,
+        nodeOrder: 'newest_at_trunk',
+        sparkles: true,
+        createdAt: new Date(),
+      });
+      await store.create(person('uid-ada', 'ada'));
+      await store.create(person('uid-grace', 'grace'));
+      await store.delete('uid-ada');
+      vi.setSystemTime(Date.now() + DELETED_SIGN_IN_MS + 1000);
+      await store.delete('uid-grace');
+      expect(await store.wasDeleted('uid-ada')).toBe(false);
+      expect(await store.wasDeleted('uid-grace')).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe.skipIf(!emulator)('content kept in Firestore', () => {
@@ -333,6 +383,30 @@ describe.skipIf(!emulator)('accounts kept in Firestore', () => {
     expect((await store.setSparkles('uid-old', false)).sparkles).toBe(false);
   });
 
+  it('forgets a deleted sign-in after a day, once another is deleted', async () => {
+    const { app, db } = freshFirestore();
+    apps.push(app);
+    const ago = (ms: number) => ({ deletedAt: new Date(Date.now() - ms).toISOString() });
+    await db.collection('deletedSignIns').doc('uid-old').set(ago(DELETED_SIGN_IN_MS + 60_000));
+    await db.collection('deletedSignIns').doc('uid-new').set(ago(60_000));
+    await db.collection('users').doc('uid-ada').set({
+      id: randomUUID(),
+      handle: 'ada',
+      emailVerified: true,
+      trustPoints: 100,
+      createdAt: new Date().toISOString(),
+    });
+
+    const store = new FirestoreAccountStore(db);
+    await store.delete('uid-ada');
+    expect(await store.wasDeleted('uid-old')).toBe(false);
+    expect(await store.wasDeleted('uid-new')).toBe(true);
+    expect(await store.wasDeleted('uid-ada')).toBe(true);
+    // The note about it holds a time and nothing else.
+    const note = await db.collection('deletedSignIns').doc('uid-ada').get();
+    expect(Object.keys(note.data()!)).toEqual(['deletedAt']);
+  });
+
   accountStoreContract(async () => {
     const { app, db } = freshFirestore();
     apps.push(app);
@@ -375,6 +449,20 @@ function proposalStoreContract(open: () => Promise<ProposalStore>) {
     const one = proposal(randomUUID());
     await store.create(one);
     await expect(store.create(one)).rejects.toThrow();
+  });
+
+  it('deletes everything an author sent, whatever became of it, and nobody else’s', async () => {
+    const ada = randomUUID();
+    const grace = randomUUID();
+    const rejected = proposal(ada, 'rejected');
+    for (const each of [proposal(ada), rejected, proposal(grace)]) await store.create(each);
+    await store.deleteAllBy(ada);
+    expect(await store.countOpenBy(ada)).toBe(0);
+    expect(await store.countOpenBy(grace)).toBe(1);
+    // Its id is free again, so the decided one is gone too and not just uncounted.
+    await store.create(rejected);
+    await store.deleteAllBy(randomUUID());
+    expect(await store.countOpenBy(grace)).toBe(1);
   });
 }
 
@@ -574,6 +662,35 @@ function treeStoreContract(open: () => Promise<TreeStore>) {
     expect(await store.listSharedWith(bob, 1)).toHaveLength(1);
     expect(await store.listSharedWith(randomUUID(), 10)).toEqual([]);
   });
+
+  it('deletes every tree of one owner with what is written on it, and nobody else’s', async () => {
+    const ada = randomUUID();
+    const other = tree(randomUUID());
+    const one = entry('One');
+    const written = { ...tree(ada), storylines: [storyline(one)] };
+    for (const each of [written, tree(ada), other]) await store.create(each, 3);
+    await store.update(written.id, (stored) => stored, textOf(one));
+
+    await store.deleteAllOf(ada);
+    expect(await store.listByOwner(ada)).toEqual([]);
+    expect(await store.findNodeText(written.id, one.id)).toBeNull();
+    expect(await store.find(other.id)).toEqual(other);
+    await store.deleteAllOf(ada);
+  });
+
+  it('takes an account off every tree shared with it, and nobody else', async () => {
+    const [bob, cy] = [randomUUID(), randomUUID()];
+    const both = { ...tree(randomUUID()), readerIds: [bob, cy] };
+    const one = { ...tree(randomUUID()), readerIds: [bob] };
+    for (const each of [both, one]) await store.create(each, 3);
+
+    await store.removeReader(bob);
+    expect(await store.listSharedWith(bob, 10)).toEqual([]);
+    expect(await store.find(both.id)).toEqual({ ...both, readerIds: [cy] });
+    expect(await store.find(one.id)).toEqual({ ...one, readerIds: [] });
+    // Nothing left to do is not an error.
+    await store.removeReader(bob);
+  });
 }
 
 describe('personal trees kept in memory', () => {
@@ -612,6 +729,18 @@ function reportStoreContract(open: () => Promise<{ store: ReportStore; all: () =
     }
     const byId = (a: StoredReport, b: StoredReport) => (a.id < b.id ? -1 : 1);
     expect((await all()).sort(byId)).toEqual([...others, latest].sort(byId));
+  });
+
+  it('deletes the reports an account made and those about its trees', async () => {
+    const { store, all } = await open();
+    const kept = report('tree-3', 'cy', 'Of another owner’s tree');
+    await store.put(report('tree-1', 'bob', 'Made by Bob'));
+    await store.put({ ...report('tree-2', 'cy', 'About Bob’s tree'), ownerId: 'bob' });
+    await store.put(kept);
+
+    await store.deleteAllOf('bob');
+    expect(await all()).toEqual([kept]);
+    await store.deleteAllOf('bob');
   });
 }
 

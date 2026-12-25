@@ -46,11 +46,13 @@ export class AccountsService {
 
   /**
    * The account behind a verified identity. It is created on that person's
-   * first request, so signing up needs no separate call to this API.
+   * first request, so signing up needs no separate call to this API. Null
+   * when the account was deleted: a token from before then still verifies.
    */
-  async forIdentity(identity: Identity): Promise<Account> {
+  async forIdentity(identity: Identity): Promise<Account | null> {
     const existing = await this.store.findByUid(identity.uid);
     if (existing) return this.syncVerified(existing, identity);
+    if (await this.store.wasDeleted(identity.uid)) return null;
 
     for (let attempt = 0; attempt < HANDLE_ATTEMPTS; attempt++) {
       // Hands back the account a parallel request created a moment ago, if

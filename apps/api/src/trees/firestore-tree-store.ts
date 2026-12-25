@@ -1,8 +1,9 @@
-import type {
-  CollectionReference,
-  DocumentReference,
-  DocumentSnapshot,
-  Firestore,
+import {
+  FieldValue,
+  type CollectionReference,
+  type DocumentReference,
+  type DocumentSnapshot,
+  type Firestore,
 } from 'firebase-admin/firestore';
 import { writtenPointSchema, writtenStatusSchema } from '@yggdrasil/shared';
 import { z } from 'zod';
@@ -31,6 +32,9 @@ import {
  * A tree at every limit, 16 written storylines of 30 entries with the longest
  * headlines, stays under half of the 1 MiB a document may hold.
  */
+
+/** How many trees are changed in one go when an account is taken off all that are shared with it. */
+const TREES_PER_BATCH = 200;
 
 const treeDocSchema = z.object({
   ownerId: z.uuid(),
@@ -146,6 +150,23 @@ export class FirestoreTreeStore extends TreeStore {
       for (const text of texts.docs) tx.delete(text.ref);
       tx.delete(ref);
     });
+  }
+
+  async deleteAllOf(ownerId: string): Promise<void> {
+    const owned = await this.trees.where('ownerId', '==', ownerId).get();
+    for (const tree of owned.docs) await this.delete(tree.id);
+  }
+
+  async removeReader(readerId: string): Promise<void> {
+    // Anybody can share a tree with an account, so there is no telling how many there are.
+    const shared = this.trees.where('readerIds', 'array-contains', readerId).limit(TREES_PER_BATCH);
+    for (let page = await shared.get(); !page.empty; page = await shared.get()) {
+      const batch = this.db.batch();
+      for (const tree of page.docs) {
+        batch.update(tree.ref, { readerIds: FieldValue.arrayRemove(readerId) });
+      }
+      await batch.commit();
+    }
   }
 
   private text(treeId: string, nodeId: string): DocumentReference {
