@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { OnceShown } from '@/components/trees/PersonalTreeScope';
 import { StorylinePanel } from '@/components/trees/StorylinePanel';
 
 type Props = PageProps<'/y/[treeId]/b/[storylineId]'>;
@@ -14,5 +15,9 @@ export default function WrittenStorylinePage({ params }: Props) {
 
 async function Panel({ params }: Pick<Props, 'params'>) {
   const { storylineId } = await params;
-  return <StorylinePanel key={storylineId} id={storylineId} />;
+  return (
+    <OnceShown>
+      <StorylinePanel key={storylineId} id={storylineId} />
+    </OnceShown>
+  );
 }

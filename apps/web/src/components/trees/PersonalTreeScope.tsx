@@ -39,8 +39,8 @@ export const isGone = (error: unknown) =>
 
 /**
  * Fetches a personal tree in the browser, with the reader's sign-in, and
- * hands it to the scene and to the page. A page inside is rendered only once
- * the tree is there; until then, and when it never comes, this says why.
+ * hands it to the scene and to the page. When there is no tree to show, this
+ * says why.
  */
 export function PersonalTreeScope({
   id,
@@ -118,21 +118,19 @@ export function PersonalTreeScope({
 
   const state = useMemo<PersonalTreeState | null>(
     () =>
-      loaded.status === 'ready'
+      signedIn && loaded.status === 'ready'
         ? {
             tree: summary ?? loaded.tree,
             scene: loaded.tree.tree,
             sharedBy: loaded.tree.tree.personal?.sharedBy ?? null,
           }
         : null,
-    [loaded, summary],
+    [signedIn, loaded, summary],
   );
 
-  if (account.status === 'loading') return null;
-
-  if (!signedIn) {
-    return (
-      <>
+  return (
+    <PersonalTreeContext value={state}>
+      {(account.status === 'signedOut' || account.status === 'unconfigured') && (
         <div className="tree-bar">
           <span>
             This is somebody’s own tree. Sign in to see it, if it is yours or was shared with you.
@@ -143,32 +141,34 @@ export function PersonalTreeScope({
             </button>
           )}
         </div>
-        {signingIn && <TreesDialog onClose={() => setSigningIn(false)} />}
-      </>
-    );
-  }
-
-  if (loaded.status === 'loading') return null;
-  if (!state) {
-    return (
-      <div className="tree-bar" role="alert">
-        <span>
-          {loaded.status === 'missing'
-            ? 'This tree could not be found. It may have been deleted, or not be shared with you.'
-            : 'This tree could not be loaded. Reload the page to try again.'}
-        </span>
-        <Link href="/">Back to the world tree</Link>
-      </div>
-    );
-  }
-
-  return <PersonalTreeContext value={state}>{children}</PersonalTreeContext>;
+      )}
+      {/* Gone once signed in: the tree is then behind it. */}
+      {signingIn && !signedIn && <TreesDialog onClose={() => setSigningIn(false)} />}
+      {signedIn && cannotShow && (
+        <div className="tree-bar" role="alert">
+          <span>
+            {loaded.status === 'missing'
+              ? 'This tree could not be found. It may have been deleted, or not be shared with you.'
+              : 'This tree could not be loaded. Reload the page to try again.'}
+          </span>
+          <Link href="/">Back to the world tree</Link>
+        </div>
+      )}
+      {/* Always rendered, as Next asks of a layout; `<OnceShown>` keeps a page waiting for the tree. */}
+      {children}
+    </PersonalTreeContext>
+  );
 }
 
-/** The personal tree around this page. */
+/** Around what a page shows of a personal tree: nothing, until the tree is there. */
+export function OnceShown({ children }: { children: ReactNode }) {
+  return useContext(PersonalTreeContext) ? children : null;
+}
+
+/** The personal tree around this page. For what is inside `<OnceShown>`. */
 export function usePersonalTree(): PersonalTreeState {
   const state = useContext(PersonalTreeContext);
-  if (!state) throw new Error('usePersonalTree must be used inside <PersonalTreeScope>');
+  if (!state) throw new Error('usePersonalTree must be used inside <OnceShown>');
   return state;
 }
 

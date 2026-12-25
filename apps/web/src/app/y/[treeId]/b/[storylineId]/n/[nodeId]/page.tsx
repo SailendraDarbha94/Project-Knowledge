@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { OnceShown } from '@/components/trees/PersonalTreeScope';
 import { WrittenEntry } from '@/components/trees/WrittenEntry';
 
 type Props = PageProps<'/y/[treeId]/b/[storylineId]/n/[nodeId]'>;
@@ -15,5 +16,9 @@ export default function WrittenEntryPage({ params }: Props) {
 
 async function Entry({ params }: Pick<Props, 'params'>) {
   const { storylineId, nodeId } = await params;
-  return <WrittenEntry key={nodeId} storylineId={storylineId} id={nodeId} />;
+  return (
+    <OnceShown>
+      <WrittenEntry key={nodeId} storylineId={storylineId} id={nodeId} />
+    </OnceShown>
+  );
 }

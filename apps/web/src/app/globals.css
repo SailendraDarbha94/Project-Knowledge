@@ -300,7 +300,7 @@ button {
   background: rgba(4, 6, 16, 0.6);
 }
 
-.realm-nav a {
+.realm-nav > a {
   padding: 5px 14px;
   border-radius: 999px;
   font-size: 12.5px;
@@ -311,11 +311,11 @@ button {
     background 0.2s;
 }
 
-.realm-nav a:hover {
+.realm-nav > a:hover {
   color: var(--color-ink);
 }
 
-.realm-nav a[aria-current='true'] {
+.realm-nav > a[aria-current='true'] {
   background: color-mix(in oklab, var(--realm, #ffcf7a) 20%, transparent);
   color: color-mix(in oklab, var(--realm, #ffcf7a) 35%, white);
 }
@@ -1699,7 +1699,7 @@ button {
 /* ───────────── Personal trees ───────────── */
 
 /* "My trees" sits with the realms and looks like them, but opens a dialog. */
-.realm-nav button {
+.realm-nav > button {
   padding: 5px 14px;
   border-radius: 999px;
   font-size: 12.5px;
@@ -1710,7 +1710,7 @@ button {
     background 0.2s;
 }
 
-.realm-nav button::before {
+.realm-nav > button::before {
   content: '';
   display: inline-block;
   width: 1px;
@@ -1721,16 +1721,16 @@ button {
   vertical-align: -1px;
 }
 
-.realm-nav button:hover {
+.realm-nav > button:hover {
   color: var(--color-ink);
 }
 
-.realm-nav button[aria-current='true'] {
+.realm-nav > button[aria-current='true'] {
   background: rgba(255, 207, 122, 0.2);
   color: #fff3d6;
 }
 
-.realm-nav button[aria-current='true']::before {
+.realm-nav > button[aria-current='true']::before {
   visibility: hidden;
 }
 
@@ -1941,7 +1941,7 @@ button {
 }
 
 /* Only the first of the two dialogs after the realms is set apart from them. */
-.realm-nav button + button::before {
+.realm-nav > button ~ button::before {
   display: none;
 }
 
@@ -2048,8 +2048,8 @@ button {
     scrollbar-width: none;
   }
 
-  .realm-nav a,
-  .realm-nav button {
+  .realm-nav > a,
+  .realm-nav > button {
     padding: 5px 11px;
   }
 
