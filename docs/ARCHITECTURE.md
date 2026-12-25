@@ -31,11 +31,11 @@ recommendations and designs that are **not built yet**, except where they say so
 | Low power mode | Built, 8 tests, and tried in a browser with a software renderer (10 December 2026); not yet tried on a real call. For a device that is busy with something else, such as sharing its screen, or simply slow. The scene is then drawn at one pixel per CSS pixel instead of up to 1.75, 30 times a second instead of on every tick of the display, with lighter edge smoothing, no sparkles, and no blur behind the panels. The glow stays. Left on Automatic, the scene times its own frames: under 40 a second for 3 seconds running switches low power on, and full detail is tried again after 1, 3 and 10 minutes, then no more until the page is reloaded (`frameRate.ts`). The setting (Automatic, On, Off) sits in the account dialog but is kept in the browser, not on the account, because it is about the device. Signed-out readers get Automatic and have no switch |
 | Mobile app (`apps/mobile`) | First version built, 44 tests, run in a browser at phone size and bundled for iOS and Android (17 December 2026). **Not yet opened on a real phone.** Reads the tree, storylines, entries and tags. Sign-in with the website's accounts and personal trees were added on 19 December 2026 and tried the same way, in a browser at phone size against the Auth emulator, and so were "Add new info", "Suggest edit", written storylines and sharing on 25 December 2026; **sign-in has not been tried on a phone or against the real Firebase project**. Section 8 has the detail |
 | Personal trees, step 1: a signed-in reader's own trees of pinned public storylines | Built (19 December 2026) in the API, the website and the mobile app. 14 API tests and 7 storage tests, which also pass against the Firestore emulator. Walked through in a browser on the website and in the app at phone size, against the Auth emulator with data in memory: making, renaming and deleting a tree, pinning and unpinning, the limit of 3, and that a signed-out reader or another account is not shown the tree. **Not tried against the real Firestore.** Section 10 has the detail |
-| Personal trees, step 2: storylines a person writes, and sharing a tree by handle | Built (25 December 2026) in the API, the website and the mobile app. 16 API tests, and storage tests that also pass against the Firestore emulator. Walked through with two accounts, on the website and in the app at phone size, against the Auth emulator with data in memory: writing, changing and deleting storylines and entries, linking what led to one, sharing, reading what is shared, reporting, leaving, and what is left on screen after signing out. **Not tried against the real Firestore or on a phone.** Reports are stored but no page shows them. Section 10 has the detail |
+| Personal trees, step 2: storylines a person writes, and sharing a tree by handle | Built (25 December 2026) in the API, the website and the mobile app. 16 API tests, and storage tests that also pass against the Firestore emulator. Walked through with two accounts, on the website and in the app at phone size, against the Auth emulator with data in memory: writing, changing and deleting storylines and entries, linking what led to one, sharing, reading what is shared, reporting, leaving, and what is left on screen after signing out. **Not tried against the real Firestore or on a phone.** Section 10 has the detail |
 | Personal trees, step 3: inviting somebody by email address, and telling people what was shared with them | Built (25 December 2026) in the API, the website and the mobile app. 21 API tests, and storage tests that also pass against the Firestore emulator. Walked through with several accounts, on the website and in the app at phone size, against the Auth emulator with data in memory and a stand-in mail server: inviting, the email, accepting, turning down, taking back, and the notices. **Not tried against the real Firestore, a real mail server or on a phone.** Section 10 has the detail |
 | Deleting an account | Built (25 December 2026) in the API, the website and the mobile app. 6 API tests, and storage tests that also pass against the Firestore emulator. Walked through in a browser on the website and in the app at phone size, against the Auth and Firestore emulators: a wrong password, the deletion, what is left in the database, a second tab and a second device that were still signed in, and signing up again with the same address. **Not tried against the real Firebase project or on a phone.** Section 6 has the design |
 | Reviewing and merging proposals, asking and answering, votes, watchers, bookmarks, trust changes, AI checks | **Not built.** Proposals pile up as `open` until review exists |
-| Rate limits | **Not built**, including on sign-in routes |
+| Rate limits, reports with a page for moderators, takedowns, suspending an account, blocking a person | Built (25 December 2026) in the API, the website and, except for the moderators' page, the mobile app. 22 API tests, and storage tests that also pass against the Firestore emulator. Walked through with three accounts against the Auth and Firestore emulators, on the website and in the app at phone size: reporting a tree, reading and taking it down, what its owner and its readers then see, suspending and reinstating, putting it back, blocking and unblocking. **Not tried against the real Firebase project or on a phone**, and the limits have not met real traffic. Signing in is limited by Firebase, not by this code. Section 10 has the detail |
 | Storage: in memory, or in Firestore (`DATABASE`) | Built. In memory: 20 tests. Firestore: 16 tests that run against its local emulator (`pnpm test:firestore`, which needs Java). On 4 December 2026 the tree and account tests also passed with the whole API on the emulator, and a storyline changed in the emulator showed on the running site about a minute later with no restart. The same day the 13 storylines were written to the real project's Firestore and the site was served from it. An account made by signing in was stored there and was still there after the API restarted. **Renaming a handle has not been tried on the real database.** Postgres, which this replaced that day, is gone |
 
 ### How a request flows
@@ -113,12 +113,14 @@ idea in both:
 | `meta/content` | Every storyline's revision (a fingerprint of its content), the tag names and all the influences. The one document that says whether anything changed |
 | `storylines/{slug}` | A storyline's own fields, its realm among them. One stored before realms existed has none and is read as living in no realm |
 | `storylines/{slug}/nodes/{0001}` | One node: headline, dates, points with their sources, media, tags, provenance |
-| `users/{firebase uid}` | An account: handle, trust points, "email confirmed", branch order and sparkles preferences |
+| `users/{firebase uid}` | An account: handle, trust points, "email confirmed", branch order and sparkles preferences, the account ids it blocked, and since when and why it is suspended, if it is |
 | `handles/{handle}` | Who holds a handle. Firestore has no "must be unique" rule; a handle is unique because claiming it means creating this document, in a transaction that first checks it is not there |
 | `deletedSignIns/{firebase uid}` | When that sign-in's account was deleted, and nothing else. Cleared by a later deletion once it is a day old |
-| `trees/{id}` | A personal tree: its owner's account id, its title, the slugs of the public storylines pinned to it, the account ids it is shared with and which of them have not been told yet, the email addresses invited to it, when it was made and last changed, and of each storyline written on it what the scene draws: title, colour, headlines, dates and links. Read directly with the reader's sign-in, never put in the content |
+| `trees/{id}` | A personal tree: its owner's account id, its title, the slugs of the public storylines pinned to it, the account ids it is shared with and which of them have not been told yet, the email addresses invited to it, when it was made and last changed, and of each storyline written on it what the scene draws: title, colour, headlines, dates and links. Also since when and why it was taken down, if it was. Read directly with the reader's sign-in, never put in the content |
 | `trees/{id}/nodes/{node id}` | The points and sources of one written entry |
-| `reports/{id}` | What a reader said is wrong with a tree shared with them, with the account ids of the reader and the owner |
+| `reports/{id}` | What somebody said is wrong with something: its kind (so far only `shared_tree`), id and title, the reason, the account ids of who reported it and who owns it, and whether it is still open |
+| `decisions/{id}` | What a moderator decided, about what, why and when. Never changed, only added to |
+| `limits/{account id}_{name}` | How much of one rate limit an account has used, for the limits that must survive a restart: so far inviting by email address |
 | `proposals/{id}` | A suggested change from "Add new info": author, storyline, the head node and its `updatedAt` at the time, the change itself, status. Read directly, never put in the content |
 
 The API reads all content into memory when it starts and answers every public read
@@ -241,7 +243,7 @@ into proposals once those exist.
 - Capabilities unlock at thresholds: ask, answer, propose, review, moderate.
 - Points come from accepted proposals and upheld flags, and go on confirmed
   falsehoods and rejected spam. Every change is a ledger row.
-- New accounts are rate limited regardless of points.
+- Every account is rate limited regardless of points (section 5).
 - "Verified" means a confirmed email address. That is cheap to create in bulk, so
   the rate limits above, blocking disposable email domains, and requiring earned
   points (not just verification) before a vote or review counts carry the weight.
@@ -275,8 +277,9 @@ head. Personal data is never rendered into shared HTML.
   instead of computing them.
 - **Search**: Firestore has none. While the content fits in the API's memory, search
   can run there. Past that it needs a dedicated engine.
-- **Abuse**: per-user and per-IP rate limits at the edge, slow mode and protection
-  levels per storyline for breaking news, and a moderation queue.
+- **Abuse**: rate limits per account and per network address, in the API (built, see
+  below), and a moderation queue (built, section 10). To come: limits at the edge, slow
+  mode, and protection levels per storyline for breaking news.
 - **Operations**: OpenTelemetry traces across web → API → database, structured logs,
   `/health` says the content is loaded (it does not call the database, because a probe
   every few seconds would use up the daily reads), backups of Firestore (not set up),
@@ -285,6 +288,26 @@ head. Personal data is never rendered into shared HTML.
 - **Security**: all input validated by the shared schemas, node text stored as plain
   text (no HTML), media limited to an allowlist of hosts, a strict CSP, and any
   server-side fetching of user-supplied URLs protected against SSRF.
+
+### Rate limits (built)
+
+`apps/api/src/limits`. Every limit is a row in one table (`LIMITS`): how many, per
+minute, hour or day. A route names a tighter one with `@Limit('report')`, and a service
+asks for one with `limits.take(name, who)`. Over a limit the answer is 429, says how long
+to wait in words a person can read, and carries `Retry-After`.
+
+- **It smooths rather than counts by the clock** (GCRA, a leaky bucket). "10 an hour"
+  allows ten at once and then one every six minutes, so there is no moment at which
+  everybody's allowance returns. It needs one number per key.
+- **The address is counted before anything else, and the account before its record is
+  read**, so that a flood costs no Firestore reads. Reads count too: each signed-in
+  request is one, and the free allowance is 50,000 a day.
+- **The counts are in the memory of the API process.** A restart forgets them, and each
+  instance counts for itself. That is enough against a script and too little against a
+  determined person, so a limit that protects something costly is marked `kept` and
+  counted in Firestore, which costs a read and a write each time.
+- **An IPv6 visitor is counted by their /64 network**, because one person holds all of it.
+- **Whose word is taken for an address** is `TRUSTED_PROXIES` (section 7).
 
 ## 6. Edge cases
 
@@ -303,7 +326,7 @@ head. Personal data is never rendered into shared HTML.
 | Deleted accounts | Everything kept about the person is removed, proposals included (built, see below). Once proposals can be merged, what was merged stays in the content without its author's name. Apple expects content a person shared to go with their account, so decide then whether that is enough |
 | Link rot, removed videos | Store an archive link with every source. Check links periodically |
 | Image rights | Images will be uploaded to Firebase storage (decided). That brings licensing, moderation and illegal-content scanning duties, so the rules need settling before uploads open. Videos stay as links |
-| Defamation and takedowns | A takedown path with an audit trail. Get legal advice before launch |
+| Defamation and takedowns | A takedown path with a record of each decision (built for personal trees, section 10). Public storylines have none: they are files in the repository. Get legal advice before launch |
 | Tag sprawl (`war`, `wars`, `conflict`) | Curated tags with aliases and merges. No free-text tags. A tag never repeats a realm: `war`, `technology`, `science` and `history` were retired when realms arrived |
 | Many incoming influences on one node | Show the strongest three, link to the rest. The UI currently shows all |
 | Storylines longer than 8 nodes | Only the newest 8 are drawn. The API pages back; the scene does not draw older ones yet. Drafted storylines are capped at 8 nodes for now |
@@ -324,7 +347,9 @@ head. Personal data is never rendered into shared HTML.
 `DELETE /v1/me` (`account-deletion.service.ts`) removes, in this order: the person's trees
 with the entries written on them, their name from the trees others share with them, the
 invitations to their confirmed address, the reports they made and the ones about their
-trees, their proposals, the account together with its handle, and the sign-in at Firebase.
+trees, the decisions about them, their proposals, their kept rate limits, their place on
+other people's lists of blocked people, the account together with its handle, and the
+sign-in at Firebase.
 
 - **Whatever stores something under an account must be removed there too.** A new
   feature adds its own step before the account goes.
@@ -375,6 +400,15 @@ multi-region writes are the most expensive thing to get right.
 | Sign-in | Firebase Authentication | |
 | Cache and queue | Managed Redis: Next cache handler, rate limits, job queue | |
 | Media | Cloud Storage for Firebase behind the CDN | |
+
+**Tell the API which machines stand in front of it** (`TRUSTED_PROXIES`). A rate limit by
+address needs the visitor's own, which arrives in `X-Forwarded-For`, a header anybody can
+send. The API believes it only from the machines named there: by default the ones on
+private networks. Two setups need it set. A load balancer or CDN with public addresses
+must be named, or all visitors count as one. And the website passes the browser's calls to
+`/api` on to the API without adding the visitor's address, so a website hosted apart from
+the API must be named too; its own requests are then not limited by address, and only the
+limits per account hold there. The better answer at that point is limits at the edge.
 
 If you self-host Next on more than one instance, three things are required, all from
 Next's own self-hosting guide: a shared cache handler so instances do not serve
@@ -472,7 +506,8 @@ website does, so the API needed nothing new for sign-in.
   a phone cannot reach.
 - **The account screen** (`src/account`) signs in, creates an account, sends a
   password reset, chooses or changes the handle, confirms the email address, deletes the
-  account (section 6; Apple requires that of an app with accounts), and sets the branch
+  account (section 6; Apple requires that of an app with accounts), lists and blocks
+  people, says so when the account is suspended, and sets the branch
   order, which the tree then follows. Sparkles and low power have no switch:
   the app draws neither.
 - **Personal trees** (`src/trees`): the "My trees" tab, and "Pin to a tree" on a
@@ -494,6 +529,7 @@ day, because reaching 1914 from today takes many swipes.
 
 ### Not built yet
 
+- A page for moderators. They decide on the website, which works at phone size.
 - Deep links, so that a shared address opens the app at a storyline or entry.
 - Store builds. Nothing is set up for them: no bundle identifiers, no EAS project, no
   icons beyond Expo's placeholders. A store build also needs the API hosted somewhere
@@ -682,24 +718,69 @@ places.
   device does not say it again. The clients ask again when somebody returns after more
   than five minutes; nothing is pushed.
 - **A report** keeps one entry per reader and tree. The owner is not told, and nothing
-  happens to the tree by itself.
+  happens to the tree until a moderator decides (below).
 - **Written text is shown as text.** No markup is read from it, and a source has to be an
   `http` or `https` address.
 
 Not built:
 
-- A page that shows reports. Until then they are read in the Firebase console, and the
-  API logs a warning when one arrives. It is part of the safety groundwork below.
 - Push notifications, and an email when a tree is shared by handle.
 - Images, videos and tags on what a person writes. Media waits for the rules on uploads
   (section 6); a written storyline has no root of its own.
+
+### Reports, takedowns and blocking (built)
+
+Built on 25 December 2026, in `apps/api/src/moderation` and `apps/api/src/accounts`, with
+a page at `/moderation` on the website.
+
+| Route (all need a sign-in, all `private, no-store`) | Does |
+| --- | --- |
+| `GET /v1/moderation/queue` | What waits for a decision, the longest waiting first, with every open report of it |
+| `GET /v1/moderation/subjects/{kind}/{id}` | One reported thing with everything written on it, and what was decided before about it or its owner |
+| `POST /v1/moderation/subjects/{kind}/{id}/decisions` | `dismiss`, `take_down` (with a reason) or `put_back` |
+| `POST /v1/moderation/accounts/{id}/decisions` | `suspend` (with a reason) or `reinstate` |
+| `GET /v1/moderation/decisions` | What was decided, newest first |
+| `GET /v1/me/blocks`, `PUT` and `DELETE /v1/me/blocks/{handle}` | The people the caller blocked. Up to 100 |
+
+- **Moderators are named in the API's settings** (`MODERATORS`), not in the database, so
+  no bug in a route can make somebody one. They are named by Firebase user id, because a
+  handle can change hands. To anybody else the routes answer 403. A moderator cannot be
+  suspended.
+- **A moderator reads only what somebody reported.** Personal trees are private, and there
+  is no route to browse them.
+- **Taking down hides, it does not delete.** The owner still sees the tree with the reason
+  on it, and can change it; nobody else does, and it cannot be shared. Putting it back
+  restores who it was shared with.
+- **A suspended account can read, and delete what is its own**, the account included, which
+  Apple asks for in any case. One check in the guard refuses everything else, so
+  a new feature is covered without doing anything. What the person shared is hidden.
+- **The change comes first and the record second.** If the record fails, the report is
+  still open and deciding again finishes the job.
+- **Blocking works both ways.** Neither can share with the other, and each is taken off the
+  other's trees at once. The other person is not told, but learns it if they try to share.
+- **Other features plug in.** A new kind of thing that can be reported adds its name to
+  `SUBJECT_KINDS` and a `SubjectHandler` that can show it, hide it and bring it back. The
+  queue and the page need only a word for it.
+- **Reads.** Opening the queue reads the open reports, at most 101, and the accounts in them.
+
+Not built:
+
+- **A copy of what was reported.** A moderator sees the tree as it is now. The page says so
+  when it was changed after the last report.
+- **An address to object to.** The person is told the reason and not where to write.
+- **Keeping a suspended person out.** They can delete the account and sign up again, or
+  use another email address.
+- A message to moderators when something is reported. The API logs a warning, and the
+  moderator's account on the website counts what waits.
+- Reporting a public storyline or a proposal.
 
 ### Community tab (designed, gated)
 
 A submission is a frozen copy of a personal tree, public, with the author's handle and
 a "personal, not reviewed" label. Likes follow the `votes` design in section 4; comments
-are flat plain text. It waits for rate limits, a report queue someone reads, a takedown
-path with a record of each decision, and blocking an account.
+are flat plain text. It waited for rate limits, a report queue, a takedown path with a
+record of each decision, and blocking an account, which are built, and for legal advice,
+which has not been taken.
 
 ### Order of work
 
@@ -711,6 +792,5 @@ path with a record of each decision, and blocking an account.
 4. Sharing by handle, then email invitations. **Built.**
 5. Editor for written storylines. **Built.** The same forms later serve review of public
    proposals.
-6. Safety groundwork: rate limits, report queue, takedowns, blocking. Rate limits are
-   overdue whatever else is built.
+6. Safety groundwork: rate limits, report queue, takedowns, blocking. **Built.**
 7. Community tab.

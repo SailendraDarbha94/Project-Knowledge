@@ -188,7 +188,8 @@ and is drawn exactly like a realm's tree. Some are public ones the reader chose
   reviews it.
 - **Share** a tree with up to 20 people by their handle. They can read everything on it
   but change nothing. It asks for a confirmed email address first. A tree says whose it
-  is and that nobody reviewed it, and a reader can report it or take it off their list.
+  is and that nobody reviewed it, and a reader can report it, block its owner or take it
+  off their list.
 - **Invite** by email address when you do not know somebody's handle. They sign in or sign
   up with that address, confirm it, and accept; only then do you see their handle. An
   invitation takes one of the 20 places, lapses after 30 days, and can be taken back
@@ -207,9 +208,8 @@ On the website, "My trees" and, once somebody shares one, "Shared trees" are in 
 realms, and a tree lives at `/y/<id>`. In the app both are under the "My trees" tab. To
 anybody the tree is not shared with, its address answers "not found".
 
-**Reports are stored, but no page shows them yet.** Look in the `reports` collection in
-the Firebase console; the API logs a warning for each new one. Not built either: images,
-videos or tags on what you write (`docs/ARCHITECTURE.md` section 10).
+What readers report waits for a moderator ([Reports and moderators](#reports-and-moderators)).
+Not built: images, videos or tags on what you write (`docs/ARCHITECTURE.md` section 10).
 
 Tried on 25 December 2026 in a browser, on the website and in the app's preview, with two
 accounts on the Auth emulator and the data in memory. The storage code passes its tests on
@@ -224,22 +224,31 @@ under Authentication, copy your **User UID**, set `MODERATORS=<that id>` in `app
 and restart the API. Several ids go in a list with commas. It is an id and not a handle,
 because a handle can be given up and taken by somebody else.
 
+Your account on the website then has a line "Reports" that says how many wait and opens
+`/moderation`, where they are read and decided. The app has no such page.
+
 - **A report** waits until a moderator decides. Several reports of one tree are one item.
   A moderator can read a tree that somebody reported, and no other.
-- **Dismiss** closes the reports and changes nothing.
-- **Take down** hides the tree from everybody but its owner, who is told why. It is not
-  deleted, and **put back** undoes it.
+- **Leave it up** closes the reports and changes nothing.
+- **Take it down** hides the tree from everybody but its owner, who is told why. It is not
+  deleted, and **Put it back** undoes it.
 - **Suspend** stops an account from adding or changing anything, and hides its trees from
   the people they are shared with. The person can still read, delete what is theirs, and
-  delete the account. **Reinstate** undoes it.
+  delete the account. They are told why, in their account. **Reinstate** undoes it.
 
 Every decision is kept with who made it, when and why (`decisions` in Firestore), until the
 person it concerns deletes their account. Nobody is notified of a new report: the API logs
-a warning.
+a warning, and the line in your account counts them.
 
-**Blocking** needs no moderator. Anybody can block a person by handle: whatever the two
-share with each other stops being shared, and neither can share with the other again until
-the block is lifted.
+**Blocking** needs no moderator. Anybody can block a person, from a tree that person shares
+with them or by handle in their own account: whatever the two share with each other stops
+being shared, and neither can share with the other again until the block is lifted.
+
+Tried on 25 December 2026 with three accounts on the Auth and Firestore emulators, on the
+website and in the app's browser preview. **Not tried against the real Firebase project or
+on a phone.** Nothing needs setting up in Firestore. Three things are missing that matter
+once strangers use it: an address where somebody can object to a decision, legal advice on
+takedowns, and a way to keep a suspended person from signing up again with another address.
 
 ## Rate limits
 
