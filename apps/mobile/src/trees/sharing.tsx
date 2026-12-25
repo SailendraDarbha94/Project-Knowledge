@@ -108,7 +108,14 @@ export function ShareTree({ tree }: { tree: PersonalTreeSummary }) {
         The people you add can read everything on <Text style={styles.strong}>{tree.title}</Text>,
         also what you write on it later. They cannot change it.
       </Lead>
-      {account.status === 'signedIn' && !account.emailVerified ? (
+      {tree.takenDown ? (
+        <Note
+          message={{
+            kind: 'info',
+            text: 'This tree was taken down, so it cannot be shared. The people below cannot see it either.',
+          }}
+        />
+      ) : account.status === 'signedIn' && !account.emailVerified ? (
         <>
           <Lead>Confirm your email address first. Then you can share trees.</Lead>
           <ConfirmEmail email={account.email} />
@@ -328,8 +335,8 @@ export function ReportTreeScreen({
     return (
       <Screen title="Report sent" onClose={onClose}>
         <Lead>
-          Thank you. It is kept for the people who run Yggdrasil. The tree stays on your list until
-          you remove it.
+          Thank you. The people who run Yggdrasil will look at it. The tree stays on your list
+          until you remove it.
         </Lead>
         <PrimaryButton label="Done" onPress={onClose} />
       </Screen>
@@ -357,6 +364,44 @@ export function ReportTreeScreen({
         onPress={submit}
         disabled={task.busy}
       />
+    </Screen>
+  );
+}
+
+/** Keeps the person who shared a tree away from the reader, and the tree with them. */
+export function BlockOwnerScreen({
+  handle,
+  onBlocked,
+  onClose,
+}: {
+  handle: string;
+  onBlocked: () => void;
+  onClose: () => void;
+}) {
+  const { block } = useTrees();
+  const task = useTask();
+
+  return (
+    <Screen title={`Block @${handle}`} onClose={onClose}>
+      <Lead>
+        You and <Text style={styles.strong}>@{handle}</Text> will no longer be able to share trees
+        with each other. What you share with each other now stops being shared, this tree included.
+        They are not told. You can unblock them in your account.
+      </Lead>
+      <Note message={task.message} />
+      <PrimaryButton
+        label={task.busy ? 'One moment…' : 'Block'}
+        disabled={task.busy}
+        onPress={() =>
+          void task.run(async () => {
+            await block(handle);
+            onBlocked();
+          })
+        }
+      />
+      <Actions>
+        <PlainButton quiet label="Cancel" disabled={task.busy} onPress={onClose} />
+      </Actions>
     </Screen>
   );
 }

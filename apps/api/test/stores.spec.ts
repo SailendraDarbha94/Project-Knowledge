@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { Logger } from '@nestjs/common';
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import {
@@ -14,19 +15,22 @@ import { toContent, type Content, type Storyline } from '../src/db/content.js';
 import { ContentService } from '../src/db/content.service.js';
 import { FirestoreContentStore } from '../src/db/firestore-content-store.js';
 import { demoGraph } from '../src/db/seed-data.js';
+import { FirestoreLimitStore } from '../src/limits/firestore-limit-store.js';
+import { MemoryLimitStore, type LimitStore } from '../src/limits/limit-store.js';
+import { FirestoreReportStore } from '../src/moderation/firestore-report-store.js';
+import {
+  MemoryReportStore,
+  type ReportStore,
+  type StoredDecision,
+  type StoredReport,
+} from '../src/moderation/report-store.js';
 import { FirestoreProposalStore } from '../src/proposals/firestore-proposal-store.js';
 import {
   MemoryProposalStore,
   type ProposalStore,
   type StoredProposal,
 } from '../src/proposals/proposal-store.js';
-import { FirestoreReportStore } from '../src/trees/firestore-report-store.js';
 import { FirestoreTreeStore } from '../src/trees/firestore-tree-store.js';
-import {
-  MemoryReportStore,
-  type ReportStore,
-  type StoredReport,
-} from '../src/trees/report-store.js';
 import {
   MemoryTreeStore,
   type StoredInvite,
@@ -163,6 +167,8 @@ function accountStoreContract(open: () => Promise<AccountStore>) {
     trustPoints: 100,
     nodeOrder: 'newest_at_trunk',
     sparkles: true,
+    suspension: null,
+    blockedIds: [],
     // Whole milliseconds, as an ISO date keeps them.
     createdAt: new Date(1_800_000_000_000 + counter++),
   });
@@ -277,6 +283,41 @@ function accountStoreContract(open: () => Promise<AccountStore>) {
     expect((await store.findByUid('uid-ada'))?.sparkles).toBe(false);
   });
 
+  it('suspends an account, and lets it go on', async () => {
+    const ada = account('uid-ada', 'ada');
+    await store.create(ada);
+    const suspension = { since: '2026-12-01T00:00:00.000Z', reason: 'Spam' };
+    expect(await store.setSuspension('uid-ada', suspension)).toEqual({ ...ada, suspension });
+    expect(await store.findByUid('uid-ada')).toEqual({ ...ada, suspension });
+    await store.setSuspension('uid-ada', null);
+    expect(await store.findByUid('uid-ada')).toEqual(ada);
+  });
+
+  it('keeps who an account blocked, and stores nothing when the change is refused', async () => {
+    const ada = account('uid-ada', 'ada');
+    await store.create(ada);
+    const [bob, cy] = [randomUUID(), randomUUID()];
+    const changed = await store.changeBlocked('uid-ada', (ids) => [...ids, bob, cy]);
+    expect(changed).toEqual({ ...ada, blockedIds: [bob, cy] });
+    await expect(
+      store.changeBlocked('uid-ada', () => {
+        throw new Error('refused');
+      }),
+    ).rejects.toThrow('refused');
+    expect(await store.findByUid('uid-ada')).toEqual(changed);
+  });
+
+  it('takes an account off everybody’s list of blocked people', async () => {
+    const [bob, cy] = [randomUUID(), randomUUID()];
+    await store.create({ ...account('uid-ada', 'ada'), blockedIds: [bob, cy] });
+    await store.create({ ...account('uid-dee', 'dee'), blockedIds: [bob] });
+    await store.forgetBlocked(bob);
+    expect((await store.findByUid('uid-ada'))!.blockedIds).toEqual([cy]);
+    expect((await store.findByUid('uid-dee'))!.blockedIds).toEqual([]);
+    // Nothing left to do is not an error.
+    await store.forgetBlocked(bob);
+  });
+
   it('deletes an account, frees its handle and remembers the sign-in', async () => {
     await store.create(account('uid-ada', 'ada'));
     const grace = account('uid-grace', 'grace');
@@ -320,6 +361,8 @@ describe('accounts kept in memory', () => {
         trustPoints: 100,
         nodeOrder: 'newest_at_trunk',
         sparkles: true,
+        suspension: null,
+        blockedIds: [],
         createdAt: new Date(),
       });
       await store.create(person('uid-ada', 'ada'));
@@ -367,7 +410,7 @@ describe.skipIf(!emulator)('accounts kept in Firestore', () => {
   const apps: App[] = [];
   afterAll(() => Promise.all(apps.map((app) => deleteApp(app))));
 
-  it('reads an account stored before its preferences existed', async () => {
+  it('reads an account stored before some of its fields existed', async () => {
     const { app, db } = freshFirestore();
     apps.push(app);
     await db.collection('users').doc('uid-old').set({
@@ -380,6 +423,7 @@ describe.skipIf(!emulator)('accounts kept in Firestore', () => {
     const store = new FirestoreAccountStore(db);
     expect((await store.findByUid('uid-old'))?.nodeOrder).toBe('newest_at_trunk');
     expect((await store.findByUid('uid-old'))?.sparkles).toBe(true);
+    expect(await store.findByUid('uid-old')).toMatchObject({ suspension: null, blockedIds: [] });
     expect((await store.setNodeOrder('uid-old', 'newest_at_tip')).nodeOrder).toBe('newest_at_tip');
     expect((await store.setSparkles('uid-old', false)).sparkles).toBe(false);
   });
@@ -501,6 +545,7 @@ function treeStoreContract(open: () => Promise<TreeStore>) {
       readerIds: [],
       unseenBy: [],
       invites: [],
+      takenDown: null,
       createdAt: at,
       updatedAt: at,
     };
@@ -663,6 +708,21 @@ function treeStoreContract(open: () => Promise<TreeStore>) {
     expect(await store.findNodeText(mine.id, two.id)).toBeNull();
   });
 
+  it('lists the text of every entry on a tree, and of no other', async () => {
+    const [mine, other] = [tree(randomUUID()), tree(randomUUID())];
+    const [one, two, three] = [entry('One'), entry('Two'), entry('Three')];
+    await store.create({ ...mine, storylines: [storyline(one, two)] }, 3);
+    await store.create({ ...other, storylines: [storyline(three)] }, 3);
+    for (const node of [one, two]) await store.update(mine.id, (stored) => stored, textOf(node));
+    await store.update(other.id, (stored) => stored, textOf(three));
+
+    const byId = (a: StoredNodeText, b: StoredNodeText) => (a.id < b.id ? -1 : 1);
+    expect((await store.listNodeTexts(mine.id)).sort(byId)).toEqual(
+      [textOf(one), textOf(two)].sort(byId),
+    );
+    expect(await store.listNodeTexts(randomUUID())).toEqual([]);
+  });
+
   it('lists the trees shared with an account, and no others', async () => {
     const bob = randomUUID();
     const shared = { ...tree(randomUUID(), 'Shared'), readerIds: [randomUUID(), bob] };
@@ -739,47 +799,102 @@ describe.skipIf(!emulator)('personal trees kept in Firestore', () => {
   });
 });
 
-function reportStoreContract(open: () => Promise<{ store: ReportStore; all: () => Promise<StoredReport[]> }>) {
-  const report = (treeId: string, reporterId: string, reason: string): StoredReport => ({
-    id: randomUUID(),
-    treeId,
-    treeTitle: 'Reported',
+function reportStoreContract(open: () => Promise<ReportStore>) {
+  let store: ReportStore;
+  let minute = 0;
+  beforeEach(async () => {
+    store = await open();
+  });
+
+  const later = () => new Date(Date.UTC(2026, 11, 1, 0, minute++)).toISOString();
+  const report = (subjectId: string, reporterId: string, reason = 'Because'): StoredReport => ({
+    // Ids run with time, as the ones the API makes do.
+    id: `${String(minute).padStart(4, '0')}-${randomUUID()}`,
+    kind: 'shared_tree',
+    subjectId,
+    title: 'Reported',
     ownerId: 'the-owner',
     reporterId,
     reason,
     status: 'open',
-    createdAt: '2026-12-01T00:00:00.000Z',
+    createdAt: later(),
+  });
+  const decision = (accountId: string, subjectId: string | null): StoredDecision => ({
+    id: randomUUID(),
+    action: subjectId ? 'take_down' : 'suspend',
+    reason: 'Because',
+    moderatorId: 'the-moderator',
+    accountId,
+    subject: subjectId ? { kind: 'shared_tree', id: subjectId, title: 'Reported' } : null,
+    createdAt: later(),
   });
 
-  it('keeps one report per reader and tree: the latest', async () => {
-    const { store, all } = await open();
-    const latest = report('tree-1', 'bob', 'Said again');
+  it('keeps one report per reader and subject: the latest', async () => {
+    const first = report('tree-1', 'bob', 'Said once');
     const others = [report('tree-1', 'cy', 'By another'), report('tree-2', 'bob', 'Another tree')];
-    for (const each of [report('tree-1', 'bob', 'Said once'), ...others, latest]) {
-      await store.put(each);
-    }
-    const byId = (a: StoredReport, b: StoredReport) => (a.id < b.id ? -1 : 1);
-    expect((await all()).sort(byId)).toEqual([...others, latest].sort(byId));
+    const latest = report('tree-1', 'bob', 'Said again');
+    for (const each of [first, ...others, latest]) await store.put(each);
+    expect(await store.listOpen(10)).toEqual([...others, latest]);
+    expect(await store.listAbout('tree-1')).toEqual([others[0], latest]);
+    expect(await store.listAbout('tree-3')).toEqual([]);
   });
 
-  it('deletes the reports an account made and those about its trees', async () => {
-    const { store, all } = await open();
-    const kept = report('tree-3', 'cy', 'Of another owner’s tree');
+  it('lists the reports that have waited longest, up to a number', async () => {
+    const reports = ['tree-1', 'tree-2', 'tree-3'].map((tree) => report(tree, 'bob'));
+    for (const each of reports) await store.put(each);
+    expect(await store.listOpen(2)).toEqual(reports.slice(0, 2));
+  });
+
+  it('closes the reports a decision answers, and no others', async () => {
+    const [one, two, other] = [
+      report('tree-1', 'bob'),
+      report('tree-1', 'cy'),
+      report('tree-2', 'bob'),
+    ];
+    for (const each of [one, two, other]) await store.put(each);
+    const decided = decision('the-owner', 'tree-1');
+    // One of them was taken back in the meantime.
+    await store.decide(decided, [one.id, two.id, 'gone']);
+
+    expect(await store.listOpen(10)).toEqual([other]);
+    expect((await store.listAbout('tree-1')).map((each) => each.status)).toEqual([
+      'closed',
+      'closed',
+    ]);
+    expect(await store.listDecisions(10)).toEqual([decided]);
+  });
+
+  it('lists decisions from the newest, a page at a time, and by whom they concern', async () => {
+    const [one, two, three] = [
+      decision('ada', 'tree-1'),
+      decision('bob', null),
+      decision('ada', null),
+    ];
+    for (const each of [one, two, three]) await store.decide(each, []);
+    expect(await store.listDecisions(2)).toEqual([three, two]);
+    expect(await store.listDecisions(2, two.createdAt)).toEqual([one]);
+    expect(await store.listDecisionsAbout('ada')).toEqual([three, one]);
+    expect(await store.listDecisionsAbout('cy')).toEqual([]);
+  });
+
+  it('deletes the reports an account made, those about its things, and what was decided', async () => {
     await store.put(report('tree-1', 'bob', 'Made by Bob'));
     await store.put({ ...report('tree-2', 'cy', 'About Bob’s tree'), ownerId: 'bob' });
+    const kept = report('tree-3', 'cy', 'Of another owner’s tree');
     await store.put(kept);
+    await store.decide(decision('bob', 'tree-2'), []);
+    const other = decision('cy', null);
+    await store.decide(other, []);
 
     await store.deleteAllOf('bob');
-    expect(await all()).toEqual([kept]);
+    expect(await store.listOpen(10)).toEqual([kept]);
+    expect(await store.listDecisions(10)).toEqual([other]);
     await store.deleteAllOf('bob');
   });
 }
 
 describe('reports kept in memory', () => {
-  reportStoreContract(async () => {
-    const store = new MemoryReportStore();
-    return { store, all: async () => [...store.reports.values()] };
-  });
+  reportStoreContract(async () => new MemoryReportStore());
 });
 
 describe.skipIf(!emulator)('reports kept in Firestore', () => {
@@ -789,12 +904,74 @@ describe.skipIf(!emulator)('reports kept in Firestore', () => {
   reportStoreContract(async () => {
     const { app, db } = freshFirestore();
     apps.push(app);
-    return {
-      store: new FirestoreReportStore(db),
-      all: async () =>
-        (await db.collection('reports').get()).docs.map(
-          (doc) => ({ id: doc.id, ...doc.data() }) as StoredReport,
-        ),
-    };
+    return new FirestoreReportStore(db);
+  });
+
+  it('lists the other reports when one of them is damaged', async () => {
+    const { app, db } = freshFirestore();
+    apps.push(app);
+    await db.collection('reports').doc('damaged').set({ status: 'open', treeId: 'tree-1' });
+    const store = new FirestoreReportStore(db);
+    const silenced = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+    expect(await store.listOpen(10)).toEqual([]);
+    expect(silenced).toHaveBeenCalledWith(expect.stringContaining('reports/damaged'));
+    silenced.mockRestore();
+  });
+});
+
+function limitStoreContract(open: () => Promise<LimitStore>) {
+  let store: LimitStore;
+  beforeEach(async () => {
+    store = await open();
+    vi.useFakeTimers({ toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const hour = { most: 3, periodMs: 3_600_000 };
+
+  it('allows all of it at once, then refuses and says how long to wait', async () => {
+    for (let i = 0; i < 3; i++) expect(await store.take('share', 'ada', hour)).toBe(0);
+    expect(await store.take('share', 'ada', hour)).toBe(1_200_000);
+    // Being refused does not make the wait longer, and nobody else is held back.
+    expect(await store.take('share', 'ada', hour)).toBe(1_200_000);
+    expect(await store.take('share', 'bob', hour)).toBe(0);
+    expect(await store.take('report', 'ada', hour)).toBe(0);
+  });
+
+  it('gives it back evenly', async () => {
+    for (let i = 0; i < 3; i++) await store.take('share', 'ada', hour);
+    vi.setSystemTime(Date.now() + 1_200_000);
+    expect(await store.take('share', 'ada', hour)).toBe(0);
+    expect(await store.take('share', 'ada', hour)).toBeGreaterThan(0);
+    vi.setSystemTime(Date.now() + 10 * 3_600_000);
+    for (let i = 0; i < 3; i++) expect(await store.take('share', 'ada', hour)).toBe(0);
+    expect(await store.take('share', 'ada', hour)).toBeGreaterThan(0);
+  });
+
+  it('forgets an account that is deleted', async () => {
+    for (let i = 0; i < 3; i++) {
+      await store.take('share', 'ada', hour);
+      await store.take('share', 'bob', hour);
+    }
+    await store.deleteAllOf('ada');
+    expect(await store.take('share', 'ada', hour)).toBe(0);
+    expect(await store.take('share', 'bob', hour)).toBeGreaterThan(0);
+  });
+}
+
+describe('limits counted in memory', () => {
+  limitStoreContract(async () => new MemoryLimitStore());
+});
+
+describe.skipIf(!emulator)('limits counted in Firestore', () => {
+  const apps: App[] = [];
+  afterAll(() => Promise.all(apps.map((app) => deleteApp(app))));
+
+  limitStoreContract(async () => {
+    const { app, db } = freshFirestore();
+    apps.push(app);
+    return new FirestoreLimitStore(db);
   });
 });

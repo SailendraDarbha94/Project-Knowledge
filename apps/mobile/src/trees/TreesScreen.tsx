@@ -125,7 +125,7 @@ function TreeList({
                 <Text style={styles.treeTitle}>{tree.title}</Text>
                 <Text style={styles.treeCount}>
                   {storylinesWord(storylineCount(tree))}
-                  {tree.readerCount ? ' · shared' : ''}
+                  {tree.takenDown ? ' · taken down' : tree.readerCount ? ' · shared' : ''}
                 </Text>
               </Pressable>
               <PlainButton quiet label="Edit" onPress={() => onEdit(tree.id)} />

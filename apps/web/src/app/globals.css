@@ -1696,6 +1696,266 @@ button {
   color: var(--color-mute);
 }
 
+.account__people {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.account__people li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.account__row a {
+  font-size: 13px;
+  color: #ffdf9e;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 207, 122, 0.4);
+  text-underline-offset: 3px;
+}
+
+.account__row a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ───────────── Moderation ───────────── */
+
+/* Read at length and typed into, so it is wider than a notice and scrolls inside itself. */
+.desk {
+  position: fixed;
+  inset: 84px 0 18px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(760px, calc(100vw - 24px));
+  height: fit-content;
+  max-height: calc(100vh - 102px);
+  margin-inline: auto;
+  padding: 26px 28px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(13, 17, 34, 0.94), rgba(5, 7, 16, 0.97));
+  backdrop-filter: blur(18px);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* It scrolls: nothing in it may be squeezed to make it fit. */
+.desk > * {
+  flex-shrink: 0;
+}
+
+.desk h1 {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.desk h2 {
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.desk__lead,
+.desk small {
+  color: var(--color-mute);
+}
+
+.desk small {
+  font-size: 12.5px;
+}
+
+.desk__tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.desk__tabs button {
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--color-mute);
+}
+
+.desk__tabs button:hover {
+  color: var(--color-ink);
+}
+
+.desk__tabs button[aria-pressed='true'] {
+  background: rgba(255, 207, 122, 0.2);
+  color: #fff3d6;
+}
+
+.desk__list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.desk__list > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.desk__item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 12px 14px;
+  text-align: left;
+}
+
+.desk__item:hover strong {
+  color: #fff3d6;
+}
+
+.desk__item strong,
+.desk__decision strong {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.desk__item span,
+.desk__decision span,
+.desk__item strong,
+.desk__decision strong {
+  overflow-wrap: anywhere;
+}
+
+.desk__decision {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 12px 14px;
+}
+
+.desk__decision > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.desk__decision > button,
+.desk__back,
+.desk__more,
+.desk .account__note button {
+  flex: none;
+  align-self: flex-start;
+  font-size: 13px;
+  color: #ffdf9e;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 207, 122, 0.4);
+  text-underline-offset: 3px;
+}
+
+/* What somebody else wrote, set apart from what the page itself says. */
+.desk__blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px;
+  border-left: 2px solid rgba(255, 207, 122, 0.4);
+  background: var(--glass);
+  overflow-wrap: anywhere;
+}
+
+.desk__blocks article {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.desk__blocks h4 {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-mute);
+}
+
+.desk__blocks h5 {
+  font-size: 14.5px;
+  font-weight: 500;
+}
+
+.desk__blocks p {
+  white-space: pre-line;
+}
+
+.desk__blocks a {
+  display: block;
+  font-size: 12.5px;
+  color: #ffdf9e;
+}
+
+.desk__decide,
+.desk__decide label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.desk__decide {
+  gap: 12px;
+}
+
+.desk__decide textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  font: inherit;
+  color: var(--color-ink);
+  resize: vertical;
+}
+
+.desk__decide textarea:focus-visible {
+  border-color: rgba(255, 207, 122, 0.7);
+  outline: none;
+}
+
+.desk__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.desk__actions button {
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 207, 122, 0.5);
+  border-radius: 999px;
+  color: #fff3d6;
+}
+
+.desk__actions button:hover {
+  background: rgba(255, 207, 122, 0.14);
+}
+
+.desk__actions button[data-danger] {
+  border-color: rgba(255, 138, 128, 0.6);
+  color: #ffd2cc;
+}
+
+.desk__actions button[data-danger]:hover {
+  background: rgba(255, 138, 128, 0.16);
+}
+
+.desk button:disabled {
+  cursor: progress;
+  opacity: 0.55;
+}
+
 /* ───────────── Personal trees ───────────── */
 
 /* "My trees" sits with the realms and looks like them, but opens a dialog. */
@@ -1859,6 +2119,19 @@ button {
 .tree-bar strong {
   font-weight: 500;
   color: var(--color-ink);
+}
+
+/* A line of its own above the rest: a moderator took this tree down. */
+.tree-bar__notice {
+  flex-basis: 100%;
+  max-width: 620px;
+  padding: 9px 14px;
+  border: 1px solid rgba(255, 138, 128, 0.45);
+  border-radius: 12px;
+  background: rgba(30, 12, 16, 0.86);
+  line-height: 1.45;
+  letter-spacing: 0;
+  color: #ffd2cc;
 }
 
 .tree-bar button,
@@ -2192,6 +2465,14 @@ button {
     padding: 20px;
     overflow-y: auto;
     transform: translateX(-50%);
+  }
+
+  /* The header takes two rows here. */
+  .desk {
+    top: 124px;
+    bottom: 10px;
+    max-height: calc(100vh - 134px);
+    padding: 20px 18px;
   }
 
   /* The panel becomes a sheet under the scene instead of a column beside it. */

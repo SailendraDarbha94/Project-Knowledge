@@ -1,4 +1,9 @@
-import { TREE_LIMITS, type WrittenPoint, type WrittenStatus } from '@yggdrasil/shared';
+import {
+  TREE_LIMITS,
+  type Restriction,
+  type WrittenPoint,
+  type WrittenStatus,
+} from '@yggdrasil/shared';
 
 /** What the scene draws of a written entry. Its text is kept apart; see `StoredNodeText`. */
 export interface StoredNode {
@@ -55,6 +60,11 @@ export interface StoredTree {
   unseenBy: string[];
   /** Invitations nobody has accepted, oldest first. Lapsed ones may be among them; see `openInvites`. */
   invites: StoredInvite[];
+  /**
+   * Set when a moderator took the tree down: nobody but its owner is shown
+   * it, though it still knows who it was shared with.
+   */
+  takenDown: Restriction | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -72,6 +82,13 @@ export const inviteExpiry = (invite: StoredInvite): string =>
  */
 export const openInvites = (tree: StoredTree, now = Date.now()): StoredInvite[] =>
   tree.invites.filter((invite) => Date.parse(invite.invitedAt) + INVITE_MS > now);
+
+/** The tree as it is once somebody no longer reads it. */
+export const without = (tree: StoredTree, readerId: string): StoredTree => ({
+  ...tree,
+  readerIds: tree.readerIds.filter((id) => id !== readerId),
+  unseenBy: tree.unseenBy.filter((id) => id !== readerId),
+});
 
 /**
  * The part of a written entry that is read only when it is opened. Kept apart
@@ -109,6 +126,9 @@ export abstract class TreeStore {
 
   /** A written entry's text. Null when the tree has no such entry. */
   abstract findNodeText(treeId: string, nodeId: string): Promise<StoredNodeText | null>;
+
+  /** The text of every entry written on a tree, in no particular order. */
+  abstract listNodeTexts(treeId: string): Promise<StoredNodeText[]>;
 
   /**
    * Stores a new tree, unless its owner already has `limit` of them: then it
@@ -189,6 +209,10 @@ export class MemoryTreeStore extends TreeStore {
   async findNodeText(treeId: string, nodeId: string): Promise<StoredNodeText | null> {
     const text = this.texts.get(treeId)?.get(nodeId);
     return text ? structuredClone(text) : null;
+  }
+
+  async listNodeTexts(treeId: string): Promise<StoredNodeText[]> {
+    return structuredClone([...(this.texts.get(treeId)?.values() ?? [])]);
   }
 
   async create(tree: StoredTree, limit: number): Promise<StoredTree | null> {

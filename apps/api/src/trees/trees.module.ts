@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AccountsModule } from '../accounts/accounts.module.js';
 import { GraphModule } from '../graph/graph.module.js';
 import { MailModule } from '../mail/mail.module.js';
+import { SharedTreeSubject } from './shared-tree.subject.js';
 import { SharedTreesController } from './shared-trees.controller.js';
 import { SharingService } from './sharing.service.js';
 import { StorylinesController } from './storylines.controller.js';
@@ -16,6 +17,6 @@ import { TreesService } from './trees.service.js';
 @Module({
   imports: [AccountsModule, GraphModule, MailModule],
   controllers: [TreesController, StorylinesController, SharedTreesController],
-  providers: [TreesService, StorylinesService, SharingService],
+  providers: [TreesService, StorylinesService, SharingService, SharedTreeSubject],
 })
 export class TreesModule {}

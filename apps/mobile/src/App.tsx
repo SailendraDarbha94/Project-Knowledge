@@ -23,6 +23,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { AccountProvider, useAccount } from './account/AccountProvider';
 import { AccountScreen } from './account/AccountScreen';
 import { getTree } from './api';
+import { formatDay } from './format';
 import { Header } from './Header';
 import { branchFocus, currentFocus, focusOn, navigate } from './nav';
 import { BranchSheet } from './panels/BranchSheet';
@@ -37,7 +38,7 @@ import { colors } from './theme';
 import { fetchTree } from './trees/api';
 import { EntrySheet } from './trees/EntrySheet';
 import { PinScreen } from './trees/PinScreen';
-import { LeaveTreeScreen, ReportTreeScreen } from './trees/sharing';
+import { BlockOwnerScreen, LeaveTreeScreen, ReportTreeScreen } from './trees/sharing';
 import { ShareNotice } from './trees/ShareNotice';
 import { StorylineSheet } from './trees/StorylineSheet';
 import { TreesProvider, useTrees } from './trees/TreesProvider';
@@ -59,7 +60,7 @@ type Over =
   | { kind: 'add-entry' | 'edit-storyline'; treeId: string; storyline: WrittenStoryline }
   | { kind: 'edit-entry'; treeId: string; node: NodeDetail; only: boolean }
   /** What a reader may do with a tree that was shared with them. */
-  | { kind: 'report' | 'leave'; tree: Pick<SharedTree, 'id' | 'title' | 'ownerHandle'> }
+  | { kind: 'report' | 'block' | 'leave'; tree: Pick<SharedTree, 'id' | 'title' | 'ownerHandle'> }
   | null;
 
 /** A tree to draw. `summary` says what is on it, when it is somebody's own. */
@@ -282,6 +283,12 @@ function World() {
           pointerEvents="box-none"
           onLayout={(event) => setFootHeight(Math.round(event.nativeEvent.layout.height))}
         >
+          {summary?.takenDown && (
+            <Text style={styles.takenDown}>
+              Taken down on {formatDay(summary.takenDown.since)}. The reason given: “
+              {summary.takenDown.reason}” Only you can see this tree now.
+            </Text>
+          )}
           <Text style={styles.ownHint}>
             <Text style={styles.hintStrong}>{treeName}</Text> ·{' '}
             {mark.sharedBy ? `@${mark.sharedBy}’s own tree, not reviewed` : 'your own tree'} ·{' '}
@@ -295,6 +302,12 @@ function World() {
                   label="Report"
                   onPress={() =>
                     setOver({ kind: 'report', tree: { ...mark, ownerHandle: mark.sharedBy! } })
+                  }
+                />
+                <FootButton
+                  label={`Block @${mark.sharedBy}`}
+                  onPress={() =>
+                    setOver({ kind: 'block', tree: { ...mark, ownerHandle: mark.sharedBy! } })
                   }
                 />
                 <FootButton
@@ -503,6 +516,16 @@ function World() {
       {over?.kind === 'report' && (
         <ReportTreeScreen tree={over.tree} onClose={() => setOver(null)} />
       )}
+      {over?.kind === 'block' && (
+        <BlockOwnerScreen
+          handle={over.tree.ownerHandle}
+          onBlocked={() => {
+            setOver(null);
+            chooseRealm(null);
+          }}
+          onClose={() => setOver(null)}
+        />
+      )}
       {over?.kind === 'leave' && (
         <LeaveTreeScreen
           tree={over.tree}
@@ -563,6 +586,19 @@ const styles = StyleSheet.create({
   again: {
     fontWeight: '600',
     color: colors.gold,
+  },
+  takenDown: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 155, 143, 0.45)',
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(30, 12, 16, 0.9)',
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+    color: colors.danger,
   },
   ownButtons: {
     flexDirection: 'row',

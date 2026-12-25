@@ -23,17 +23,23 @@ function AccountButton({ onPress }: { onPress: () => void }) {
   if (account.status === 'loading') return <View style={[styles.account, styles.accountPending]} />;
 
   const signedIn = account.status === 'signedIn';
-  const needsAttention = signedIn && !account.emailVerified;
+  const attention = !signedIn
+    ? null
+    : account.me?.suspension
+      ? 'account suspended'
+      : account.emailVerified
+        ? null
+        : 'email not confirmed';
   const label = signedIn ? (account.me ? `@${account.me.handle}` : 'Account') : 'Sign in';
   return (
     <Pressable
       onPress={onPress}
       hitSlop={8}
       accessibilityRole="button"
-      accessibilityLabel={needsAttention ? `${label} (email not confirmed)` : label}
+      accessibilityLabel={attention ? `${label} (${attention})` : label}
       style={styles.account}
     >
-      {needsAttention && <View style={styles.accountDot} />}
+      {attention && <View style={styles.accountDot} />}
       <Text style={styles.accountText} numberOfLines={1}>
         {label}
       </Text>

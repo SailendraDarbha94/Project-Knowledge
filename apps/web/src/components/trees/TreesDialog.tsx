@@ -97,7 +97,7 @@ function MyTrees({ close }: { close: () => void }) {
                 <strong>{tree.title}</strong>
                 <small>
                   {storylinesWord(storylineCount(tree))}
-                  {tree.readerCount ? ' · shared' : ''}
+                  {tree.takenDown ? ' · taken down' : tree.readerCount ? ' · shared' : ''}
                 </small>
               </Link>
             </li>

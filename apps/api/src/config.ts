@@ -1,5 +1,17 @@
 import { z } from 'zod';
 
+/** A comma-separated list. */
+const listSchema = (fallback: string) =>
+  z
+    .string()
+    .default(fallback)
+    .transform((value) =>
+      value
+        .split(',')
+        .map((entry) => entry.trim())
+        .filter(Boolean),
+    );
+
 const envSchema = z.object({
   NODE_ENV: z.string().default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -21,15 +33,7 @@ const envSchema = z.object({
    * allows any localhost port in development and nothing in production; the
    * website reaches the API through its own server, which needs no entry.
    */
-  WEB_ORIGINS: z
-    .string()
-    .default('')
-    .transform((value) =>
-      value
-        .split(',')
-        .map((origin) => origin.trim())
-        .filter(Boolean),
-    ),
+  WEB_ORIGINS: listSchema(''),
   /**
    * Where the website is, such as `https://example.com`: put in front of a
    * tree's address in the messages that lead people to it.
@@ -54,6 +58,21 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((value) => value || undefined),
+  /**
+   * The machines between a visitor and this server, whose word is taken for
+   * the address a request came from: load balancers, and the website's own
+   * server. Addresses, networks (`203.0.113.0/24`), or `loopback`,
+   * `linklocal` and `uniquelocal` for private networks. Requests these
+   * machines make themselves are not counted against a limit for an address.
+   */
+  TRUSTED_PROXIES: listSchema('loopback,linklocal,uniquelocal'),
+  /** `off` lifts every limit on how often something may be done, for tests and measurements. */
+  RATE_LIMITS: z.enum(['on', 'off']).default('on'),
+  /**
+   * Who decides about reports: the Firebase user ids of the moderators, as
+   * the Firebase console lists them. Not handles, which can change hands.
+   */
+  MODERATORS: listSchema(''),
   /** The Firebase project whose sign-in tokens are accepted. Unset turns sign-in off. */
   FIREBASE_PROJECT_ID: z
     .string()
@@ -90,6 +109,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error(
       'FIRESTORE_EMULATOR_HOST must not be set in production: data would go to an emulator and be lost.',
     );
+  }
+  if (env.NODE_ENV === 'production' && env.RATE_LIMITS === 'off') {
+    throw new Error('RATE_LIMITS=off must not be set in production: nothing would hold back a flood.');
   }
   if (env.DATABASE === 'firestore' && !env.FIREBASE_PROJECT_ID) {
     throw new Error('DATABASE=firestore needs FIREBASE_PROJECT_ID: the project whose Firestore to use.');

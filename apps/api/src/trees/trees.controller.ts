@@ -28,6 +28,7 @@ import { z } from 'zod';
 import type { Account } from '../accounts/account-store.js';
 import { AuthGuard, CurrentAccount, CurrentIdentity } from '../accounts/auth.guard.js';
 import type { Identity } from '../accounts/token-verifier.js';
+import { Limit } from '../limits/limits.js';
 import { SharingService } from './sharing.service.js';
 import { TreesService } from './trees.service.js';
 
@@ -125,6 +126,7 @@ export class TreesController {
 
   /** Shares the tree, for reading only, with whoever goes by the handle. */
   @Put(':id/readers/:handle')
+  @Limit('share')
   @Header('Cache-Control', PRIVATE)
   share(
     @CurrentAccount() account: Account,
@@ -146,6 +148,7 @@ export class TreesController {
 
   /** Invites whoever an email address belongs to, to read the tree. */
   @Post(':id/invites')
+  @Limit('invite')
   @HttpCode(200)
   @Header('Cache-Control', PRIVATE)
   invite(

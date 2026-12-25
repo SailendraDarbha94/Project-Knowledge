@@ -25,6 +25,11 @@ export function formatDay(date: string): string {
   return dayFormat.format(utc(date));
 }
 
+/** `2026-12-01T17:20:00Z` → `1 Dec 2026` */
+export function formatMoment(moment: string): string {
+  return formatDay(moment.slice(0, 10));
+}
+
 /** `2022-03-08`, `2022-12-05` → `8 Mar – 5 Dec 2022` */
 export function formatPeriod(from: string, until: string | null): string {
   if (!until || until === from) return formatDay(from);

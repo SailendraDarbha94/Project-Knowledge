@@ -34,7 +34,7 @@ export function ReportTree({ tree, close }: { tree: PersonalTreeSummary; close: 
       <>
         <h2>Report sent</h2>
         <p className="account__lead">
-          Thank you. It is kept for the people who run this site. The tree stays on your list until
+          Thank you. The people who run this site will look at it. The tree stays on your list until
           you remove it.
         </p>
         <button type="button" className="account__primary" onClick={close}>
@@ -113,6 +113,44 @@ export function LeaveTree({
       <div className="account__links">
         <button type="button" disabled={task.busy} onClick={close}>
           Keep it
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** Keeps the person who shared a tree away from the reader, and the tree with them. */
+export function BlockOwner({ handle, close }: { handle: string; close: () => void }) {
+  const { block } = useTrees();
+  const router = useRouter();
+  const task = useTask();
+
+  return (
+    <>
+      <h2>Block @{handle}</h2>
+      <p className="account__lead">
+        You and <strong>@{handle}</strong> will no longer be able to share trees with each other.
+        What you share with each other now stops being shared, this tree included. They are not
+        told. You can unblock them in your account.
+      </p>
+      <Note message={task.message} />
+      <button
+        type="button"
+        className="account__primary"
+        disabled={task.busy}
+        onClick={() =>
+          void task.run(async () => {
+            await block(handle);
+            close();
+            router.push('/');
+          })
+        }
+      >
+        Block
+      </button>
+      <div className="account__links">
+        <button type="button" disabled={task.busy} onClick={close}>
+          Cancel
         </button>
       </div>
     </>

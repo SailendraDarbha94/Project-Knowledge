@@ -3,16 +3,17 @@
 import { storylineCount } from '@yggdrasil/shared';
 import Link from 'next/link';
 import { useLayoutEffect, useState } from 'react';
+import { formatMoment } from '@/lib/format';
 import { storylineHref } from '@/lib/links';
 import { Dialog } from './Dialog';
 import { EditTree } from './EditTree';
 import { usePersonalTree } from './PersonalTreeScope';
 import { ShareTree } from './ShareTree';
-import { LeaveTree, ReportTree } from './SharedTrees';
+import { BlockOwner, LeaveTree, ReportTree } from './SharedTrees';
 import { WriteStorylineDialog } from './StorylineDialogs';
 import { storylinesWord } from './TreesDialog';
 
-type Open = 'edit' | 'write' | 'share' | 'report' | 'leave' | null;
+type Open = 'edit' | 'write' | 'share' | 'report' | 'block' | 'leave' | null;
 
 /**
  * Along the foot of a personal tree: what it is, whose it is, and what the
@@ -31,6 +32,12 @@ export function TreeBar() {
   return (
     <>
       <div className="tree-bar">
+        {tree.takenDown && (
+          <p className="tree-bar__notice">
+            Taken down on {formatMoment(tree.takenDown.since)}. The reason given: “
+            {tree.takenDown.reason}” Only you can see this tree now.
+          </p>
+        )}
         <span>
           <strong>{tree.title}</strong> ·{' '}
           {sharedBy ? `@${sharedBy}’s own tree, not reviewed` : 'your own tree'} ·{' '}
@@ -44,6 +51,9 @@ export function TreeBar() {
             <>
               <button type="button" aria-haspopup="dialog" onClick={() => setOpen('report')}>
                 Report
+              </button>
+              <button type="button" aria-haspopup="dialog" onClick={() => setOpen('block')}>
+                Block @{sharedBy}
               </button>
               <button type="button" aria-haspopup="dialog" onClick={() => setOpen('leave')}>
                 Remove from my list
@@ -91,6 +101,11 @@ export function TreeBar() {
       {open === 'report' && sharedBy && (
         <Dialog label="Report this tree" onClose={close}>
           {(done) => <ReportTree tree={tree} close={done} />}
+        </Dialog>
+      )}
+      {open === 'block' && sharedBy && (
+        <Dialog label={`Block @${sharedBy}`} onClose={close}>
+          {(done) => <BlockOwner handle={sharedBy} close={done} />}
         </Dialog>
       )}
       {open === 'leave' && sharedBy && (

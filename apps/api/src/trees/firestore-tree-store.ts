@@ -6,7 +6,7 @@ import {
   type Firestore,
   type Query,
 } from 'firebase-admin/firestore';
-import { writtenPointSchema, writtenStatusSchema } from '@yggdrasil/shared';
+import { restrictionSchema, writtenPointSchema, writtenStatusSchema } from '@yggdrasil/shared';
 import { z } from 'zod';
 import {
   oldestFirst,
@@ -43,7 +43,7 @@ const treeDocSchema = z.object({
   ownerId: z.uuid(),
   title: z.string(),
   slugs: z.array(z.string()),
-  // Trees made before a person could write on them, or share them, have no such fields.
+  // Trees made before one of these existed have no such field.
   storylines: z
     .array(
       z.object({
@@ -76,6 +76,7 @@ const treeDocSchema = z.object({
       }),
     )
     .default([]),
+  takenDown: restrictionSchema.nullable().default(null),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -119,9 +120,11 @@ export class FirestoreTreeStore extends TreeStore {
 
   async findNodeText(treeId: string, nodeId: string): Promise<StoredNodeText | null> {
     const snapshot = await this.text(treeId, nodeId).get();
-    return snapshot.exists
-      ? { id: snapshot.id, ...nodeTextDocSchema.parse(snapshot.data()) }
-      : null;
+    return snapshot.exists ? textFromDoc(snapshot) : null;
+  }
+
+  async listNodeTexts(treeId: string): Promise<StoredNodeText[]> {
+    return (await this.trees.doc(treeId).collection('nodes').get()).docs.map(textFromDoc);
   }
 
   async create(tree: StoredTree, limit: number): Promise<StoredTree | null> {
@@ -214,6 +217,10 @@ export class FirestoreTreeStore extends TreeStore {
 
 function toDoc({ id: _id, ...tree }: StoredTree) {
   return { ...tree, invitedEmails: tree.invites.map((invite) => invite.email) };
+}
+
+function textFromDoc(snapshot: DocumentSnapshot): StoredNodeText {
+  return { id: snapshot.id, ...nodeTextDocSchema.parse(snapshot.data()) };
 }
 
 function fromDoc(snapshot: DocumentSnapshot): StoredTree {

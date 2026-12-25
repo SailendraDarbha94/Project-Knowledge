@@ -14,6 +14,7 @@ import {
   treeInvitedSchema,
   treeReadersSchema,
 } from '@yggdrasil/shared';
+import { AccountStore } from '../src/accounts/account-store.js';
 import { TokenVerifier, type Identity } from '../src/accounts/token-verifier.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
@@ -346,6 +347,50 @@ describe('sharing a tree with an email address, and hearing about it', () => {
     // Leaving the tree turns the invitation down with it.
     expect((await call('DELETE', `/shared-trees/${tree.id}`, 'vic')).status).toBe(204);
     expect(await listOf('vic')).toEqual({ items: [], invitations: [] });
+  });
+
+  it('stops an invitation when either blocked the other, and does not tell the owner', async () => {
+    const tree = await make('wes');
+    await invite('wes', tree.id, 'xia@example.com');
+    const before = await readers('wes', tree.id);
+    const xia = await handleOf('xia');
+    const wes = await handleOf('wes');
+
+    for (const [who, other] of [
+      ['xia', wes],
+      ['wes', xia],
+    ]) {
+      expect((await listOf('xia')).invitations).toHaveLength(1);
+      expect((await call('PUT', `/blocks/${other}`, who)).status).toBe(200);
+      expect(await listOf('xia')).toEqual({ items: [], invitations: [] });
+      expect((await call('PUT', `/shared-trees/${tree.id}`, 'xia')).status).toBe(404);
+      expect(await readers('wes', tree.id)).toEqual(before);
+      expect((await call('DELETE', `/blocks/${other}`, who)).status).toBe(200);
+    }
+    expect((await call('PUT', `/shared-trees/${tree.id}`, 'xia')).status).toBe(200);
+  });
+
+  it('stops an invitation to a tree that was taken down, or from a suspended account', async () => {
+    const tree = await make('yan');
+    await invite('yan', tree.id, 'zoe@example.com');
+    const restriction = { since: new Date().toISOString(), reason: 'It names a private person' };
+    const gone = async () => {
+      expect((await listOf('zoe')).invitations).toEqual([]);
+      expect((await call('PUT', `/shared-trees/${tree.id}`, 'zoe')).status).toBe(404);
+      const more = await call('POST', `/trees/${tree.id}/invites`, 'yan', { email: 'x@example.com' });
+      expect(more.status).toBe(403);
+    };
+
+    const takeDown = (takenDown: typeof restriction | null) =>
+      app.get(TreeStore).update(tree.id, (stored) => ({ ...stored, takenDown }));
+    await takeDown(restriction);
+    await gone();
+    await takeDown(null);
+    expect((await listOf('zoe')).invitations).toHaveLength(1);
+
+    await app.get(AccountStore).setSuspension('uid-yan', restriction);
+    await gone();
+    expect(mailer.sent).toHaveLength(1);
   });
 });
 

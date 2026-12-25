@@ -1,7 +1,6 @@
 import {
   ForbiddenException,
   Injectable,
-  Logger,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -15,17 +14,19 @@ import {
   type TreeReaders,
 } from '@yggdrasil/shared';
 import { v7 as uuidv7 } from 'uuid';
-import type { Account } from '../accounts/account-store.js';
+import { hasBlocked, type Account } from '../accounts/account-store.js';
 import { AccountsService } from '../accounts/accounts.service.js';
 import { confirmedEmail, type Identity } from '../accounts/token-verifier.js';
 import { loadEnv } from '../config.js';
+import { Limits } from '../limits/limits.js';
 import { Mailer } from '../mail/mailer.js';
+import { ReportsService } from '../moderation/reports.service.js';
 import { invitationMail } from './invitation-mail.js';
-import { ReportStore } from './report-store.js';
 import {
   inviteExpiry,
   openInvites,
   TreeStore,
+  without,
   type StoredInvite,
   type StoredTree,
 } from './tree-store.js';
@@ -53,15 +54,15 @@ const unanswered = (tree: StoredTree, email: string | null): StoredInvite | unde
  */
 @Injectable()
 export class SharingService {
-  private readonly logger = new Logger('Sharing');
   private readonly siteUrl = loadEnv().SITE_URL;
 
   constructor(
     private readonly trees: TreesService,
     private readonly store: TreeStore,
     private readonly accounts: AccountsService,
-    private readonly reports: ReportStore,
+    private readonly reports: ReportsService,
     private readonly mailer: Mailer,
+    private readonly limits: Limits,
   ) {}
 
   /** Who a tree is shared with. Only its owner may ask. */
@@ -77,6 +78,12 @@ export class SharingService {
     }
     const reader = await this.accounts.findByHandle(handle);
     if (!reader) throw new NotFoundException(`Nobody goes by @${handle}`);
+    if (hasBlocked(account, reader.id)) {
+      throw new UnprocessableEntityException(`You blocked @${handle}. Unblock them first`);
+    }
+    if (hasBlocked(reader, account.id)) {
+      throw new ForbiddenException(`You cannot share a tree with @${handle}`);
+    }
     return this.change(account, treeId, (tree) => {
       if (tree.readerIds.includes(reader.id)) return tree;
       this.requireRoom(tree);
@@ -102,6 +109,7 @@ export class SharingService {
     if (email === identity.email) {
       throw new UnprocessableEntityException('That is your own address');
     }
+    await this.limits.take('inviteAgain', `${account.id} ${email}`);
     const invite: StoredInvite = {
       id: uuidv7(),
       email,
@@ -152,14 +160,16 @@ export class SharingService {
       this.store.listSharedWith(account.id, SHARED_TREES),
       email ? this.store.listInviting(email, SHARED_TREES) : [],
     ]);
-    const handles = await this.accounts.handlesOf(
+    const owners = await this.accounts.sharersFor(
+      account,
       [...shared, ...inviting].map((tree) => tree.ownerId),
     );
     const invitations = inviting.flatMap((tree): TreeInvitation[] => {
-      const ownerHandle = handles.get(tree.ownerId);
+      const ownerHandle = owners.get(tree.ownerId);
       const invite = unanswered(tree, email);
+      if (!ownerHandle || !invite || tree.takenDown) return [];
       // Somebody who reads the tree already, by their handle, has nothing to accept.
-      if (!ownerHandle || !invite || tree.readerIds.includes(account.id)) return [];
+      if (tree.readerIds.includes(account.id)) return [];
       return [
         {
           id: tree.id,
@@ -173,8 +183,9 @@ export class SharingService {
     return {
       items: shared
         .flatMap((tree) => {
-          const ownerHandle = handles.get(tree.ownerId);
-          return ownerHandle ? [this.toShared(tree, ownerHandle, account)] : [];
+          const ownerHandle = owners.get(tree.ownerId);
+          if (!ownerHandle || tree.takenDown) return [];
+          return this.toShared(tree, ownerHandle, account);
         })
         .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0)),
       // The one that lapses last is the newest.
@@ -188,7 +199,13 @@ export class SharingService {
     if (!email) {
       throw new ForbiddenException('Confirm your email address before accepting an invitation');
     }
+    const found = await this.store.find(treeId);
+    // Also nobody when one of the two blocked the other: they cannot share with each other.
+    const ownerHandle =
+      found && (await this.accounts.sharersFor(account, [found.ownerId])).get(found.ownerId);
+    if (!ownerHandle) throw noSuchTree();
     const tree = await this.store.update(treeId, (stored) => {
+      if (stored.takenDown) throw noSuchTree();
       const invite = unanswered(stored, email);
       const reads = stored.readerIds.includes(account.id);
       // Accepted already, perhaps on another device.
@@ -201,8 +218,7 @@ export class SharingService {
         invites: stored.invites.filter((other) => other.id !== invite.id),
       };
     });
-    const ownerHandle = tree && (await this.accounts.handlesOf([tree.ownerId])).get(tree.ownerId);
-    if (!ownerHandle) throw noSuchTree();
+    if (!tree) throw noSuchTree();
     return this.toShared(tree, ownerHandle, account);
   }
 
@@ -250,25 +266,21 @@ export class SharingService {
 
   /** Records what is wrong with a tree that was shared with this account. Its owner is not told. */
   async report(account: Account, treeId: string, reason: string): Promise<void> {
-    const tree = await this.store.find(treeId);
-    if (!tree?.readerIds.includes(account.id)) throw noSuchTree();
-    await this.reports.put({
-      id: uuidv7(),
-      treeId,
-      treeTitle: tree.title,
-      ownerId: tree.ownerId,
-      reporterId: account.id,
+    const { tree } = await this.trees.read(account, treeId);
+    if (tree.ownerId === account.id) throw noSuchTree();
+    await this.reports.file(
+      account,
+      { kind: 'shared_tree', id: tree.id, title: tree.title, ownerId: tree.ownerId },
       reason,
-      status: 'open',
-      createdAt: new Date().toISOString(),
-    });
-    // Nobody is shown reports yet, so the log at least says there is one to read.
-    this.logger.warn(`Tree ${treeId} was reported. Read it in the "reports" collection`);
+    );
   }
 
   /** Refuses unless this is the account's own tree and the account may share. */
   private async shareable(account: Account, treeId: string): Promise<void> {
-    await this.trees.owned(account, treeId);
+    const tree = await this.trees.owned(account, treeId);
+    if (tree.takenDown) {
+      throw new ForbiddenException('A moderator took this tree down, so it cannot be shared');
+    }
     // Sharing shows one person's writing to another, so it asks what proposing changes asks.
     if (!account.emailVerified) {
       throw new ForbiddenException('Confirm your email address before sharing a tree');
@@ -335,13 +347,4 @@ export class SharingService {
       isNew: tree.unseenBy.includes(reader.id),
     };
   }
-}
-
-/** The tree as it is once somebody no longer reads it. */
-function without(tree: StoredTree, readerId: string): StoredTree {
-  return {
-    ...tree,
-    readerIds: tree.readerIds.filter((id) => id !== readerId),
-    unseenBy: tree.unseenBy.filter((id) => id !== readerId),
-  };
 }
