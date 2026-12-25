@@ -33,8 +33,8 @@ export class FirebaseSignInDirectory extends SignInDirectory {
       if (isGone(error)) return true;
       this.logger.error(
         'Accounts cannot be deleted: Firebase Authentication refused this server. It needs ' +
-          'a service-account key (GOOGLE_APPLICATION_CREDENTIALS, see "Deleting an account" ' +
-          `in the README). Google's library said: ${(error as Error).message}`,
+          'a service account that may manage users (see "Deleting an account" in the ' +
+          `README). Google's library said: ${(error as Error).message}`,
       );
       return false;
     }
