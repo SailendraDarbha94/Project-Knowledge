@@ -57,7 +57,8 @@ and scope, and today's date.
         {
           "date": "YYYY-MM-DD, or null when the exact day is not known",
           "text": "One or two plain sentences, at most 320 characters.",
-          "sourceUrl": "https://..."
+          "sourceUrl": "https://...",
+          "otherSourceUrls": ["https://... (optional: other outlets that say the same)"]
         }
       ],
       "media": [{ "kind": "link or youtube", "url": "https://...", "title": "At most 140 characters" }]
@@ -78,6 +79,8 @@ and scope, and today's date.
 - **nodes**: 5 to 8, oldest first. Each is one turning point or phase. Together they
   should let someone new follow the storyline from its beginning to its end, or to today.
 - **points**: 3 to 6 per node, oldest first.
+- **otherSourceUrls**: optional, at most 4 per point. Readers are told how many outlets
+  say each point, counted from these. See research rule 5.
 - **realm**: the one realm the storyline lives in: `war`, `technology` or `economy`
   (`REALMS` in `packages/shared`). A storyline that touches another realm still has one
   home; say what it touches in `links`.
@@ -108,9 +111,16 @@ and scope, and today's date.
    filings); and established news organisations (Reuters, AP, BBC, major newspapers).
 4. **Use at least 4 different websites.** Wikipedia may be the source for at most a
    quarter of the points; use it mainly to find better sources.
-5. **Check dates.** Give the exact day where sources give one. Otherwise set `date` to
+5. **Say who else says it.** When you saw a second outlet state the same thing as a
+   point, add its page to that point's `otherSourceUrls`. It must be a different outlet
+   from `sourceUrl`, not another page of the same one, and not a page that only repeats
+   the first (a syndicated copy, or an article quoting it as its source). It must
+   support the whole point: the event, the date and each number. Do this first for
+   large or disputed claims: casualty figures, sums of money, who did what. Leave the
+   field out when you found nobody else, rather than guess.
+6. **Check dates.** Give the exact day where sources give one. Otherwise set `date` to
    `null` and say the month or year in the text.
-6. **For an active storyline, the last node is where things stand today.** Search
+7. **For an active storyline, the last node is where things stand today.** Search
    specifically for developments in the most recent months. Do not assume the situation
    is as you remember it. The last points should be the latest confirmed developments.
 
@@ -156,6 +166,10 @@ many web searches you may use.
      wrong. Fix the text or date to match the source.
    - **re-sourced**: the claim holds but the cited page does not show it. Point
      `sourceUrl` at a page you saw that does.
+   When another reliable outlet you opened says the same as a point you confirmed, add
+   its page to the point's `otherSourceUrls` (drafting research rule 5). Check the
+   pages already listed there as you check `sourceUrl`, and remove any that does not
+   support the point.
    - **removed**: no reliable source supports it, or sources contradict it.
    - **unconfirmed**: you could not open the source and ran out of searches. Leave it
      as it is and report it.
@@ -163,8 +177,9 @@ many web searches you may use.
 ### What you may change
 
 - Edit only the storyline file named in your task message, and only as far as the
-  verdicts require: point text, point date, `sourceUrl`, and a node's `headline`,
-  `occurredOn` or `occurredUntil` when a correction or removal makes them wrong.
+  verdicts require: point text, point date, `sourceUrl`, `otherSourceUrls`, and a node's
+  `headline`, `occurredOn` or `occurredUntil` when a correction or removal makes them
+  wrong.
 - A node must keep at least 3 points. If removing a point would leave fewer, replace
   it with a different fact about the same moment that you have confirmed. If you
   cannot, leave the point in place and report it as a problem.

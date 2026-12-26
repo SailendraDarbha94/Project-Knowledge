@@ -5,6 +5,8 @@
  */
 import { z } from 'zod';
 
+export * from './sources.js';
+
 /**
  * Hard caps on what one node — one overlay — may hold. Past these a node has
  * to be split into two, which keeps every overlay readable at a glance.
@@ -15,6 +17,8 @@ export const NODE_LIMITS = {
   pointChars: 320,
   media: 6,
   tags: 5,
+  /** Pages a point may cite beside the one it rests on. */
+  otherSources: 4,
 } as const;
 
 /** How a tag's branches can be ordered. */
@@ -81,7 +85,14 @@ export type Tag = z.infer<typeof tagSchema>;
 export const pointSchema = z.object({
   date: dateSchema.nullable(),
   text: z.string().min(1).max(NODE_LIMITS.pointChars),
+  /** The page the point rests on. */
   sourceUrl: z.url().nullable(),
+  /**
+   * More pages that say the same, each from another outlet: what "two outlets
+   * agree" is counted from (see `sources.ts`). Left out when the point rests
+   * on `sourceUrl` alone.
+   */
+  otherSourceUrls: z.array(z.url()).max(NODE_LIMITS.otherSources).optional(),
 });
 export type Point = z.infer<typeof pointSchema>;
 
@@ -98,6 +109,11 @@ export const nodeSummarySchema = z.object({
   seq: z.number().int().positive(),
   headline: z.string(),
   occurredOn: dateSchema,
+  /**
+   * How many separate outlets the entry's points cite. Left out where nobody
+   * has counted: an entry a person wrote on their own tree, read in a list.
+   */
+  outletCount: countSchema.optional(),
 });
 export type NodeSummary = z.infer<typeof nodeSummarySchema>;
 
@@ -358,7 +374,10 @@ const draftTagSchema = z.enum(Object.keys(DRAFT_TAGS) as [DraftTag, ...DraftTag[
 const httpUrlSchema = z.url({ protocol: /^https?$/ });
 
 /** A drafted point must say where it comes from; a published point may predate that rule. */
-const draftPointSchema = pointSchema.extend({ sourceUrl: httpUrlSchema });
+const draftPointSchema = pointSchema.extend({
+  sourceUrl: httpUrlSchema,
+  otherSourceUrls: z.array(httpUrlSchema).min(1).max(NODE_LIMITS.otherSources).optional(),
+});
 
 /**
  * A person's sign-off on one drafted node: they read every point against its
@@ -403,7 +422,13 @@ export function draftNodeFingerprint(node: Omit<DraftNode, 'review'>): string {
     node.occurredOn,
     node.occurredUntil,
     node.tags,
-    node.points.map((p) => [p.date, p.text, p.sourceUrl]),
+    // A point with one source reads as it did before points could have more,
+    // so reviews done then still stand.
+    node.points.map((p) =>
+      p.otherSourceUrls?.length
+        ? [p.date, p.text, p.sourceUrl, p.otherSourceUrls]
+        : [p.date, p.text, p.sourceUrl],
+    ),
     node.media.map((m) => [m.kind, m.url, m.title]),
   ]);
   // Two 32-bit FNV-1a passes with different offsets: no crypto library, so it
