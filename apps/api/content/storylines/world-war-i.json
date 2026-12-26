@@ -18,22 +18,34 @@
         {
           "date": "1914-06-28",
           "text": "Archduke Franz Ferdinand, heir to the Austro-Hungarian throne, and his wife Sophie were shot dead in Sarajevo by Gavrilo Princip, a Bosnian Serb student.",
-          "sourceUrl": "https://en.wikipedia.org/wiki/Assassination_of_Archduke_Franz_Ferdinand"
+          "sourceUrl": "https://en.wikipedia.org/wiki/Assassination_of_Archduke_Franz_Ferdinand",
+          "otherSourceUrls": [
+            "https://www.iwm.org.uk/history/how-the-world-went-to-war-in-1914"
+          ]
         },
         {
           "date": "1914-07-05",
           "text": "On 5 and 6 July Germany gave Austria-Hungary its full backing, later called the blank cheque, and urged it to act quickly against Serbia.",
-          "sourceUrl": "https://en.wikipedia.org/wiki/July_Crisis"
+          "sourceUrl": "https://en.wikipedia.org/wiki/July_Crisis",
+          "otherSourceUrls": [
+            "https://www.open.edu/openlearn/history-the-arts/history/world-history/the-july-crisis-chronology"
+          ]
         },
         {
           "date": "1914-07-23",
           "text": "Austria-Hungary delivered an ultimatum to Serbia with a 48-hour deadline. Serbia replied on 25 July, accepting most demands but not all. Austria-Hungary judged the reply to be a rejection.",
-          "sourceUrl": "https://en.wikipedia.org/wiki/July_Crisis"
+          "sourceUrl": "https://en.wikipedia.org/wiki/July_Crisis",
+          "otherSourceUrls": [
+            "https://www.open.edu/openlearn/history-the-arts/history/world-history/the-july-crisis-chronology"
+          ]
         },
         {
           "date": "1914-07-28",
           "text": "Austria-Hungary declared war on Serbia. Russia ordered general mobilisation on 30 July. Germany declared war on Russia on 1 August and on France on 3 August, and Britain declared war on Germany on 4 August after the invasion of Belgium.",
-          "sourceUrl": "https://en.wikipedia.org/wiki/July_Crisis"
+          "sourceUrl": "https://en.wikipedia.org/wiki/July_Crisis",
+          "otherSourceUrls": [
+            "https://www.open.edu/openlearn/history-the-arts/history/world-history/the-july-crisis-chronology"
+          ]
         }
       ],
       "media": []
@@ -80,7 +92,11 @@
         {
           "date": "1915-04-25",
           "text": "Allied troops landed on the Gallipoli Peninsula, in the Ottoman Empire. The aim was to take the Dardanelles Strait, open a route to Russia through the Black Sea and push the Ottomans out of the war.",
-          "sourceUrl": "https://www.history.com/topics/world-war-i/battle-of-gallipoli"
+          "sourceUrl": "https://www.history.com/topics/world-war-i/battle-of-gallipoli",
+          "otherSourceUrls": [
+            "https://www.iwm.org.uk/history/first-world-war/gallipoli/what-you-need-to-know-about-the-gallipoli-campaign",
+            "https://nzhistory.govt.nz/war/the-gallipoli-campaign/gallipoli-in-brief"
+          ]
         },
         {
           "date": "1916-01-09",
@@ -90,12 +106,18 @@
         {
           "date": "1916-02-21",
           "text": "The German army began its attack on the French fortress area of Verdun. The battle lasted until 18 December 1916.",
-          "sourceUrl": "https://memorial-verdun.fr/en/ressources/la-bataille-de-verdun"
+          "sourceUrl": "https://memorial-verdun.fr/en/ressources/la-bataille-de-verdun",
+          "otherSourceUrls": [
+            "https://www.history.com/topics/world-war-i/battle-of-verdun"
+          ]
         },
         {
           "date": "1916-07-01",
           "text": "After a week of bombardment, the British and French attacked on the Somme. The British Army lost about 57,000 men killed, wounded or missing on the first day, the highest total in a single day in its history.",
-          "sourceUrl": "https://www.nam.ac.uk/explore/battle-somme"
+          "sourceUrl": "https://www.nam.ac.uk/explore/battle-somme",
+          "otherSourceUrls": [
+            "https://www.iwm.org.uk/history/what-happened-during-the-battle-of-the-somme"
+          ]
         },
         {
           "date": "1916-11-18",
@@ -128,7 +150,10 @@
         {
           "date": "1917-01-31",
           "text": "Germany told the United States that unrestricted submarine warfare would resume the next day. On 3 February President Wilson cut diplomatic relations with Germany.",
-          "sourceUrl": "https://history.state.gov/milestones/1914-1920/wwi"
+          "sourceUrl": "https://history.state.gov/milestones/1914-1920/wwi",
+          "otherSourceUrls": [
+            "https://www.history.com/articles/u-s-entry-into-world-war-i-1"
+          ]
         },
         {
           "date": "1917-02-24",
@@ -138,7 +163,11 @@
         {
           "date": "1917-04-02",
           "text": "Wilson asked a joint session of Congress to declare war on Germany, citing submarine attacks and the attempt to ally with Mexico. The Senate voted for war on 4 April and the House two days later.",
-          "sourceUrl": "https://history.state.gov/milestones/1914-1920/wwi"
+          "sourceUrl": "https://history.state.gov/milestones/1914-1920/wwi",
+          "otherSourceUrls": [
+            "https://www.history.com/articles/u-s-entry-into-world-war-i-1",
+            "https://theworldwar.org/learn/about-wwi/us-enters-war"
+          ]
         },
         {
           "date": "1917-12-07",
@@ -171,7 +200,10 @@
         {
           "date": "1917-03-15",
           "text": "Tsar Nicholas II abdicated. A provisional government took his place.",
-          "sourceUrl": "https://www.history.com/this-day-in-history/march-15/czar-nicholas-ii-abdicates"
+          "sourceUrl": "https://www.history.com/this-day-in-history/march-15/czar-nicholas-ii-abdicates",
+          "otherSourceUrls": [
+            "https://www.ebsco.com/research-starters/history/russian-revolution-1917"
+          ]
         },
         {
           "date": "1917-11-07",
@@ -202,7 +234,10 @@
         {
           "date": "1918-03-21",
           "text": "Germany opened its spring offensive on the Western Front with a five-hour bombardment of Allied positions near the Somme River.",
-          "sourceUrl": "https://www.history.com/this-day-in-history/april-5/first-stage-of-german-spring-offensive-ends"
+          "sourceUrl": "https://www.history.com/this-day-in-history/april-5/first-stage-of-german-spring-offensive-ends",
+          "otherSourceUrls": [
+            "https://www.nam.ac.uk/explore/1918-victory"
+          ]
         },
         {
           "date": "1918-04-05",
@@ -235,12 +270,19 @@
         {
           "date": "1918-11-09",
           "text": "Emperor Wilhelm II was pushed out of power amid food shortages and protests. Philipp Scheidemann of the Social Democrats declared a republic from the Reichstag in Berlin. Later that day the communist Karl Liebknecht declared a separate socialist republic.",
-          "sourceUrl": "https://www.annefrank.org/en/timeline/96/november-revolution-germany-becomes-a-republic/"
+          "sourceUrl": "https://www.annefrank.org/en/timeline/96/november-revolution-germany-becomes-a-republic/",
+          "otherSourceUrls": [
+            "https://encyclopedia.1914-1918-online.net/article/9_november_1918"
+          ]
         },
         {
           "date": "1918-11-11",
           "text": "The armistice was agreed at about 5 a.m. at Compiegne. Marshal Foch ordered hostilities to stop at 11 a.m. French time, and the guns on the Western Front fell silent.",
-          "sourceUrl": "https://theworldwar.org/learn/armistice"
+          "sourceUrl": "https://theworldwar.org/learn/armistice",
+          "otherSourceUrls": [
+            "https://blog.nationalarchives.gov.uk/milestones-to-peace-armistice-compiegne",
+            "https://www.worldhistory.org/article/2833/the-1918-armistice-with-germany/"
+          ]
         },
         {
           "date": "1918-11-11",
@@ -283,7 +325,10 @@
         {
           "date": "1919-06-28",
           "text": "The treaty was signed in the Hall of Mirrors at Versailles, five years to the day after the Sarajevo assassination. It created the League of Nations and, in Article 231, assigned responsibility for the war to Germany.",
-          "sourceUrl": "https://history.blog.gov.uk/2019/06/27/forward-or-backward-looking-the-treaty-of-versailles/"
+          "sourceUrl": "https://history.blog.gov.uk/2019/06/27/forward-or-backward-looking-the-treaty-of-versailles/",
+          "otherSourceUrls": [
+            "https://www.history.com/topics/european-history/treaty-of-versailles"
+          ]
         },
         {
           "date": "1919-06-28",
