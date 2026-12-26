@@ -34,6 +34,8 @@ export function readStoryline(source: WrittenSource, storylineId: string): Branc
     ...writtenStats(branch),
     nodes: branch.nodes.map(({ causes: _causes, ...node }) => node).reverse(),
     nextBefore: null,
+    // What a person wrote on their own tree is not sent to the model that writes recaps.
+    recap: false,
   };
 }
 
