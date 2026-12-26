@@ -27,6 +27,10 @@ import { getTree } from './api';
 import { fetchCommunityTree } from './community/api';
 import { CommunityScreen, type Browsing } from './community/CommunityScreen';
 import { PublishedFoot, type CountChange } from './community/PublishedFoot';
+import { FollowingScreen } from './follows/FollowingScreen';
+import { FollowScreen } from './follows/FollowScreen';
+import { FollowsProvider } from './follows/FollowsProvider';
+import { GrowthNotice } from './follows/GrowthNotice';
 import { Foot, FootButton, FootButtons, FootText, FootTitle } from './Foot';
 import { formatDay } from './format';
 import { Screen } from './forms';
@@ -59,9 +63,9 @@ const SHEET_SHARE = { branch: 0.46, tag: 0.46, node: 0.64 } as const;
 
 /** A screen that slides up over the tree to be typed into. One at a time. */
 type Over =
-  | { kind: 'account' | 'community' }
+  | { kind: 'account' | 'community' | 'following' }
   | { kind: 'trees'; open: TreesView }
-  | { kind: 'pin'; slug: string; title: string }
+  | { kind: 'pin' | 'follow'; slug: string; title: string }
   | { kind: 'new-info' | 'edit'; node: NodeDetail }
   /** What an owner writes on their tree. */
   | { kind: 'add-entry' | 'edit-storyline'; treeId: string; storyline: WrittenStoryline }
@@ -86,7 +90,10 @@ export default function App() {
       <AccountProvider>
         {/* Their own trees are the same ones too. */}
         <TreesProvider>
-          <World />
+          {/* And so are the storylines they follow. */}
+          <FollowsProvider>
+            <World />
+          </FollowsProvider>
         </TreesProvider>
       </AccountProvider>
     </SafeAreaProvider>
@@ -311,6 +318,7 @@ function World() {
         onAccount={() => setOver({ kind: 'account' })}
         onTrees={() => setOver({ kind: 'trees', open: { view: 'list' } })}
         onCommunity={() => setOver({ kind: 'community' })}
+        onFollowing={() => setOver({ kind: 'following' })}
         onLayout={(event) => setHeaderHeight(Math.round(event.nativeEvent.layout.height))}
       />
 
@@ -320,6 +328,13 @@ function World() {
           top={headerHeight}
           onShow={(id) => showPersonal({ id })}
           onList={() => setOver({ kind: 'trees', open: { view: 'list' } })}
+        />
+      )}
+      {tree && focus.kind === 'tree' && (
+        <GrowthNotice
+          top={headerHeight}
+          onOpen={openBranch}
+          onList={() => setOver({ kind: 'following' })}
         />
       )}
       {tree && focus.kind === 'tree' && mark && (
@@ -478,6 +493,7 @@ function World() {
           onOpenTag={openTag}
           onShown={showTreeOf}
           onPin={(slug, title) => setOver({ kind: 'pin', slug, title })}
+          onFollow={(slug, title) => setOver({ kind: 'follow', slug, title })}
         />
       )}
       {focus.kind === 'node' && !readAt && (
@@ -533,6 +549,22 @@ function World() {
       )}
       {over?.kind === 'pin' && (
         <PinScreen slug={over.slug} title={over.title} onClose={() => setOver(null)} />
+      )}
+      {over?.kind === 'follow' && (
+        <FollowScreen slug={over.slug} title={over.title} onClose={() => setOver(null)} />
+      )}
+      {over?.kind === 'following' && (
+        <FollowingScreen
+          onOpen={(slug) => {
+            setOver(null);
+            openBranch(slug);
+          }}
+          onOpenNode={(id) => {
+            setOver(null);
+            openNode(id);
+          }}
+          onClose={() => setOver(null)}
+        />
       )}
       {over?.kind === 'new-info' && (
         <NewInfoScreen node={over.node} onClose={() => setOver(null)} />

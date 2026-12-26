@@ -2,6 +2,7 @@ import { REALMS, type RealmSlug, type TreeSnapshot } from '@yggdrasil/shared';
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccount } from './account/AccountProvider';
+import { grownAmong, useFollows } from './follows/FollowsProvider';
 import { colors, fonts } from './theme';
 import { useTrees } from './trees/TreesProvider';
 
@@ -50,7 +51,8 @@ function AccountButton({ onPress }: { onPress: () => void }) {
 /**
  * The name of the app, what the content is, the way into the account, and
  * the trees to choose from: "Now", which draws on every realm, one tree per
- * realm, the reader's own, and the ones people published.
+ * realm, the reader's own, and the ones people published. Somebody who
+ * follows storylines finds the list of them here too.
  */
 export function Header({
   tree,
@@ -58,6 +60,7 @@ export function Header({
   onAccount,
   onTrees,
   onCommunity,
+  onFollowing,
   onLayout,
 }: {
   tree: TreeSnapshot | undefined;
@@ -67,6 +70,8 @@ export function Header({
   onTrees: () => void;
   /** Opens the trees that people published. */
   onCommunity: () => void;
+  /** Opens the storylines the reader follows. */
+  onFollowing: () => void;
   onLayout: (event: LayoutChangeEvent) => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -74,6 +79,7 @@ export function Header({
   const { shared, invitations } = useTrees();
   // An invitation counts until it is answered, a shared tree until it has been seen.
   const waiting = invitations.length + (shared ?? []).filter((each) => each.isNew).length;
+  const { follows } = useFollows();
   const notice = tree ? noticeFor(tree) : null;
 
   return (
@@ -120,6 +126,15 @@ export function Header({
             selected={tree.personal?.published === true}
             onPress={onCommunity}
           />
+          {/* A list, not a tree: it is never the one on screen. */}
+          {follows && follows.items.length > 0 && (
+            <RealmTab
+              name="Following"
+              count={grownAmong(follows).length}
+              selected={false}
+              onPress={onFollowing}
+            />
+          )}
         </ScrollView>
       )}
     </View>

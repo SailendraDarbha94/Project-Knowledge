@@ -21,8 +21,8 @@ import { grownAmong, useFollows } from './FollowsProvider';
 
 const FREQUENCY_WORDS: Record<DigestFrequency, string> = {
   off: 'Off',
-  daily: 'Every morning',
-  weekly: 'Monday mornings',
+  daily: 'Daily',
+  weekly: 'Weekly',
 };
 
 // By the reader's own clock, unlike the dates of entries: this is about their morning.
@@ -104,7 +104,8 @@ function Digest({ follows }: { follows: FollowList }) {
       <h2 id="digest-title">Email digest</h2>
       <p className="desk__lead">
         What grew on these storylines, in one email at {DIGEST_HOUR}:00 in the morning by this
-        device’s clock. Nothing is sent on a morning when nothing grew.
+        device’s clock: every day, or on Mondays for the week before. Nothing is sent when nothing
+        grew.
       </p>
       <div className="desk__tabs" role="group" aria-labelledby="digest-title">
         {DIGEST_FREQUENCIES.map((each) => (

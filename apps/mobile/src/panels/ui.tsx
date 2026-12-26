@@ -162,12 +162,13 @@ export function SheetButton({
 /** The three numbers every storyline carries. */
 export function Stats({
   entries,
-  watching,
+  following,
   updates,
   style,
 }: {
   entries: number;
-  watching: number;
+  /** How many people follow it. */
+  following: number;
   updates: number;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -176,7 +177,7 @@ export function Stats({
       {(
         [
           ['Entries', String(entries)],
-          ['Watching', formatCount(watching)],
+          ['Following', formatCount(following)],
           ['Updates / wk', String(updates)],
         ] as const
       ).map(([label, value]) => (
