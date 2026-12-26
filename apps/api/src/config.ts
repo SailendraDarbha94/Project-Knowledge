@@ -73,6 +73,26 @@ const envSchema = z.object({
    * the Firebase console lists them. Not handles, which can change hands.
    */
   MODERATORS: listSchema(''),
+  /**
+   * "Catch me up" recaps, which Claude writes through the Claude API. Left
+   * unset, they are on when this machine has a key for that API in
+   * `ANTHROPIC_API_KEY` (or a token in `ANTHROPIC_AUTH_TOKEN`), and off
+   * otherwise. `on` is for a machine signed in with `ant auth login`, which
+   * leaves no variable to go by; `off` keeps a key that is there for
+   * something else from being used.
+   */
+  RECAPS: z
+    .enum(['on', 'off'])
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  /** The Claude model that writes them. A cheaper one costs less for each recap. */
+  RECAP_MODEL: z
+    .string()
+    .optional()
+    .transform((value) => value?.trim() || 'claude-opus-5-6'),
+  /** Read by the Anthropic SDK itself. Here only to tell whether recaps can be written. */
+  ANTHROPIC_API_KEY: z.string().optional(),
+  ANTHROPIC_AUTH_TOKEN: z.string().optional(),
   /** The Firebase project whose sign-in tokens are accepted. Unset turns sign-in off. */
   FIREBASE_PROJECT_ID: z
     .string()
@@ -96,10 +116,19 @@ const envSchema = z.object({
     .transform((value) => value || undefined),
 });
 
-export type Env = z.infer<typeof envSchema>;
+type Parsed = z.infer<typeof envSchema>;
+
+/** The settings as the rest of the code reads them. No key leaves this file. */
+export type Env = Omit<Parsed, 'RECAPS' | 'ANTHROPIC_API_KEY' | 'ANTHROPIC_AUTH_TOKEN'> & {
+  RECAPS: 'on' | 'off';
+};
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  const env = envSchema.parse(source);
+  const { ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, ...parsed } = envSchema.parse(source);
+  const env: Env = {
+    ...parsed,
+    RECAPS: parsed.RECAPS ?? (ANTHROPIC_API_KEY || ANTHROPIC_AUTH_TOKEN ? 'on' : 'off'),
+  };
   if (env.NODE_ENV === 'production' && env.FIREBASE_AUTH_EMULATOR_HOST) {
     throw new Error(
       'FIREBASE_AUTH_EMULATOR_HOST must not be set in production: with it, anyone can forge a sign-in token.',

@@ -242,6 +242,8 @@ export const branchDetailSchema = branchStatsSchema.extend({
   nodes: z.array(nodeSummarySchema),
   /** Pass as `before` to page further back in time; null at the oldest node. */
   nextBefore: z.number().int().positive().nullable(),
+  /** True when a "Catch me up" recap of it can be asked for: `POST /v1/branches/:slug/recap`. */
+  recap: z.boolean().default(false),
 });
 export type BranchDetail = z.infer<typeof branchDetailSchema>;
 
@@ -322,6 +324,91 @@ export const branchNodesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 export type BranchNodesQuery = z.infer<typeof branchNodesQuerySchema>;
+
+/**
+ * "Catch me up": a short recap of one storyline, written by AI from the
+ * storyline's own entries and from nothing else. Every statement in it names
+ * the entries it rests on, and the sources those entries give.
+ */
+export const RECAP_LIMITS = {
+  /** A storyline with fewer entries is its own recap. */
+  minEntries: 2,
+  /** The newest entries a recap is written from. A longer storyline's recap says so. */
+  entries: 40,
+  /** Statements in "how it got here". */
+  steps: 8,
+  statementChars: 600,
+} as const;
+
+/** One or two sentences of a recap, and what they rest on. */
+export const recapStatementSchema = z.object({
+  text: z.string().min(1).max(RECAP_LIMITS.statementChars),
+  /** The entries it was drawn from, oldest first. */
+  entries: z.array(nodeSummarySchema).min(1),
+  /** The addresses those entries give for it, without repeats. Empty only where the entries name none. */
+  sources: z.array(z.url()),
+});
+export type RecapStatement = z.infer<typeof recapStatementSchema>;
+
+export const branchRecapSchema = z.object({
+  /** Where things stand as of the newest entry or, for a storyline that is over, how it ended. */
+  now: recapStatementSchema,
+  /** How it got there, oldest first. */
+  story: z.array(recapStatementSchema).min(1).max(RECAP_LIMITS.steps),
+  /** How many of the storyline's entries it was written from: the newest ones. */
+  entriesRead: countSchema,
+  /** How many entries the storyline had. */
+  entriesTotal: countSchema,
+  /** The day of the newest entry it covers. */
+  through: dateSchema,
+  writtenAt: dateTimeSchema,
+});
+export type BranchRecap = z.infer<typeof branchRecapSchema>;
+
+/**
+ * The answer to asking for a recap. Writing one takes a while, so the first
+ * answer is usually `writing`: ask again every few seconds until it is not.
+ */
+export const recapStateSchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('ready'), recap: branchRecapSchema }),
+  z.object({ status: z.literal('writing') }),
+  /** It could not be written. `message` says why, in words for the reader. */
+  z.object({ status: z.literal('failed'), message: z.string() }),
+]);
+export type RecapState = z.infer<typeof recapStateSchema>;
+
+/** How a reader's device waits for a recap that is being written. */
+export const RECAP_WAIT = {
+  /** How long it leaves between asking. */
+  everyMs: 2500,
+  /** When it gives up. The recap goes on being written, and is there the next time. */
+  forMs: 150_000,
+} as const;
+
+/**
+ * Asks for a recap, and goes on asking while the answer is that it is being
+ * written. Resolves to the recap, or to why there is none; never to
+ * `writing`. Resolves to null once `stopped` says nobody is waiting any more.
+ */
+export async function awaitRecap(
+  ask: () => Promise<RecapState>,
+  stopped: () => boolean = () => false,
+  pause: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+): Promise<Exclude<RecapState, { status: 'writing' }> | null> {
+  for (let waited = 0; ; waited += RECAP_WAIT.everyMs) {
+    const state = await ask();
+    if (stopped()) return null;
+    if (state.status !== 'writing') return state;
+    if (waited >= RECAP_WAIT.forMs) {
+      return {
+        status: 'failed',
+        message: 'The recap is taking longer than usual. Try again in a moment.',
+      };
+    }
+    await pause(RECAP_WAIT.everyMs);
+    if (stopped()) return null;
+  }
+}
 
 /**
  * The tags a drafted storyline may use, and their display names. A fixed list:

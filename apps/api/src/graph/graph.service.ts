@@ -25,6 +25,7 @@ import { z } from 'zod';
 import { ascending, descending, type ContentIndex } from '../db/content-index.js';
 import type { ContentNode, Storyline } from '../db/content.js';
 import { ContentService } from '../db/content.service.js';
+import { RecapsService } from '../recaps/recaps.service.js';
 
 /**
  * Every tree is capped so its payload and draw calls stay bounded however
@@ -156,7 +157,10 @@ export function writtenStats(storyline: WrittenBranch): BranchStats {
  */
 @Injectable()
 export class GraphService {
-  constructor(private readonly content: ContentService) {}
+  constructor(
+    private readonly content: ContentService,
+    private readonly recaps: RecapsService,
+  ) {}
 
   /** Every realm that has storylines. */
   async listRealms(): Promise<Realm[]> {
@@ -399,6 +403,7 @@ export class GraphService {
       ...stats(index, storyline),
       nodes: page.map(summary),
       nextBefore: rows.length > limit ? page.at(-1)!.seq : null,
+      recap: this.recaps.offered(storyline),
     };
   }
 

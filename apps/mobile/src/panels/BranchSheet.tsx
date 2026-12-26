@@ -1,8 +1,9 @@
 import type { BranchStatus, RealmSlug } from '@yggdrasil/shared';
 import { useEffect } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useAccount } from '../account/AccountProvider';
 import { getBranch } from '../api';
+import { CatchMeUp } from '../recap/CatchMeUp';
 import { colors, fonts } from '../theme';
 import { useTrees } from '../trees/TreesProvider';
 import { useResource } from '../useResource';
@@ -67,19 +68,30 @@ export function BranchSheet({
         <SheetBody>
           <Eyebrow color={branch.color}>{STATUS_LABELS[branch.status]}</Eyebrow>
           <Text style={styles.title}>{branch.title}</Text>
-          {/* A merged thread comes along with the storyline it flowed into; it is not pinned by itself. */}
-          {branch.status !== 'merged' && account.status !== 'unconfigured' && (
-            <SheetButton
-              label={
-                pinnedTo > 0
-                  ? `✓ Pinned to ${pinnedTo === 1 ? 'your tree' : `${pinnedTo} of your trees`}`
-                  : 'Pin to a tree'
-              }
-              on={pinnedTo > 0}
-              onPress={() => onPin(branch.slug, branch.title)}
-              style={styles.pin}
-            />
-          )}
+          <View style={styles.actions}>
+            {/* A merged thread comes along with the storyline it flowed into; it is not pinned by itself. */}
+            {branch.status !== 'merged' && account.status !== 'unconfigured' && (
+              <SheetButton
+                label={
+                  pinnedTo > 0
+                    ? `✓ Pinned to ${pinnedTo === 1 ? 'your tree' : `${pinnedTo} of your trees`}`
+                    : 'Pin to a tree'
+                }
+                on={pinnedTo > 0}
+                onPress={() => onPin(branch.slug, branch.title)}
+              />
+            )}
+            {/* Offered when the API can have recaps written. The recap opens under the buttons. */}
+            {branch.recap && (
+              <CatchMeUp
+                slug={branch.slug}
+                status={branch.status}
+                entries={branch.nodeCount}
+                color={branch.color}
+                onOpenNode={onOpenNode}
+              />
+            )}
+          </View>
           <Stats
             entries={branch.nodeCount}
             watching={branch.watcherCount}
@@ -106,7 +118,10 @@ const styles = StyleSheet.create({
     lineHeight: 28,
     color: colors.ink,
   },
-  pin: {
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
     marginTop: 12,
   },
   stats: {
