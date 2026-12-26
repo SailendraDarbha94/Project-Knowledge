@@ -808,6 +808,11 @@ export const meSchema = z.object({
   moderator: z.boolean(),
   /** Set while the account is suspended: it can then read and delete, but add or change nothing. */
   suspension: restrictionSchema.nullable(),
+  /**
+   * Where to write to object to a suspension, or to something of theirs being
+   * taken down. Null when whoever runs this server has named no address.
+   */
+  moderationEmail: z.email().nullable(),
   createdAt: dateTimeSchema,
 });
 export type Me = z.infer<typeof meSchema>;
@@ -1454,7 +1459,11 @@ export const decisionSchema = z.object({
   id: idSchema,
   action: z.union([subjectActionSchema, accountActionSchema]),
   reason: z.string(),
-  /** The handle of the moderator who decided. Null once their account is gone. */
+  /**
+   * The handle of the moderator who decided. Null once their account is gone,
+   * and for what no moderator decided: a suspension that came back with a
+   * person who had deleted the suspended account.
+   */
   moderator: handleSchema.nullable(),
   /** Whose thing or whose account it was about. */
   account: moderatedAccountSchema.nullable(),
@@ -1491,8 +1500,34 @@ export const subjectBlockSchema = z.object({
 });
 export type SubjectBlock = z.infer<typeof subjectBlockSchema>;
 
+/**
+ * A report as the page for one reported thing lists it, with what became of
+ * the copy that was taken of the thing when it was reported: `same` when the
+ * thing still reads as it did then, `changed` when it does not or is gone, and
+ * `none` when no copy was kept, as for reports from before copies were.
+ */
+export const reviewedReportSchema = moderationReportSchema.extend({
+  copy: z.enum(['same', 'changed', 'none']),
+});
+export type ReviewedReport = z.infer<typeof reviewedReportSchema>;
+
+/**
+ * `GET /v1/moderation/reports/:id/copy`: what a reported thing said at the
+ * moment of one report, whatever its owner did to it afterwards.
+ */
+export const reportCopySchema = z.object({
+  title: z.string(),
+  takenAt: dateTimeSchema,
+  blocks: z.array(subjectBlockSchema),
+});
+export type ReportCopy = z.infer<typeof reportCopySchema>;
+
 /** `GET /v1/moderation/subjects/:kind/:id`: everything a moderator needs to decide. */
 export const subjectReviewSchema = reportedSubjectSchema.extend({
+  /** The reports that wait for a decision, oldest first. */
+  reports: z.array(reviewedReportSchema),
+  /** The latest reports that were decided about, newest first: what to go by when somebody objects. */
+  closed: z.array(reviewedReportSchema),
   /** The thing as it stands now. Null when its owner deleted it. */
   current: z
     .object({

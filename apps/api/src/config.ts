@@ -74,6 +74,16 @@ const envSchema = z.object({
    */
   MODERATORS: listSchema(''),
   /**
+   * Where somebody writes who thinks a moderator decided wrongly. Whoever is
+   * suspended, or had something taken down, is shown it beside the reason.
+   * Unset, they are told the reason and not where to object.
+   */
+  MODERATION_EMAIL: z
+    .string()
+    .optional()
+    .transform((value) => value?.trim() || undefined)
+    .pipe(z.email().optional()),
+  /**
    * "Catch me up" recaps, which Claude writes through the Claude API. Left
    * unset, they are on when this machine has a key for that API in
    * `ANTHROPIC_API_KEY` (or a token in `ANTHROPIC_AUTH_TOKEN`), and off

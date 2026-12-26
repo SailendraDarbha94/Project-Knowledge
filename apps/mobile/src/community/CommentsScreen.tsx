@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAccount } from '../account/AccountProvider';
 import { ConfirmEmail, SignInForm } from '../account/AccountScreen';
+import { ObjectTo } from '../account/ObjectTo';
 import {
   Actions,
   Field,
@@ -287,7 +288,9 @@ export function CommentsScreen({
             kind: 'error',
             text: `A moderator took down your comment “${comment.text}” The reason given: “${comment.takenDown.reason}”`,
           }}
-        />
+        >
+          <ObjectTo />
+        </Note>
       ))}
       {!shown &&
         (failed ? (

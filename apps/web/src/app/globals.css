@@ -2172,6 +2172,26 @@ button {
   color: #ffd2cc;
 }
 
+/* The address to object to, at the end of whatever tells somebody of a decision. */
+.account__note a,
+.account__lead a[href^='mailto:'],
+.tree-bar .tree-bar__notice a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-underline-offset: 3px;
+}
+
+/* In the bar under a tree every other link is a button. This one is part of a sentence. */
+.tree-bar .tree-bar__notice a,
+.tree-bar .tree-bar__notice a:hover {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  letter-spacing: 0;
+}
+
 .account__details {
   display: flex;
   flex-direction: column;
@@ -2430,6 +2450,18 @@ button {
   text-decoration: underline;
   text-decoration-color: rgba(255, 207, 122, 0.4);
   text-underline-offset: 3px;
+}
+
+/* A report, with the copy of what it is about below it once that is asked for. */
+.desk__report {
+  display: flex;
+  flex-direction: column;
+}
+
+.desk__report > .desk__lead,
+.desk__report > .account__note,
+.desk__report > .desk__blocks {
+  margin: 0 14px 12px;
 }
 
 /* What somebody else wrote, set apart from what the page itself says. */

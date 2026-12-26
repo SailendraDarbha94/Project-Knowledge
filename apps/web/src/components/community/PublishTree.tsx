@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Note, useTask } from '@/components/account/AccountDialog';
 import { useAccount } from '@/components/account/AccountProvider';
+import { ObjectTo } from '@/components/account/ObjectTo';
 import { fetchPublication, publishTree, withdrawTree } from '@/lib/community/api';
 import { formatDay } from '@/lib/format';
 import { personalTreeHref } from '@/lib/links';
@@ -181,6 +182,7 @@ function Publishing({ tree, close }: { tree: PersonalTreeSummary; close: () => v
       <p className="account__lead">
         A moderator took this tree down on {dayOf(takenDown.since)}. The reason given: “
         {takenDown.reason}” You can still see it, and it cannot be published.
+        <ObjectTo />
       </p>
     );
   }

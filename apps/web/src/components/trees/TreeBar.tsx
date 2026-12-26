@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useState } from 'react';
 import { formatMoment } from '@/lib/format';
 import { storylineHref } from '@/lib/links';
+import { ObjectTo } from '@/components/account/ObjectTo';
 import { PublishTree } from '@/components/community/PublishTree';
 import { Dialog } from './Dialog';
 import { EditTree } from './EditTree';
@@ -42,6 +43,7 @@ export function TreeBar() {
             <span>
               Taken down on {formatMoment(tree.takenDown.since)}. The reason given: “
               {tree.takenDown.reason}” Only you can see this tree now.
+              <ObjectTo />
             </span>
           </p>
         )}

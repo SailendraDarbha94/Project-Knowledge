@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import {
   DEFAULT_NODE_ORDER,
   DEFAULT_SPARKLES,
@@ -8,7 +8,9 @@ import {
 } from '@yggdrasil/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { loadEnv } from '../config.js';
+import { ReportStore } from '../moderation/report-store.js';
 import { AccountStore, hasBlocked, type Account } from './account-store.js';
+import { addressMark } from './address-mark.js';
 import type { Identity } from './token-verifier.js';
 
 export type { Account };
@@ -46,36 +48,52 @@ const handlesAmong = (accounts: Account[]): Map<string, string> =>
 
 @Injectable()
 export class AccountsService {
+  private readonly logger = new Logger('Accounts');
   private readonly moderators = new Set(loadEnv().MODERATORS);
+  private readonly moderationEmail = loadEnv().MODERATION_EMAIL ?? null;
 
-  constructor(private readonly store: AccountStore) {}
+  constructor(
+    private readonly store: AccountStore,
+    private readonly decisions: ReportStore,
+  ) {}
 
   /**
    * The account behind a verified identity. It is created on that person's
    * first request, so signing up needs no separate call to this API. Null
    * when the account was deleted: a token from before then still verifies.
+   *
+   * Somebody who deleted a suspended account and signs up again with the same
+   * address gets the suspension back with the new account.
    */
   async forIdentity(identity: Identity): Promise<Account | null> {
     const existing = await this.store.findByUid(identity.uid);
     if (existing) return this.syncVerified(existing, identity);
     if (await this.store.wasDeleted(identity.uid)) return null;
 
+    const id = uuidv7();
+    const mark = identity.email ? addressMark(identity.email) : null;
     for (let attempt = 0; attempt < HANDLE_ATTEMPTS; attempt++) {
       // Hands back the account a parallel request created a moment ago, if
       // there is one; null means only that the generated handle was taken.
-      const account = await this.store.create({
-        id: uuidv7(),
-        firebaseUid: identity.uid,
-        handle: generatedHandle(),
-        emailVerified: identity.emailVerified,
-        trustPoints: STARTING_TRUST,
-        nodeOrder: DEFAULT_NODE_ORDER,
-        sparkles: DEFAULT_SPARKLES,
-        suspension: null,
-        blockedIds: [],
-        createdAt: new Date(),
-      });
-      if (account) return this.syncVerified(account, identity);
+      const account = await this.store.create(
+        {
+          id,
+          firebaseUid: identity.uid,
+          handle: generatedHandle(),
+          emailVerified: identity.emailVerified,
+          trustPoints: STARTING_TRUST,
+          nodeOrder: DEFAULT_NODE_ORDER,
+          sparkles: DEFAULT_SPARKLES,
+          suspension: null,
+          blockedIds: [],
+          createdAt: new Date(),
+        },
+        mark,
+      );
+      if (!account) continue;
+      // Only the request that made the account writes it down, and not a parallel one.
+      if (account.id === id && account.suspension) await this.recordReturn(account);
+      return this.syncVerified(account, identity);
     }
     throw new Error('Could not find a free handle for a new account');
   }
@@ -153,6 +171,7 @@ export class AccountsService {
       sparkles: account.sparkles,
       moderator: this.isModerator(account),
       suspension: account.suspension,
+      moderationEmail: this.moderationEmail,
       createdAt: account.createdAt.toISOString(),
     };
   }
@@ -165,6 +184,39 @@ export class AccountsService {
     return (await this.byIds(ids)).filter(
       (author) => !author.suspension && !(reader && hasBlocked(reader, author.id)),
     );
+  }
+
+  /**
+   * Writes down, among the moderators' decisions, that a suspension came back
+   * with its person. The decisions about the deleted account went with it, so
+   * without this line no moderator would find the new account to reinstate it.
+   * The suspension holds either way, so a failure here must not fail the
+   * request that happened to create the account.
+   */
+  private async recordReturn(account: Account): Promise<void> {
+    try {
+      await this.decisions.decide(
+        {
+          id: uuidv7(),
+          action: 'suspend',
+          // No quotation marks: the page puts the whole reason between its own.
+          reason:
+            'Signed up again with the address of an account that was deleted while it was ' +
+            `suspended. The reason given then was: ${account.suspension!.reason}`,
+          moderatorId: null,
+          accountId: account.id,
+          subject: null,
+          createdAt: new Date().toISOString(),
+        },
+        [],
+      );
+    } catch (error) {
+      this.logger.error(
+        `Account ${account.id} came back suspended, and that could not be written down for ` +
+          'the moderators',
+        (error as Error).stack,
+      );
+    }
   }
 
   /** Keeps our copy of "has confirmed their email" in step with the token. */

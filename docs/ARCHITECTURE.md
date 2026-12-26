@@ -165,9 +165,11 @@ idea in both:
 | `users/{firebase uid}` | An account: handle, trust points, "email confirmed", branch order and sparkles preferences, the account ids it blocked, and since when and why it is suspended, if it is |
 | `handles/{handle}` | Who holds a handle. Firestore has no "must be unique" rule; a handle is unique because claiming it means creating this document, in a transaction that first checks it is not there |
 | `deletedSignIns/{firebase uid}` | When that sign-in's account was deleted, and nothing else. Cleared by a later deletion once it is a day old |
+| `suspendedAddresses/{mark}` | Since when and why an account was suspended that was deleted in that state, under a SHA-256 mark of its email address (`address-mark.ts`). Removed when somebody signs up with that address again, who then gets the suspension |
 | `trees/{id}` | A personal tree: its owner's account id, its title, the slugs of the public storylines pinned to it, the account ids it is shared with and which of them have not been told yet, the email addresses invited to it, when it was made and last changed, and of each storyline written on it what the scene draws: title, colour, headlines, dates and links. Also since when and why it was taken down, if it was. Read directly with the reader's sign-in, never put in the content |
 | `trees/{id}/nodes/{node id}` | The points and sources of one written entry |
-| `reports/{id}` | What somebody said is wrong with something: its kind (`shared_tree`, `community_tree` or `community_comment`), id and title, the reason, the account ids of who reported it and who owns it, and whether it is still open |
+| `reports/{id}` | What somebody said is wrong with something: its kind (`shared_tree`, `community_tree` or `community_comment`), id and title, the reason, the account ids of who reported it and who owns it, whether it is still open, and a mark of what the thing said then (`copyMark`) |
+| `reportCopies/{report id}.{n}` | What the thing said when it was reported: its title and everything written on it, as compressed JSON cut into pieces of at most 900,000 bytes, with the account ids of the reporter and the owner so that it goes when either deletes their account |
 | `community/{id}` | A published tree as it is listed: its author's account id, title, what the author says about it, the realm it is listed under, what is on it by name, how many like it and commented, when it was published and last replaced, and since when and why it was taken down, if it was. Its id is made from that of the tree it is a copy of, so there is one for each |
 | `community/{id}/parts/scene` | What the scene draws of the storylines written on it |
 | `community/{id}/texts/{storyline id}` | The points and sources of one written storyline's entries |
@@ -419,7 +421,7 @@ to wait in words a person can read, and carries `Retry-After`.
 published with their likes and comments, the person's own likes and comments, their trees
 with the entries written on them, their name from the trees others share with them, the
 invitations to their confirmed address, the reports they made and the ones about their
-trees, the decisions about them, their proposals, the list of what they follow (which takes
+things with the copies kept for both, the decisions about them, their proposals, the list of what they follow (which takes
 them out of the follower counts), their kept rate limits, their place on
 other people's lists of blocked people, the account together with its handle, and the
 sign-in at Firebase.
@@ -439,6 +441,12 @@ sign-in at Firebase.
   has none. So a deleted sign-in is remembered in `deletedSignIns`, and refused.
 - **The API needs a key for this**, unlike for checking tokens. It asks Firebase about the
   user first, so a server without the permission refuses before anything is removed.
+- **A suspension outlives the account.** `AccountStore.delete` takes a mark of the
+  sign-in's email address and, when the account is suspended, keeps the suspension under
+  it in the same transaction (`suspendedAddresses`). `AccountStore.create` takes the mark
+  of a new sign-in's address and, in its own transaction, hands a kept suspension to the
+  new account and removes the note. So the suspension is in one place at a time: on an
+  account, where a moderator can lift it, or waiting under the mark.
 - **Known gap:** a tree made on another device in the same second as the deletion can be
   left behind. Nobody can open it.
 
@@ -937,12 +945,15 @@ Not built:
 ### Reports, takedowns and blocking (built)
 
 Built on 25 December 2026, in `apps/api/src/moderation` and `apps/api/src/accounts`, with
-a page at `/moderation` on the website.
+a page at `/moderation` on the website. The copy taken with a report, the address to object
+to, the email to moderators and the suspension that outlives its account were added on
+26 December 2026.
 
 | Route (all need a sign-in, all `private, no-store`) | Does |
 | --- | --- |
 | `GET /v1/moderation/queue` | What waits for a decision, the longest waiting first, with every open report of it |
-| `GET /v1/moderation/subjects/{kind}/{id}` | One reported thing with everything written on it, and what was decided before about it or its owner |
+| `GET /v1/moderation/subjects/{kind}/{id}` | One reported thing with everything written on it, the open reports of it and the latest 20 that were decided about, each with whether the thing still reads as it did then, and what was decided before about it or its owner |
+| `GET /v1/moderation/reports/{id}/copy` | What the thing said at the moment of that report |
 | `POST /v1/moderation/subjects/{kind}/{id}/decisions` | `dismiss`, `take_down` (with a reason) or `put_back` |
 | `POST /v1/moderation/accounts/{id}/decisions` | `suspend` (with a reason) or `reinstate` |
 | `GET /v1/moderation/decisions` | What was decided, newest first |
@@ -968,16 +979,38 @@ a page at `/moderation` on the website.
   `SUBJECT_KINDS` and a `SubjectHandler` that can show it, hide it and bring it back. The
   queue and the page need only a word for it.
 - **Reads.** Opening the queue reads the open reports, at most 101, and the accounts in them.
+  No copy is read until a moderator asks for one.
+- **A report carries a copy of what it is about** (`ReportsService.file`). The feature's
+  `SubjectHandler.look` already lays a thing out for a moderator to read; the same answer,
+  taken at the moment of the report, is the copy. The report keeps a SHA-256 mark of it,
+  and the page compares that with the mark of the thing as it stands, so "it reads the same
+  now" costs no read of the copy. A full tree can be several megabytes, more than one
+  Firestore document holds, so the copy is compressed and stored in pieces beside the
+  report, written before the report itself. Reporting the same thing again replaces the
+  report and its copy.
+- **The address to object to is the API's to know** (`MODERATION_EMAIL`), and reaches both
+  clients in `GET /v1/me` as `moderationEmail`. Everything that tells somebody of a
+  suspension or a takedown ends with it (`ObjectTo` on the website and in the app).
+- **Moderators are told by email** (`report-notices.ts`): at the confirmed address of each
+  sign-in in `MODERATORS`, which the API asks Firebase for each time, since it keeps no
+  addresses. At most one email an hour, counted in memory: the first report sends at
+  once, later ones set a timer for the end of the hour, which sends one more if anything
+  still waits. A restart or a second server costs an email too many, never one too few.
+  The email carries no word that a user wrote, so nobody can use it to put a message of
+  their own into a moderator's inbox.
+- **A suspension that came back is written down as a decision with no moderator**
+  (`AccountsService.recordReturn`). The decisions about the deleted account went with it,
+  so this line is how a moderator finds the new account, and where "Reinstate" is offered.
 
 Not built:
 
-- **A copy of what was reported.** A moderator sees the tree as it is now. The page says so
-  when it was changed after the last report.
-- **An address to object to.** The person is told the reason and not where to write.
-- **Keeping a suspended person out.** They can delete the account and sign up again, or
-  use another email address.
-- A message to moderators when something is reported. The API logs a warning, and the
-  moderator's account on the website counts what waits.
+- **Keeping out somebody who uses another email address.** A suspension follows the
+  mailbox, however it is written, and nothing else: no device, no network address.
+- **Telling the person by email** that they were suspended or that something was taken
+  down. They learn it when they next open their account or the tree.
+- **A limit on how long a suspension waits** under the mark of a deleted account's address.
+  It stays until somebody signs up with that address.
+- Reports made before 26 December 2026 have no copy, and the page says so on each.
 - Reporting a public storyline or a proposal.
 
 ### Community tab (built)

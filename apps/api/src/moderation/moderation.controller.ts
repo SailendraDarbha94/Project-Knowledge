@@ -18,6 +18,7 @@ import {
   type DecisionList,
   type DecisionsQuery,
   type ModerationQueue,
+  type ReportCopy,
   type SubjectDecision,
   type SubjectKind,
   type SubjectReview,
@@ -55,6 +56,13 @@ export class ModerationController {
     @Param('id', { schema: z.uuid() }) id: string,
   ): Promise<SubjectReview> {
     return this.moderation.review({ kind, id });
+  }
+
+  /** What the thing said at the moment of one report of it. */
+  @Get('reports/:id/copy')
+  @Header('Cache-Control', PRIVATE)
+  copy(@Param('id', { schema: z.uuid() }) id: string): Promise<ReportCopy> {
+    return this.moderation.copy(id);
   }
 
   /** Dismisses the reports of something, takes it down, or puts it back. */

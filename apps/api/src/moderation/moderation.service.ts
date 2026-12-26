@@ -10,7 +10,9 @@ import type {
   DecisionList,
   ModeratedAccount,
   ModerationQueue,
+  ReportCopy,
   ReportedSubject,
+  ReviewedReport,
   SubjectDecision,
   SubjectReview,
 } from '@yggdrasil/shared';
@@ -18,6 +20,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { AccountStore, type Account } from '../accounts/account-store.js';
 import { AccountsService } from '../accounts/accounts.service.js';
 import {
+  copyMark,
   ReportStore,
   type StoredDecision,
   type StoredReport,
@@ -28,6 +31,8 @@ import { Subjects } from './subjects.js';
 /** How many reports are read to fill the queue. The rest come up as these are decided. */
 const QUEUE_REPORTS = 100;
 const DECISIONS_PER_PAGE = 30;
+/** How many reports that were already decided about are listed with a thing. */
+const CLOSED_LISTED = 20;
 /** How many reports one decision closes. Firestore changes at most 500 documents in one step. */
 const CLOSED_AT_ONCE = 400;
 
@@ -79,12 +84,19 @@ export class ModerationService {
       ...reports.map((report) => report.reporterId),
       ...decisions.map((decision) => decision.moderatorId),
     ]);
+    // What it says now, to tell each report whether its copy says anything else.
+    const now = current && copyMark(current);
+    const listed = (status: StoredReport['status']): ReviewedReport[] =>
+      reports
+        .filter((report) => report.status === status)
+        .map((report) => ({
+          ...toReport(report, people),
+          copy: !report.copyMark ? 'none' : report.copyMark === now ? 'same' : 'changed',
+        }));
     return {
-      ...reported(
-        reports,
-        reports.filter((report) => report.status === 'open'),
-        people,
-      ),
+      ...reported(reports, [], people),
+      reports: listed('open'),
+      closed: listed('closed').reverse().slice(0, CLOSED_LISTED),
       current: current && {
         title: current.title,
         takenDown: current.takenDown,
@@ -93,6 +105,16 @@ export class ModerationService {
       },
       decisions: decisions.map((decision) => named(decision, people)),
     };
+  }
+
+  /**
+   * What a thing said when one of the reports of it was made. As with the
+   * thing itself, only what somebody reported can be read this way.
+   */
+  async copy(reportId: string): Promise<ReportCopy> {
+    const copy = await this.store.copyOf(reportId);
+    if (!copy) throw new NotFoundException('No copy was kept with that report');
+    return copy;
   }
 
   /** Decides about something that was reported, which closes every open report of it. */
@@ -184,8 +206,9 @@ export class ModerationService {
     return reports;
   }
 
-  private async people(ids: readonly string[]): Promise<Map<string, ModeratedAccount>> {
-    const accounts = await this.accountStore.findByIds([...new Set(ids)]);
+  private async people(ids: readonly (string | null)[]): Promise<Map<string, ModeratedAccount>> {
+    const known = ids.filter((id): id is string => id !== null);
+    const accounts = await this.accountStore.findByIds([...new Set(known)]);
     return new Map(
       accounts.map(({ id, handle, suspension }) => [id, { id, handle, suspension }]),
     );
@@ -204,12 +227,16 @@ function reported(
     id: last.subjectId,
     title: last.title,
     owner: people.get(last.ownerId) ?? null,
-    reports: listed.map((report) => ({
-      id: report.id,
-      reporter: people.get(report.reporterId)?.handle ?? null,
-      reason: report.reason,
-      createdAt: report.createdAt,
-    })),
+    reports: listed.map((report) => toReport(report, people)),
+  };
+}
+
+function toReport(report: StoredReport, people: ReadonlyMap<string, ModeratedAccount>) {
+  return {
+    id: report.id,
+    reporter: people.get(report.reporterId)?.handle ?? null,
+    reason: report.reason,
+    createdAt: report.createdAt,
   };
 }
 
@@ -221,7 +248,8 @@ function named(
     id: decision.id,
     action: decision.action,
     reason: decision.reason,
-    moderator: people.get(decision.moderatorId)?.handle ?? null,
+    moderator:
+      (decision.moderatorId !== null && people.get(decision.moderatorId)?.handle) || null,
     account: people.get(decision.accountId) ?? null,
     subject: decision.subject,
     createdAt: decision.createdAt,

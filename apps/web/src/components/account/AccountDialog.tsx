@@ -20,6 +20,7 @@ import { authEmulatorUrl } from '@/lib/account/config';
 import { formatMoment } from '@/lib/format';
 import { fetchQueue } from '@/lib/moderation/api';
 import { useAccount, type AccountState } from './AccountProvider';
+import { ObjectTo } from './ObjectTo';
 
 type SignedIn = Extract<AccountState, { status: 'signedIn' }>;
 
@@ -479,6 +480,7 @@ function Suspended({ suspension }: { suspension: Restriction }) {
       Your account has been suspended since {formatMoment(suspension.since)}. The reason given:
       “{suspension.reason}” You can read, and delete what is yours, but not add or change
       anything. Nobody else sees the trees you shared or published, or your comments.
+      <ObjectTo />
     </p>
   );
 }
@@ -537,9 +539,10 @@ function DeleteAccountForm({
   onDeleted: () => void;
   onCancel: () => void;
 }) {
-  const { deleteAccount, resetPassword } = useAccount();
+  const { account, deleteAccount, resetPassword } = useAccount();
   const [password, setPassword] = useState('');
   const task = useTask();
+  const suspended = account.status === 'signedIn' && Boolean(account.me?.suspension);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -560,6 +563,8 @@ function DeleteAccountForm({
         This removes your handle and settings, your own trees, what you published, your likes
         and comments, the suggestions and reports you have sent, and your email address and
         password. It happens at once and cannot be undone.
+        {suspended &&
+          ' The suspension stays: an account made with this email address later starts out suspended.'}
       </p>
       <form className="account__form" onSubmit={submit}>
         <label>

@@ -4,6 +4,7 @@ import { COMMUNITY_LIMITS, type Comment, type TakenDownComments } from '@yggdras
 import { useEffect, useState, type FormEvent } from 'react';
 import { ConfirmEmail, Note, SignInForm, useTask } from '@/components/account/AccountDialog';
 import { useAccount } from '@/components/account/AccountProvider';
+import { ObjectTo } from '@/components/account/ObjectTo';
 import { Dialog } from '@/components/trees/Dialog';
 import { usePersonalTree } from '@/components/trees/PersonalTreeScope';
 import { ReportForm } from '@/components/trees/ReportForm';
@@ -246,6 +247,7 @@ export function CommentsDialog({ onClose }: { onClose: () => void }) {
               <p key={comment.id} className="account__note" data-kind="error">
                 A moderator took down your comment “{comment.text}” The reason given: “
                 {comment.takenDown.reason}”
+                <ObjectTo />
               </p>
             ))}
             {!shown && (

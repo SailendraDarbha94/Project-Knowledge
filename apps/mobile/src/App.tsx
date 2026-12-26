@@ -37,6 +37,7 @@ import {
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccountProvider, useAccount } from './account/AccountProvider';
 import { AccountScreen } from './account/AccountScreen';
+import { ObjectTo } from './account/ObjectTo';
 import { getTree } from './api';
 import { fetchCommunityTree } from './community/api';
 import { CommunityScreen, type Browsing } from './community/CommunityScreen';
@@ -515,6 +516,7 @@ function World() {
                 <Text style={styles.takenDown}>
                   Taken down on {formatDay(summary.takenDown.since)}. The reason given: “
                   {summary.takenDown.reason}” Only you can see this tree now.
+                  <ObjectTo />
                 </Text>
               )}
               <FootText>

@@ -10,6 +10,7 @@ import {
   meSchema,
   moderationQueueSchema,
   personalTreeSummarySchema,
+  reportCopySchema,
   sharedTreeListSchema,
   subjectReviewSchema,
   writtenEntrySavedSchema,
@@ -20,13 +21,25 @@ import { TokenVerifier, type Identity } from '../src/accounts/token-verifier.js'
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 
-/** Anybody signs in with `token-<name>`. */
+/**
+ * Anybody signs in with `token-<name>`, and has the address `<name>@example.org`
+ * unless another is set here: a second sign-in with somebody's address is how
+ * a person comes back after deleting their account.
+ */
 class FakeVerifier extends TokenVerifier {
   readonly configured = true;
+  readonly addresses = new Map<string, string>();
 
   async verify(token: string): Promise<Identity | null> {
     const name = /^token-(.+)$/.exec(token)?.[1];
-    return name ? { uid: `uid-${name}`, emailVerified: true, signedInAt: new Date() } : null;
+    return name
+      ? {
+          uid: `uid-${name}`,
+          email: this.addresses.get(name) ?? `${name}@example.org`,
+          emailVerified: true,
+          signedInAt: new Date(),
+        }
+      : null;
   }
 }
 
@@ -42,12 +55,15 @@ class FakeSignIns extends SignInDirectory {
 
 describe('keeping people safe from one another', () => {
   let app: NestFastifyApplication;
+  let verifier: FakeVerifier;
 
   beforeEach(async () => {
     vi.stubEnv('MODERATORS', 'uid-mod, uid-second');
+    vi.stubEnv('MODERATION_EMAIL', 'objections@tree.example');
+    verifier = new FakeVerifier();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(TokenVerifier)
-      .useValue(new FakeVerifier())
+      .useValue(verifier)
       .overrideProvider(SignInDirectory)
       .useValue(new FakeSignIns())
       .compile();
@@ -253,6 +269,168 @@ describe('keeping people safe from one another', () => {
         points: [{ date: null, text: 'Nothing to see here', sourceUrl: null }],
       });
       expect((await review(id)).current!.changedAt > before).toBe(true);
+    });
+  });
+
+  describe('a copy of what was reported', () => {
+    const copyOf = (reportId: string, who: string | null = 'mod') =>
+      call('GET', `/moderation/reports/${reportId}/copy`, who ?? undefined);
+    const said = (text: string) => [
+      {
+        part: 'The harbour plan',
+        heading: 'Council asks for bids',
+        date: '2026-03-04',
+        lines: [{ text, date: null, sourceUrl: 'https://example.org/a' }],
+      },
+    ];
+    const rewrite = (who: string, id: string, nodeId: string, text: string) =>
+      call('PUT', `/me/trees/${id}/nodes/${nodeId}`, who, {
+        headline: 'Council asks for bids',
+        occurredOn: '2026-03-04',
+        points: [{ date: null, text, sourceUrl: 'https://example.org/a' }],
+      });
+
+    it('shows what a tree said then, whatever its owner did to it since', async () => {
+      const { id, nodeId } = await tree('ada', 'Reported', 'bob', 'cyd');
+      await report('bob', id);
+      expect((await review(id)).reports.map((one) => one.copy)).toEqual(['same']);
+
+      expect((await rewrite('ada', id, nodeId, 'Nothing to see here')).status).toBe(200);
+      await report('cyd', id, 'It still says so');
+      const { reports, current } = await review(id);
+      expect(reports.map((one) => [one.reporter, one.copy])).toEqual([
+        ['bob_h', 'changed'],
+        ['cyd_h', 'same'],
+      ]);
+      expect(current?.blocks).toEqual(said('Nothing to see here'));
+
+      const first = await copyOf(reports[0].id);
+      expect(first.status).toBe(200);
+      expect(first.cacheControl).toBe('private, no-store');
+      expect(reportCopySchema.parse(first.body)).toEqual({
+        title: 'Reported',
+        takenAt: reports[0].createdAt,
+        blocks: said('Heard it said'),
+      });
+      expect(reportCopySchema.parse((await copyOf(reports[1].id)).body).blocks).toEqual(
+        said('Nothing to see here'),
+      );
+
+      // A new name is a change too. Deleted, the copies are all that is left of it.
+      await call('PATCH', `/me/trees/${id}`, 'ada', { title: 'Renamed' });
+      expect((await review(id)).reports.map((one) => one.copy)).toEqual(['changed', 'changed']);
+      await call('DELETE', `/me/trees/${id}`, 'ada');
+      const gone = await review(id);
+      expect(gone.current).toBeNull();
+      expect(gone.reports.map((one) => one.copy)).toEqual(['changed', 'changed']);
+      expect(reportCopySchema.parse((await copyOf(reports[0].id)).body).blocks).toEqual(
+        said('Heard it said'),
+      );
+    });
+
+    it('is kept after a decision, for when somebody objects, and goes with the reporter', async () => {
+      const { id, nodeId } = await tree('ada', 'Reported', 'bob', 'cyd');
+      await report('bob', id, 'First');
+      await report('cyd', id, 'Second');
+      await decide(id, 'take_down', 'It names a private person');
+      await rewrite('ada', id, nodeId, 'Put right');
+
+      const decided = await review(id);
+      expect(decided.reports).toEqual([]);
+      expect(decided.closed.map((one) => [one.reason, one.copy])).toEqual([
+        ['Second', 'changed'],
+        ['First', 'changed'],
+      ]);
+      const [second, first] = decided.closed;
+      expect(reportCopySchema.parse((await copyOf(first.id)).body).blocks).toEqual(
+        said('Heard it said'),
+      );
+
+      expect((await call('DELETE', '/me', 'bob')).status).toBe(204);
+      expect((await copyOf(first.id)).status).toBe(404);
+      expect((await copyOf(second.id)).status).toBe(200);
+      // And with the owner of what was reported.
+      expect((await call('DELETE', '/me', 'ada')).status).toBe(204);
+      expect((await copyOf(second.id)).status).toBe(404);
+    });
+
+    it('is read by moderators alone', async () => {
+      const { id } = await tree('ada', 'Reported', 'bob');
+      await report('bob', id);
+      const [{ id: reportId }] = (await review(id)).reports;
+      expect((await copyOf(reportId, null)).status).toBe(401);
+      for (const who of ['ada', 'bob', 'cyd']) expect((await copyOf(reportId, who)).status).toBe(403);
+      expect((await copyOf('0193a5b0-0000-7000-8000-000000000000')).status).toBe(404);
+      expect((await copyOf('not-an-id')).status).toBe(400);
+    });
+  });
+
+  describe('somebody a decision is about', () => {
+    it('is told where to write to object to it', async () => {
+      const { id } = await me('ada');
+      await decideAccount(id, 'suspend', 'Spam');
+      expect(await me('ada')).toMatchObject({
+        suspension: { reason: 'Spam' },
+        moderationEmail: 'objections@tree.example',
+      });
+    });
+  });
+
+  describe('somebody who deletes a suspended account', () => {
+    const leave = (who: string) => call('DELETE', '/me', who);
+    /** A new sign-in, as Firebase makes one for an address it has seen before. */
+    const comeBack = (as: string, address: string) => {
+      verifier.addresses.set(as, address);
+      return me(as);
+    };
+
+    it('is suspended again on signing up with that address, until a moderator lifts it', async () => {
+      const before = await me('ada');
+      await decideAccount(before.id, 'suspend', 'Spam');
+      const { suspension } = await me('ada');
+      expect((await leave('ada')).status).toBe(204);
+      expect(await decisions()).toEqual([]);
+
+      // The same mailbox, written another way.
+      const back = await comeBack('ada2', 'Ada+again@Example.org');
+      expect(back.id).not.toBe(before.id);
+      expect(back.suspension).toEqual(suspension);
+      expect((await call('POST', '/me/trees', 'ada2', { title: 'Another' })).status).toBe(403);
+
+      // Written down once, so that a moderator finds the new account.
+      await me('ada2');
+      const recorded = await decisions();
+      expect(recorded).toHaveLength(1);
+      expect(recorded[0]).toMatchObject({
+        action: 'suspend',
+        moderator: null,
+        account: { id: back.id, handle: back.handle },
+        subject: null,
+      });
+      expect(recorded[0].reason).toMatch(/deleted while it was suspended.*was: Spam$/);
+
+      // Leaving again changes nothing.
+      expect((await leave('ada2')).status).toBe(204);
+      const third = await comeBack('ada3', 'ada@example.org');
+      expect(third.suspension).toEqual(suspension);
+
+      expect((await decideAccount(third.id, 'reinstate')).status).toBe(204);
+      expect((await me('ada3')).suspension).toBeNull();
+      expect((await call('POST', '/me/trees', 'ada3', { title: 'Another' })).status).toBe(201);
+      // In good standing, nothing follows them any more.
+      expect((await leave('ada3')).status).toBe(204);
+      expect((await comeBack('ada4', 'ada@example.org')).suspension).toBeNull();
+    });
+
+    it('takes nobody else with them', async () => {
+      const { id } = await me('ada');
+      await decideAccount(id, 'suspend', 'Spam');
+      expect((await leave('ada')).status).toBe(204);
+      // Somebody who left in good standing, and somebody with another address.
+      expect((await leave('bob')).status).toBe(204);
+      expect((await comeBack('bob2', 'bob@example.org')).suspension).toBeNull();
+      expect((await comeBack('eve', 'ada@example.com')).suspension).toBeNull();
+      expect(await decisions()).toEqual([]);
     });
   });
 

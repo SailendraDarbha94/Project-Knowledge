@@ -202,14 +202,21 @@ Google Play, which asks for one.
 
 Removed at once: the account with its handle and settings, the person's own trees with
 what they wrote on them, the ones they published, their likes and comments, the suggestions
-they sent, the reports they made or that were made about them, the list of storylines they
-follow with their choice of a digest, and the sign-in at Firebase with its email address
-and password.
+they sent, the reports they made or that were made about them with the copies of what was
+reported, the list of storylines they follow with their choice of a digest, and the sign-in
+at Firebase with its email address and password.
 The trees are then gone for the people they were shared with too.
 What stays is a note in Firestore (`deletedSignIns`) with the sign-in's id and the time.
 It keeps a phone or tab that is still signed in from bringing the account back, and is
-cleared when somebody else deletes theirs a day or more later. Say so in the privacy
-policy.
+cleared when somebody else deletes theirs a day or more later.
+
+One more thing stays when the account was **suspended** at that moment: the suspension,
+with its date and reason, under a fingerprint of the email address (`suspendedAddresses`).
+Whoever signs up with that address again gets an account that starts out suspended, and
+the note is removed then; until then it stays. The address itself is not kept, but
+somebody who has the database and guesses an address can test the guess against the
+fingerprint. The page `/delete-account` tells people of both notes. Say so in the privacy
+policy too.
 
 The API removes the sign-in itself, so for this it needs more than the project id: the
 same service-account key it uses for Firestore ([Database](#database), step 2). The key
@@ -411,19 +418,42 @@ because a handle can be given up and taken by somebody else.
 Your account on the website then has a line "Reports" that says how many wait and opens
 `/moderation`, where they are read and decided. The app has no such page.
 
+Two more settings belong with it:
+
+- `MODERATION_EMAIL=<an address you read>` is where somebody writes who thinks you decided
+  wrongly. Whoever is suspended, or had something taken down, is shown it beside the reason,
+  on the website and in the app. Unset, they are told the reason and not where to object.
+- With `SMTP_URL`, `MAIL_FROM` and `SITE_URL` set, as for invitations, **each moderator gets
+  an email when something is reported**, at the address they sign in with, once they have
+  confirmed it. It links to `/moderation` and leaves out what was reported. At most one an
+  hour: the first report sends it at once, and reports that follow within the hour send one
+  more when the hour ends, if any still wait. Without a mail server nobody is written to,
+  and the line in your account is the only sign.
+
+The API says in its log at start which of the two is missing.
+
 - **A report** is about a shared tree, a published one, or a comment on one. It waits until a
   moderator decides. Several reports of one thing are one item. A moderator can read a
   private tree that somebody reported, and no other.
+- **A copy is taken with every report** of what the thing said at that moment. Each report
+  on the page says whether the thing still reads the same; when its owner changed or
+  deleted it since, **What it said then** shows the copy. The copy stays after the
+  decision, under "Reports of it that were decided about", for when somebody objects. It
+  goes when the person who reported or the owner of the thing deletes their account.
 - **Leave it up** closes the reports and changes nothing.
 - **Take it down** hides it from everybody but its owner, who is told why. It is not
   deleted, and **Put it back** undoes it.
 - **Suspend** stops an account from adding or changing anything, and hides its trees and
   comments from everybody else. The person can still read, delete what is theirs, and
   delete the account. They are told why, in their account. **Reinstate** undoes it.
+- **Deleting the account does not lift a suspension.** Somebody who signs up again with the
+  same email address starts out suspended, with the same date and reason. Other ways of
+  writing the same mailbox count as the same address: capitals, `name+anything@`, and the
+  dots in a Gmail name. Under "Decided" a line without a moderator's name says that they
+  came back, and **Reinstate** on it lifts the suspension for good.
 
 Every decision is kept with who made it, when and why (`decisions` in Firestore), until the
-person it concerns deletes their account. Nobody is notified of a new report: the API logs
-a warning, and the line in your account counts them.
+person it concerns deletes their account.
 
 **Blocking** needs no moderator. Anybody can block a person, from a tree that person shares
 with them or published, from a comment, or by handle in their own account: whatever the two
@@ -431,11 +461,12 @@ share with each other stops being shared, and neither can share with the other a
 the block is lifted. In the community tab the reader no longer sees what that person made,
 and that person cannot like or comment on what the reader publishes.
 
-Tried on 25 December 2026 with three accounts on the Auth and Firestore emulators, on the
+Tried on 25 and 26 December 2026 with accounts on the Auth and Firestore emulators, on the
 website and in the app's browser preview. **Not tried against the real Firebase project or
-on a phone.** Nothing needs setting up in Firestore. Three things are missing that matter
-once strangers use it: an address where somebody can object to a decision, legal advice on
-takedowns, and a way to keep a suspended person from signing up again with another address.
+on a phone, and no email to a moderator has gone through a real mail server.** Nothing
+needs setting up in Firestore. Still missing, and they matter once strangers use it: legal
+advice on takedowns, and a way to keep a suspended person from signing up with a different
+email address, which nothing here can tell from a new person.
 
 ## Rate limits
 
@@ -616,10 +647,11 @@ mobile app reads `apps/mobile/.env`, and borrows the website's sign-in settings.
 | `CONTENT_SET` | api | `drafts` | What is held in memory, and what `db:seed` writes to Firestore: `drafts` for the AI-drafted storylines, `demo` for the invented fixture the tests use |
 | `PORT`, `HOST` | api | `4000`, `0.0.0.0` | Listen address |
 | `WEB_ORIGINS` | api | empty | Comma-separated origins allowed to call the API directly from a browser. Empty allows any localhost port in development and none in production. The website itself needs no entry |
-| `SITE_URL` | api | unset | Where the website is, such as `https://example.com`: for the links in an invitation and in a digest |
-| `SMTP_URL` | api | unset | The mail server that invitations and digests go out through, with its name and password: `smtps://name:password@smtp.example.com:465`. A secret. Special characters in the password must be percent-encoded. Needs `SITE_URL` and `MAIL_FROM`. Unset, no email is sent |
+| `SITE_URL` | api | unset | Where the website is, such as `https://example.com`: for the links in an invitation, in a digest and in the email that tells moderators of a report |
+| `SMTP_URL` | api | unset | The mail server that invitations, digests and the emails to moderators go out through, with its name and password: `smtps://name:password@smtp.example.com:465`. A secret. Special characters in the password must be percent-encoded. Needs `SITE_URL` and `MAIL_FROM`. Unset, no email is sent |
 | `MAIL_FROM` | api | unset | Who that email comes from, such as `Yggdrasil <hello@example.com>`. Use an address your mail provider lets you send from |
 | `MODERATORS` | api | empty | Who decides about reports: comma-separated Firebase user ids, from the **User UID** column under Authentication in the Firebase console ([Reports and moderators](#reports-and-moderators)) |
+| `MODERATION_EMAIL` | api | unset | Where people write to object to a suspension or a takedown: shown to them beside the reason. Unset, they are not told where to object |
 | `TRUSTED_PROXIES` | api | `loopback,linklocal,uniquelocal` | The machines whose word is taken for a visitor's address: load balancers and the website's own server, as addresses, networks or those three names for private networks. What these machines ask themselves is not limited by address ([Rate limits](#rate-limits)) |
 | `RATE_LIMITS` | api | `on` | `off` lifts every limit, for tests and measurements. Refused in production |
 | `ANTHROPIC_API_KEY` | api | unset | A key for the Claude API, which writes the recaps ([Catch me up](#catch-me-up)). A secret. Read by Anthropic's library, not by this code. Unset, and with no `RECAPS=on`, there are no recaps |

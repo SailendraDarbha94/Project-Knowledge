@@ -21,6 +21,9 @@ import { AccountStore, DELETED_SIGN_IN_MS, type Account } from './account-store.
  *   users/{firebase uid}   the account
  *   handles/{handle}       who holds that handle (`uid: null` for a reserved one)
  *   deletedSignIns/{uid}   when that sign-in's account was deleted, kept for about a day
+ *   suspendedAddresses/{mark}   the suspension of an account that was deleted while it was
+ *                          suspended, under a mark of its email address (`address-mark.ts`),
+ *                          until somebody signs up with that address again
  *
  * Firestore has no "this field must be unique" rule. A handle is unique
  * because claiming it means creating `handles/{handle}`, inside a transaction
@@ -53,12 +56,14 @@ export class FirestoreAccountStore extends AccountStore {
   private readonly users: CollectionReference;
   private readonly handles: CollectionReference;
   private readonly deletedSignIns: CollectionReference;
+  private readonly suspendedAddresses: CollectionReference;
 
   constructor(private readonly db: Firestore) {
     super();
     this.users = db.collection('users');
     this.handles = db.collection('handles');
     this.deletedSignIns = db.collection('deletedSignIns');
+    this.suspendedAddresses = db.collection('suspendedAddresses');
   }
 
   async findByUid(uid: string): Promise<Account | null> {
@@ -81,13 +86,21 @@ export class FirestoreAccountStore extends AccountStore {
     return (await Promise.all(pages)).flatMap((page) => page.docs.map(fromDoc));
   }
 
-  async create(account: Account): Promise<Account | null> {
+  async create(account: Account, addressMark?: string | null): Promise<Account | null> {
     const user = this.users.doc(account.firebaseUid);
     const handle = this.handles.doc(account.handle);
+    const left = addressMark ? this.suspendedAddresses.doc(addressMark) : null;
     return this.db.runTransaction(async (tx) => {
-      const [existing, taken] = await Promise.all([tx.get(user), tx.get(handle)]);
+      const [existing, taken, kept] = await Promise.all([
+        tx.get(user),
+        tx.get(handle),
+        left && tx.get(left),
+      ]);
       if (existing.exists) return fromDoc(existing);
       if (taken.exists) return null;
+      // A damaged note suspends nobody: better one person back than nobody able to sign up.
+      const carried = kept?.exists ? restrictionSchema.safeParse(kept.data()) : null;
+      const suspension = carried?.success ? carried.data : account.suspension;
       tx.create(user, {
         id: account.id,
         handle: account.handle,
@@ -95,12 +108,13 @@ export class FirestoreAccountStore extends AccountStore {
         trustPoints: account.trustPoints,
         nodeOrder: account.nodeOrder,
         sparkles: account.sparkles,
-        suspension: account.suspension,
+        suspension,
         blockedIds: account.blockedIds,
         createdAt: account.createdAt.toISOString(),
       });
       tx.create(handle, { uid: account.firebaseUid });
-      return account;
+      if (kept?.exists) tx.delete(kept.ref);
+      return { ...account, suspension };
     });
   }
 
@@ -185,7 +199,7 @@ export class FirestoreAccountStore extends AccountStore {
     }
   }
 
-  async delete(uid: string): Promise<void> {
+  async delete(uid: string, addressMark?: string | null): Promise<void> {
     const user = this.users.doc(uid);
     await this.db.runTransaction(async (tx) => {
       const now = Date.now();
@@ -200,7 +214,9 @@ export class FirestoreAccountStore extends AccountStore {
         ),
       ]);
       if (!snapshot.exists) return;
-      tx.delete(this.handles.doc(fromDoc(snapshot).handle));
+      const { handle, suspension } = fromDoc(snapshot);
+      if (suspension && addressMark) tx.set(this.suspendedAddresses.doc(addressMark), suspension);
+      tx.delete(this.handles.doc(handle));
       tx.delete(user);
       tx.set(this.deletedSignIns.doc(uid), { deletedAt: new Date(now).toISOString() });
       for (const old of outdated.docs) tx.delete(old.ref);

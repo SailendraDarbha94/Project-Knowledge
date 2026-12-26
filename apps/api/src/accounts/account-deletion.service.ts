@@ -11,6 +11,7 @@ import { ReportStore } from '../moderation/report-store.js';
 import { ProposalStore } from '../proposals/proposal-store.js';
 import { TreeStore } from '../trees/tree-store.js';
 import { AccountStore } from './account-store.js';
+import { addressMark } from './address-mark.js';
 import { SignInDirectory } from './sign-in-directory.js';
 import { confirmedEmail, type Identity } from './token-verifier.js';
 
@@ -28,6 +29,10 @@ export const RECENT_SIGN_IN_MS = 5 * 60 * 1000;
  * stopped halfway be finished by asking again: the account goes only once
  * what it owns is gone, since its id is how that is found, and the sign-in
  * goes last, since without it nobody could ask again.
+ *
+ * One thing outlives a suspended account: the suspension, under a mark of the
+ * address the person signed in with. Otherwise deleting the account and
+ * signing up again would lift what a moderator decided.
  */
 @Injectable()
 export class AccountDeletionService {
@@ -72,7 +77,10 @@ export class AccountDeletionService {
         await this.follows.deleteAllOf(account.id);
         await this.limits.deleteAllOf(account.id);
         await this.accounts.forgetBlocked(account.id);
-        await this.accounts.delete(identity.uid);
+        await this.accounts.delete(
+          identity.uid,
+          identity.email ? addressMark(identity.email) : null,
+        );
       }
       await this.signIns.remove(identity.uid);
     } catch (error) {

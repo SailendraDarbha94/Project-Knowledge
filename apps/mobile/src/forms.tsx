@@ -52,7 +52,14 @@ export function useTask() {
   return { busy, message, run, clear: () => setMessage(null) };
 }
 
-export function Note({ message }: { message: Message }) {
+export function Note({
+  message,
+  children,
+}: {
+  message: Message;
+  /** More of the same sentence, such as a link at its end. */
+  children?: ReactNode;
+}) {
   if (!message) return null;
   return (
     <Text
@@ -61,6 +68,7 @@ export function Note({ message }: { message: Message }) {
       accessibilityLiveRegion="polite"
     >
       {message.text}
+      {children}
     </Text>
   );
 }

@@ -1,7 +1,9 @@
 import { Global, Module } from '@nestjs/common';
 import { AccountsModule } from '../accounts/accounts.module.js';
+import { MailModule } from '../mail/mail.module.js';
 import { ModerationController } from './moderation.controller.js';
 import { ModerationService } from './moderation.service.js';
+import { ReportNotices } from './report-notices.js';
 import { ReportsService } from './reports.service.js';
 import { Subjects } from './subjects.js';
 
@@ -11,9 +13,9 @@ import { Subjects } from './subjects.js';
  */
 @Global()
 @Module({
-  imports: [AccountsModule],
+  imports: [AccountsModule, MailModule],
   controllers: [ModerationController],
-  providers: [ModerationService, ReportsService, Subjects],
+  providers: [ModerationService, ReportsService, ReportNotices, Subjects],
   exports: [ReportsService, Subjects],
 })
 export class ModerationModule {}

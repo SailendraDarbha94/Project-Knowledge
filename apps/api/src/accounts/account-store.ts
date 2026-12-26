@@ -42,8 +42,14 @@ export abstract class AccountStore {
   /**
    * Stores a new account. Resolves to the account already held for that
    * sign-in when there is one, and to null when the handle is taken.
+   *
+   * `addressMark` is the mark of the address the person signs in with (see
+   * `address-mark.ts`). When a suspended account with that mark was deleted,
+   * the new one takes the suspension over, in the same step, and the mark is
+   * forgotten: the suspension is on an account again, where a moderator can
+   * lift it.
    */
-  abstract create(account: Account): Promise<Account | null>;
+  abstract create(account: Account, addressMark?: string | null): Promise<Account | null>;
 
   /** Resolves to null when the handle is taken by someone else. */
   abstract rename(uid: string, handle: string): Promise<Account | null>;
@@ -70,8 +76,13 @@ export abstract class AccountStore {
    * Removes the account and frees its handle, in one step. Remembers for a
    * day that this sign-in was deleted. Removing an account that is not there
    * is not an error.
+   *
+   * A suspension outlives its account: when the account is suspended, the
+   * suspension is kept under `addressMark` in the same step, for `create` to
+   * hand to whoever signs up with that address again. Nothing else about the
+   * person is kept with it.
    */
-  abstract delete(uid: string): Promise<void>;
+  abstract delete(uid: string, addressMark?: string | null): Promise<void>;
 
   /**
    * Whether the account behind this sign-in was deleted lately. Its last
@@ -92,6 +103,8 @@ export class MemoryAccountStore extends AccountStore {
   private readonly byUid = new Map<string, Account>();
   /** Deleted sign-ins, and when each was deleted. */
   private readonly deleted = new Map<string, number>();
+  /** The suspensions of deleted accounts, by the mark of their address. */
+  private readonly leftSuspended = new Map<string, Restriction>();
   private readonly handles = new Set<string>();
 
   async findByUid(uid: string): Promise<Account | null> {
@@ -106,13 +119,16 @@ export class MemoryAccountStore extends AccountStore {
     return [...this.byUid.values()].filter((account) => ids.includes(account.id));
   }
 
-  async create(account: Account): Promise<Account | null> {
+  async create(account: Account, addressMark?: string | null): Promise<Account | null> {
     const existing = this.byUid.get(account.firebaseUid);
     if (existing) return existing;
     if (this.handles.has(account.handle)) return null;
+    const left = addressMark ? this.leftSuspended.get(addressMark) : undefined;
+    const created = left ? { ...account, suspension: { ...left } } : { ...account };
+    if (left) this.leftSuspended.delete(addressMark!);
     this.handles.add(account.handle);
-    this.byUid.set(account.firebaseUid, { ...account });
-    return { ...account };
+    this.byUid.set(account.firebaseUid, created);
+    return { ...created };
   }
 
   async rename(uid: string, handle: string): Promise<Account | null> {
@@ -153,9 +169,12 @@ export class MemoryAccountStore extends AccountStore {
     }
   }
 
-  async delete(uid: string): Promise<void> {
+  async delete(uid: string, addressMark?: string | null): Promise<void> {
     const account = this.byUid.get(uid);
     if (!account) return;
+    if (account.suspension && addressMark) {
+      this.leftSuspended.set(addressMark, { ...account.suspension });
+    }
     const now = Date.now();
     for (const [old, at] of this.deleted) {
       if (at < now - DELETED_SIGN_IN_MS) this.deleted.delete(old);

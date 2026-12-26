@@ -3,6 +3,8 @@
 import {
   DECISION_REASON_CHARS,
   type AccountAction,
+  type ReportCopy,
+  type ReviewedReport,
   type SubjectAction,
   type SubjectBlock,
   type SubjectReview,
@@ -14,6 +16,7 @@ import { formatDay, formatMoment } from '@/lib/format';
 import {
   decideAccount,
   decideSubject,
+  fetchReportCopy,
   fetchReview,
   type SubjectRef,
 } from '@/lib/moderation/api';
@@ -48,6 +51,67 @@ function Blocks({ blocks }: { blocks: SubjectBlock[] }) {
         </article>
       ))}
     </div>
+  );
+}
+
+/**
+ * One report: who said what, and whether the thing still reads as it did
+ * then. When it does not, the copy that was taken with the report is a click
+ * away: it is fetched only when asked for, since a whole tree can be long.
+ */
+function Reported({ report, gone }: { report: ReviewedReport; gone: boolean }) {
+  const { idToken } = useAccount();
+  const [copy, setCopy] = useState<ReportCopy | null>(null);
+  const [open, setOpen] = useState(false);
+  const task = useTask();
+
+  const toggle = () => {
+    if (copy) return setOpen((shown) => !shown);
+    void task.run(async () => {
+      try {
+        setCopy(await fetchReportCopy(await idToken(), report.id));
+        setOpen(true);
+      } catch (error) {
+        throw explainTreeError(error, 'The copy is gone: whoever reported it deleted their account.');
+      }
+    });
+  };
+
+  return (
+    <li className="desk__report">
+      <div className="desk__decision">
+        <div>
+          <small>
+            {report.reporter ? `@${report.reporter}` : 'Somebody'} on{' '}
+            {formatMoment(report.createdAt)}
+          </small>
+          <span>“{report.reason}”</span>
+          <small>
+            {report.copy === 'same'
+              ? 'It reads the same now as it did then.'
+              : report.copy === 'none'
+                ? 'No copy was kept of what it said then.'
+                : gone
+                  ? 'It was deleted since. A copy of what it said then is kept.'
+                  : 'It was changed since. A copy of what it said then is kept.'}
+          </small>
+        </div>
+        {report.copy === 'changed' && (
+          <button type="button" aria-expanded={open} disabled={task.busy} onClick={toggle}>
+            {open ? 'Hide what it said then' : 'What it said then'}
+          </button>
+        )}
+      </div>
+      <Note message={task.message} />
+      {open && copy && (
+        <>
+          <p className="desk__lead">
+            “{copy.title}” as it read on {formatMoment(copy.takenAt)}
+          </p>
+          <Blocks blocks={copy.blocks} />
+        </>
+      )}
+    </li>
   );
 }
 
@@ -164,6 +228,8 @@ export function Review({ subject, onBack }: { subject: SubjectRef; onBack: () =>
   const review = answer.value;
   const current = review?.current;
   const lastReported = review?.reports.at(-1)?.createdAt;
+  const kept = review?.reports.some((report) => report.copy === 'changed');
+  const unkept = review?.reports.some((report) => report.copy === 'none');
 
   return (
     <>
@@ -182,6 +248,7 @@ export function Review({ subject, onBack }: { subject: SubjectRef; onBack: () =>
           {!current && (
             <p className="account__note">
               Its owner deleted it, so there is nothing left to take down.
+              {kept && ' What it said is kept with each report below.'}
             </p>
           )}
           {current?.takenDown && (
@@ -201,15 +268,7 @@ export function Review({ subject, onBack }: { subject: SubjectRef; onBack: () =>
           {review.reports.length > 0 && (
             <ul className="desk__list">
               {review.reports.map((report) => (
-                <li key={report.id} className="desk__decision">
-                  <div>
-                    <small>
-                      {report.reporter ? `@${report.reporter}` : 'Somebody'} on{' '}
-                      {formatMoment(report.createdAt)}
-                    </small>
-                    <span>“{report.reason}”</span>
-                  </div>
-                </li>
+                <Reported key={report.id} report={report} gone={!current} />
               ))}
             </ul>
           )}
@@ -217,10 +276,20 @@ export function Review({ subject, onBack }: { subject: SubjectRef; onBack: () =>
           {current && (
             <>
               <h2>What is on it now</h2>
-              {lastReported && current.changedAt > lastReported && !current.takenDown && (
+              {kept ? (
                 <p className="account__note">
-                  It was changed after the last report, so what people reported may be gone.
+                  It was changed after it was reported. What it said then is kept with the report,
+                  above.
                 </p>
+              ) : (
+                unkept &&
+                lastReported &&
+                current.changedAt > lastReported &&
+                !current.takenDown && (
+                  <p className="account__note">
+                    It was changed after the last report, so what people reported may be gone.
+                  </p>
+                )
               )}
               <Blocks blocks={current.blocks} />
             </>
@@ -228,6 +297,17 @@ export function Review({ subject, onBack }: { subject: SubjectRef; onBack: () =>
 
           <h2>Decide</h2>
           <Decide review={review} onDecided={answer.reload} />
+
+          {review.closed.length > 0 && (
+            <>
+              <h2>Reports of it that were decided about</h2>
+              <ul className="desk__list">
+                {review.closed.map((report) => (
+                  <Reported key={report.id} report={report} gone={!current} />
+                ))}
+              </ul>
+            </>
+          )}
 
           {review.decisions.length > 0 && (
             <>

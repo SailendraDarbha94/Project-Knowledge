@@ -1,4 +1,11 @@
-import type { AccountAction, SubjectAction, SubjectKind } from '@yggdrasil/shared';
+import { createHash } from 'node:crypto';
+import type {
+  AccountAction,
+  ReportCopy,
+  SubjectAction,
+  SubjectBlock,
+  SubjectKind,
+} from '@yggdrasil/shared';
 
 /** What a report or a decision is about. */
 export interface SubjectRef {
@@ -19,16 +26,35 @@ export interface StoredReport {
   reason: string;
   /** Open until a moderator decides about what it reports. */
   status: 'open' | 'closed';
+  /**
+   * The `copyMark` of what the thing said when it was reported, which is kept
+   * beside the report. Null when no copy was kept: the thing was gone that
+   * instant, or the report is older than the copies are.
+   */
+  copyMark: string | null;
   createdAt: string;
 }
+
+/**
+ * A mark that two states of a thing share only when they read the same, to
+ * tell whether something was changed after it was reported.
+ */
+export const copyMark = (thing: { title: string; blocks: readonly SubjectBlock[] }): string =>
+  createHash('sha256')
+    .update(JSON.stringify([thing.title, thing.blocks]))
+    .digest('hex');
 
 /** What a moderator decided, as it is kept. Never changed: undoing a decision is another one. */
 export interface StoredDecision {
   id: string;
   action: SubjectAction | AccountAction;
   reason: string;
-  /** The account ids of the moderator and of whoever it concerns. */
-  moderatorId: string;
+  /**
+   * The account id of the moderator. Null for what no moderator decided: a
+   * suspension that came back with a person who had deleted the account.
+   */
+  moderatorId: string | null;
+  /** The account id of whoever it concerns. */
   accountId: string;
   /** What it was about. Null for a decision about the account itself. */
   subject: (SubjectRef & { title: string }) | null;
@@ -38,10 +64,14 @@ export interface StoredDecision {
 /** Where reports are kept, and what was decided about them. */
 export abstract class ReportStore {
   /**
-   * Stores a report. An account has one per subject: reporting something
-   * again replaces what it said before, so nobody can pile them up.
+   * Stores a report, with the copy of what it is about. An account has one
+   * per subject: reporting something again replaces what it said before, and
+   * the copy that went with it, so nobody can pile them up.
    */
-  abstract put(report: StoredReport): Promise<void>;
+  abstract put(report: StoredReport, copy: ReportCopy | null): Promise<void>;
+
+  /** The copy kept with a report. Null when there is no such report, or none was kept. */
+  abstract copyOf(reportId: string): Promise<ReportCopy | null>;
 
   /** Reports nobody has decided about, the longest waiting first. */
   abstract listOpen(limit: number): Promise<StoredReport[]>;
@@ -59,8 +89,9 @@ export abstract class ReportStore {
   abstract listDecisionsAbout(accountId: string): Promise<StoredDecision[]>;
 
   /**
-   * Removes the reports an account made, those about its things, and what was
-   * decided about it, for when the account is deleted.
+   * Removes the reports an account made, those about its things, the copies
+   * kept with both, and what was decided about it, for when the account is
+   * deleted.
    */
   abstract deleteAllOf(accountId: string): Promise<void>;
 }
@@ -72,14 +103,22 @@ export const oldestFirst = (a: { id: string; createdAt: string }, b: typeof a) =
 export class MemoryReportStore extends ReportStore {
   readonly reports = new Map<string, StoredReport>();
   readonly decisions = new Map<string, StoredDecision>();
+  /** By the id of the report each was taken for. */
+  readonly copies = new Map<string, ReportCopy>();
 
-  async put(report: StoredReport): Promise<void> {
+  async put(report: StoredReport, copy: ReportCopy | null): Promise<void> {
     for (const [id, other] of this.reports) {
       if (other.subjectId === report.subjectId && other.reporterId === report.reporterId) {
-        this.reports.delete(id);
+        this.drop(id);
       }
     }
     this.reports.set(report.id, structuredClone(report));
+    if (copy) this.copies.set(report.id, structuredClone(copy));
+  }
+
+  async copyOf(reportId: string): Promise<ReportCopy | null> {
+    const copy = this.copies.get(reportId);
+    return copy ? structuredClone(copy) : null;
   }
 
   async listOpen(limit: number): Promise<StoredReport[]> {
@@ -110,11 +149,16 @@ export class MemoryReportStore extends ReportStore {
 
   async deleteAllOf(accountId: string): Promise<void> {
     for (const [id, report] of this.reports) {
-      if (report.reporterId === accountId || report.ownerId === accountId) this.reports.delete(id);
+      if (report.reporterId === accountId || report.ownerId === accountId) this.drop(id);
     }
     for (const [id, decision] of this.decisions) {
       if (decision.accountId === accountId) this.decisions.delete(id);
     }
+  }
+
+  private drop(reportId: string): void {
+    this.reports.delete(reportId);
+    this.copies.delete(reportId);
   }
 
   private found<T extends { id: string; createdAt: string }>(

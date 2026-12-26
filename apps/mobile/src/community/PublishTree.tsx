@@ -10,6 +10,7 @@ import {
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { useAccount } from '../account/AccountProvider';
+import { ObjectTo } from '../account/ObjectTo';
 import {
   Actions,
   Field,
@@ -186,6 +187,7 @@ export function PublishTree({
       <Lead>
         A moderator took this tree down on {formatDay(takenDown.since)}. The reason given: “
         {takenDown.reason}” You can still see it, and it cannot be published.
+        <ObjectTo />
       </Lead>
     );
   }

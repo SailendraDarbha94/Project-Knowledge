@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
+import type { ReportCopy } from '@yggdrasil/shared';
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import {
@@ -19,6 +20,7 @@ import { FirestoreLimitStore } from '../src/limits/firestore-limit-store.js';
 import { MemoryLimitStore, type LimitStore } from '../src/limits/limit-store.js';
 import { FirestoreReportStore } from '../src/moderation/firestore-report-store.js';
 import {
+  copyMark,
   MemoryReportStore,
   type ReportStore,
   type StoredDecision,
@@ -339,6 +341,51 @@ function accountStoreContract(open: () => Promise<AccountStore>) {
   it('does not mind deleting an account that never was', async () => {
     await store.delete('uid-nobody');
     expect(await store.wasDeleted('uid-nobody')).toBe(false);
+  });
+
+  it('hands a deleted account’s suspension to whoever signs up with its address, once', async () => {
+    const suspension = { since: '2026-12-01T00:00:00.000Z', reason: 'Spam' };
+    await store.create(account('uid-ada', 'ada'), 'mark-of-ada');
+    await store.setSuspension('uid-ada', suspension);
+    await store.create(account('uid-grace', 'grace'), 'mark-of-grace');
+    await store.delete('uid-ada', 'mark-of-ada');
+    // Nobody suspended this one, so nothing of it stays.
+    await store.delete('uid-grace', 'mark-of-grace');
+
+    const other = account('uid-other', 'other');
+    expect(await store.create(other, 'mark-of-another')).toEqual(other);
+    const again = account('uid-grace-2', 'grace');
+    expect(await store.create(again, 'mark-of-grace')).toEqual(again);
+
+    // A handle that is taken stores nothing, and leaves the suspension waiting.
+    expect(await store.create(account('uid-ada-2', 'other'), 'mark-of-ada')).toBeNull();
+    const back = account('uid-ada-2', 'ada');
+    expect(await store.create(back, 'mark-of-ada')).toEqual({ ...back, suspension });
+    expect(await store.findByUid('uid-ada-2')).toEqual({ ...back, suspension });
+
+    // It is on the account now, where a moderator can lift it, and comes with it no more.
+    await store.setSuspension('uid-ada-2', null);
+    await store.delete('uid-ada-2', 'mark-of-ada');
+    const third = account('uid-ada-3', 'ada');
+    expect(await store.create(third, 'mark-of-ada')).toEqual(third);
+  });
+
+  it('keeps a suspension through any number of deletions', async () => {
+    const suspension = { since: '2026-12-01T00:00:00.000Z', reason: 'Spam' };
+    await store.create(account('uid-ada', 'ada'));
+    await store.setSuspension('uid-ada', suspension);
+    await store.delete('uid-ada', 'mark-of-ada');
+    for (const uid of ['uid-ada-2', 'uid-ada-3']) {
+      expect((await store.create(account(uid, 'ada'), 'mark-of-ada'))?.suspension).toEqual(
+        suspension,
+      );
+      await store.delete(uid, 'mark-of-ada');
+    }
+    // Without a mark there is nothing to go by, and nothing is kept.
+    await store.create(account('uid-cy', 'cy'));
+    await store.setSuspension('uid-cy', suspension);
+    await store.delete('uid-cy');
+    expect((await store.create(account('uid-cy-2', 'cy')))?.suspension).toBeNull();
   });
 }
 
@@ -817,8 +864,25 @@ function reportStoreContract(open: () => Promise<ReportStore>) {
     reporterId,
     reason,
     status: 'open',
+    copyMark: null,
     createdAt: later(),
   });
+  /** What a reported thing said, and the report that says there is such a copy. */
+  const copied = (made: StoredReport, text: string): [StoredReport, ReportCopy] => {
+    const copy: ReportCopy = {
+      title: made.title,
+      takenAt: made.createdAt,
+      blocks: [
+        {
+          part: 'The harbour plan',
+          heading: 'Council asks for bids',
+          date: '2026-03-04',
+          lines: [{ text, date: null, sourceUrl: 'https://example.org/a' }],
+        },
+      ],
+    };
+    return [{ ...made, copyMark: copyMark(copy) }, copy];
+  };
   const decision = (accountId: string, subjectId: string | null): StoredDecision => ({
     id: randomUUID(),
     action: subjectId ? 'take_down' : 'suspend',
@@ -833,7 +897,7 @@ function reportStoreContract(open: () => Promise<ReportStore>) {
     const first = report('tree-1', 'bob', 'Said once');
     const others = [report('tree-1', 'cy', 'By another'), report('tree-2', 'bob', 'Another tree')];
     const latest = report('tree-1', 'bob', 'Said again');
-    for (const each of [first, ...others, latest]) await store.put(each);
+    for (const each of [first, ...others, latest]) await store.put(each, null);
     expect(await store.listOpen(10)).toEqual([...others, latest]);
     expect(await store.listAbout('tree-1')).toEqual([others[0], latest]);
     expect(await store.listAbout('tree-3')).toEqual([]);
@@ -841,7 +905,7 @@ function reportStoreContract(open: () => Promise<ReportStore>) {
 
   it('lists the reports that have waited longest, up to a number', async () => {
     const reports = ['tree-1', 'tree-2', 'tree-3'].map((tree) => report(tree, 'bob'));
-    for (const each of reports) await store.put(each);
+    for (const each of reports) await store.put(each, null);
     expect(await store.listOpen(2)).toEqual(reports.slice(0, 2));
   });
 
@@ -851,7 +915,7 @@ function reportStoreContract(open: () => Promise<ReportStore>) {
       report('tree-1', 'cy'),
       report('tree-2', 'bob'),
     ];
-    for (const each of [one, two, other]) await store.put(each);
+    for (const each of [one, two, other]) await store.put(each, null);
     const decided = decision('the-owner', 'tree-1');
     // One of them was taken back in the meantime.
     await store.decide(decided, [one.id, two.id, 'gone']);
@@ -877,19 +941,66 @@ function reportStoreContract(open: () => Promise<ReportStore>) {
     expect(await store.listDecisionsAbout('cy')).toEqual([]);
   });
 
+  it('keeps a decision that no moderator made', async () => {
+    const returned: StoredDecision = { ...decision('ada', null), moderatorId: null };
+    await store.decide(returned, []);
+    expect(await store.listDecisionsAbout('ada')).toEqual([returned]);
+  });
+
   it('deletes the reports an account made, those about its things, and what was decided', async () => {
-    await store.put(report('tree-1', 'bob', 'Made by Bob'));
-    await store.put({ ...report('tree-2', 'cy', 'About Bob’s tree'), ownerId: 'bob' });
-    const kept = report('tree-3', 'cy', 'Of another owner’s tree');
-    await store.put(kept);
+    const made = copied(report('tree-1', 'bob', 'Made by Bob'), 'Made by Bob');
+    const about = copied(
+      { ...report('tree-2', 'cy', 'About Bob’s tree'), ownerId: 'bob' },
+      'About Bob’s tree',
+    );
+    const kept = copied(report('tree-3', 'cy', 'Of another owner’s tree'), 'Another owner’s');
+    for (const each of [made, about, kept]) await store.put(...each);
     await store.decide(decision('bob', 'tree-2'), []);
     const other = decision('cy', null);
     await store.decide(other, []);
 
     await store.deleteAllOf('bob');
-    expect(await store.listOpen(10)).toEqual([kept]);
+    expect(await store.listOpen(10)).toEqual([kept[0]]);
     expect(await store.listDecisions(10)).toEqual([other]);
+    expect(await store.copyOf(made[0].id)).toBeNull();
+    expect(await store.copyOf(about[0].id)).toBeNull();
+    expect(await store.copyOf(kept[0].id)).toEqual(kept[1]);
     await store.deleteAllOf('bob');
+  });
+
+  it('keeps what a thing said with the report of it, and no longer than the report', async () => {
+    const first = copied(report('tree-1', 'bob'), 'As Bob saw it');
+    const other = copied(report('tree-1', 'cy'), 'As Cy saw it, later');
+    const bare = report('tree-2', 'bob');
+    await store.put(...first);
+    await store.put(...other);
+    await store.put(bare, null);
+
+    expect(await store.listAbout('tree-1')).toEqual([first[0], other[0]]);
+    expect(await store.copyOf(first[0].id)).toEqual(first[1]);
+    expect(await store.copyOf(other[0].id)).toEqual(other[1]);
+    expect(await store.copyOf(bare.id)).toBeNull();
+    expect(await store.copyOf('no-such-report')).toBeNull();
+
+    // Reported again by the same person: the earlier report goes, and its copy with it.
+    const again = copied(report('tree-1', 'bob'), 'As Bob saw it the second time');
+    await store.put(...again);
+    expect(await store.copyOf(first[0].id)).toBeNull();
+    expect(await store.copyOf(again[0].id)).toEqual(again[1]);
+    expect(await store.copyOf(other[0].id)).toEqual(other[1]);
+
+    // A decision closes the report and leaves the copy, for when somebody objects.
+    await store.decide(decision('the-owner', 'tree-1'), [again[0].id]);
+    expect(await store.copyOf(again[0].id)).toEqual(again[1]);
+  });
+
+  it('keeps a copy that is larger than one document holds', { timeout: 60_000 }, async () => {
+    // Nothing a compressor can shorten, and several megabytes of it: more than a full tree.
+    const [made, copy] = copied(report('tree-1', 'bob'), randomBytes(2_400_000).toString('base64'));
+    await store.put(made, copy);
+    expect(await store.copyOf(made.id)).toEqual(copy);
+    await store.deleteAllOf('bob');
+    expect(await store.copyOf(made.id)).toBeNull();
   });
 }
 
@@ -915,6 +1026,29 @@ describe.skipIf(!emulator)('reports kept in Firestore', () => {
     const silenced = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
     expect(await store.listOpen(10)).toEqual([]);
     expect(silenced).toHaveBeenCalledWith(expect.stringContaining('reports/damaged'));
+    silenced.mockRestore();
+  });
+
+  it('reads a report made before copies were kept, and says so of a copy that is damaged', async () => {
+    const { app, db } = freshFirestore();
+    apps.push(app);
+    const old = {
+      kind: 'shared_tree',
+      subjectId: 'tree-1',
+      title: 'Reported',
+      ownerId: 'the-owner',
+      reporterId: 'bob',
+      reason: 'Because',
+      status: 'open',
+      createdAt: '2026-12-01T00:00:00.000Z',
+    };
+    await db.collection('reports').doc('old').set(old);
+    await db.collection('reportCopies').doc('old.0').set({ reportId: 'old', n: 0, of: 2 });
+    const store = new FirestoreReportStore(db);
+    expect(await store.listOpen(10)).toEqual([{ id: 'old', ...old, copyMark: null }]);
+    const silenced = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+    expect(await store.copyOf('old')).toBeNull();
+    expect(silenced).toHaveBeenCalledWith(expect.stringContaining('reports/old'));
     silenced.mockRestore();
   });
 });

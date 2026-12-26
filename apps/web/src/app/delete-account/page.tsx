@@ -33,6 +33,12 @@ export default async function DeleteAccountPage() {
         nothing that says who you were, so that a device still signed in cannot bring the
         account back.
       </p>
+      <p>
+        <strong>Kept if the account is suspended when you delete it:</strong> the suspension,
+        with its date and reason, under a fingerprint of your email address. The address itself
+        is not kept. An account made with that address later starts out suspended, and the
+        fingerprint is then removed.
+      </p>
       <DeleteAccountButton />
       <Link href="/">Back to the world tree</Link>
     </div>

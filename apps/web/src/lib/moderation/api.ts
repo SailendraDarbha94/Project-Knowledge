@@ -5,10 +5,12 @@
 import {
   decisionListSchema,
   moderationQueueSchema,
+  reportCopySchema,
   subjectReviewSchema,
   type AccountDecision,
   type DecisionList,
   type ModerationQueue,
+  type ReportCopy,
   type ReportedSubject,
   type SubjectDecision,
   type SubjectReview,
@@ -34,6 +36,11 @@ export async function fetchDecisions(token: string, before?: string): Promise<De
 /** One reported thing with everything written on it. */
 export async function fetchReview(token: string, subject: SubjectRef): Promise<SubjectReview> {
   return subjectReviewSchema.parse(await call(subjectPath(subject), token));
+}
+
+/** What the thing said at the moment of one report of it. */
+export async function fetchReportCopy(token: string, reportId: string): Promise<ReportCopy> {
+  return reportCopySchema.parse(await call(`moderation/reports/${reportId}/copy`, token));
 }
 
 export async function decideSubject(
