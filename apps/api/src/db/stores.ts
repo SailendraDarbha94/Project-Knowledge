@@ -10,6 +10,8 @@ import { ContentStore, MemoryContentStore } from './content-store.js';
 import { toContent, type Graph } from './content.js';
 import { loadDrafts } from './drafts.js';
 import { FirestoreContentStore } from './firestore-content-store.js';
+import { FirestoreFollowStore } from '../follows/firestore-follow-store.js';
+import { FollowStore, MemoryFollowStore } from '../follows/follow-store.js';
 import { demoGraph } from './seed-data.js';
 import { FirestoreLimitStore } from '../limits/firestore-limit-store.js';
 import { LimitStore, MemoryLimitStore } from '../limits/limit-store.js';
@@ -27,6 +29,7 @@ export interface Stores {
   trees: TreeStore;
   reports: ReportStore;
   community: CommunityStore;
+  follows: FollowStore;
   limits: LimitStore;
   /** For the start-up log: where the data lives. */
   description: string;
@@ -80,6 +83,7 @@ export async function openStores(
       trees: new FirestoreTreeStore(db),
       reports: new FirestoreReportStore(db),
       community: new FirestoreCommunityStore(db),
+      follows: new FirestoreFollowStore(db),
       limits: new FirestoreLimitStore(db),
       description: env.FIRESTORE_EMULATOR_HOST
         ? `the Firestore emulator at ${env.FIRESTORE_EMULATOR_HOST}`
@@ -105,6 +109,7 @@ export async function openStores(
     trees: new MemoryTreeStore(),
     reports: new MemoryReportStore(),
     community: new MemoryCommunityStore(),
+    follows: new MemoryFollowStore(),
     limits: new MemoryLimitStore(),
     description: `memory, with ${
       graph.provenance === 'ai_draft' ? 'the AI-drafted storylines' : 'demo data'

@@ -323,6 +323,101 @@ export const branchNodesQuerySchema = z.object({
 });
 export type BranchNodesQuery = z.infer<typeof branchNodesQuerySchema>;
 
+/*
+ * Following: a signed-in reader names the public storylines they care about,
+ * is told when one has grown, and may have what grew emailed to them once a
+ * day or once a week.
+ */
+
+export const FOLLOW_LIMITS = {
+  /** Storylines one account may follow. */
+  storylines: 50,
+} as const;
+
+/** How often what grew is emailed. A daily one goes out every morning, a weekly one on Monday mornings. */
+export const DIGEST_FREQUENCIES = ['off', 'daily', 'weekly'] as const;
+export const digestFrequencySchema = z.enum(DIGEST_FREQUENCIES);
+export type DigestFrequency = z.infer<typeof digestFrequencySchema>;
+
+/** The hour, by the reader's own clock, at which a digest is sent. */
+export const DIGEST_HOUR = 8;
+
+/** An entry that was there before and has more points now. */
+export const grownEntrySchema = z.object({
+  node: nodeSummarySchema,
+  newPoints: z.number().int().positive(),
+});
+export type GrownEntry = z.infer<typeof grownEntrySchema>;
+
+/**
+ * A storyline the signed-in account follows, with what was added to it since
+ * they last looked: the growth they have not been told about yet.
+ */
+export const followedStorylineSchema = branchStatsSchema.extend({
+  headNode: nodeSummarySchema,
+  followedAt: dateTimeSchema,
+  /** Entries added since then, oldest first. */
+  newEntries: z.array(nodeSummarySchema),
+  /** Older entries that gained points since then, oldest first. */
+  grownEntries: z.array(grownEntrySchema),
+});
+export type FollowedStoryline = z.infer<typeof followedStorylineSchema>;
+
+/** What was added to a storyline, as the three places that say so need it. */
+export type Growth = Pick<FollowedStoryline, 'newEntries' | 'grownEntries'>;
+
+export const hasGrown = (growth: Growth): boolean =>
+  growth.newEntries.length > 0 || growth.grownEntries.length > 0;
+
+/** "2 new entries and 3 new points", or an empty string for a storyline that has not grown. */
+export function growthWords({ newEntries, grownEntries }: Growth): string {
+  const points = grownEntries.reduce((sum, entry) => sum + entry.newPoints, 0);
+  return [
+    newEntries.length > 0 && `${newEntries.length} new ${newEntries.length === 1 ? 'entry' : 'entries'}`,
+    points > 0 && `${points} new ${points === 1 ? 'point' : 'points'}`,
+  ]
+    .filter(Boolean)
+    .join(' and ');
+}
+
+export const digestSettingSchema = z.object({
+  frequency: digestFrequencySchema,
+  /** The reader's time zone, such as `Asia/Kolkata`: a digest goes out by their clock. */
+  timeZone: z.string(),
+  /** When the next one is due. Null while it is off. */
+  nextAt: dateTimeSchema.nullable(),
+});
+export type DigestSetting = z.infer<typeof digestSettingSchema>;
+
+/** `GET /v1/me/follows`: the storylines the account follows, the ones that grew first. */
+export const followListSchema = z.object({
+  items: z.array(followedStorylineSchema),
+  digest: digestSettingSchema,
+  /** Whether this server sends email at all. Where it does not, a digest can be chosen but none arrives. */
+  mail: z.boolean(),
+});
+export type FollowList = z.infer<typeof followListSchema>;
+
+/** Body of `PATCH /v1/me/follows/digest`. */
+export const updateDigestSchema = z.object({
+  frequency: digestFrequencySchema,
+  timeZone: z.string().min(1).max(64),
+});
+export type UpdateDigest = z.infer<typeof updateDigestSchema>;
+
+/** Body of `POST /v1/me/follows/seen`: the storylines whose growth the person has now been told about. */
+export const seenFollowsSchema = z.object({
+  slugs: z.array(slugSchema).min(1).max(FOLLOW_LIMITS.storylines),
+});
+export type SeenFollows = z.infer<typeof seenFollowsSchema>;
+
+/**
+ * Query string of `POST /v1/digests/stop`: the key from the foot of a digest
+ * email, which stops them without a sign-in.
+ */
+export const stopDigestSchema = z.object({ key: z.string().min(1).max(200) });
+export type StopDigest = z.infer<typeof stopDigestSchema>;
+
 /**
  * The tags a drafted storyline may use, and their display names. A fixed list:
  * free-text tags drift into near-duplicates (`war`, `wars`, `conflict`).

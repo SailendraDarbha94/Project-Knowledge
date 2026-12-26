@@ -53,6 +53,9 @@ export const LIMITS = {
   publish: { most: 10, per: 'hour' },
   comment: { most: 20, per: 'hour' },
   like: { most: 120, per: 'hour' },
+  follow: { most: 120, per: 'hour' },
+  /** Stopping the digests from an email, for each network address: nobody is signed in there. */
+  stopDigest: { most: 30, per: 'hour' },
 } as const satisfies Record<string, LimitRule>;
 export type LimitName = keyof typeof LIMITS;
 

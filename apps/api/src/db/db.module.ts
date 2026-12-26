@@ -2,6 +2,8 @@ import { Global, Logger, Module } from '@nestjs/common';
 import { AccountStore } from '../accounts/account-store.js';
 import { CommunityStore } from '../community/community-store.js';
 import { loadEnv } from '../config.js';
+import { FollowStore } from '../follows/follow-store.js';
+import { FollowerCounts } from '../follows/follower-counts.js';
 import { LimitStore } from '../limits/limit-store.js';
 import { ReportStore } from '../moderation/report-store.js';
 import { ProposalStore } from '../proposals/proposal-store.js';
@@ -12,7 +14,7 @@ import { openStores, type Stores } from './stores.js';
 
 const STORES = Symbol('STORES');
 
-/** Where the data lives. Features ask for `ContentService`, `AccountStore`, `ProposalStore`, `TreeStore`, `CommunityStore`, `ReportStore` or `LimitStore`, never for Firestore itself. */
+/** Where the data lives. Features ask for `ContentService`, `AccountStore`, `ProposalStore`, `TreeStore`, `CommunityStore`, `FollowStore`, `ReportStore` or `LimitStore`, never for Firestore itself. */
 @Global()
 @Module({
   providers: [
@@ -30,11 +32,15 @@ const STORES = Symbol('STORES');
     { provide: TreeStore, useFactory: (stores: Stores) => stores.trees, inject: [STORES] },
     { provide: ReportStore, useFactory: (stores: Stores) => stores.reports, inject: [STORES] },
     { provide: CommunityStore, useFactory: (stores: Stores) => stores.community, inject: [STORES] },
+    { provide: FollowStore, useFactory: (stores: Stores) => stores.follows, inject: [STORES] },
     { provide: LimitStore, useFactory: (stores: Stores) => stores.limits, inject: [STORES] },
     ContentService,
+    FollowerCounts,
   ],
   exports: [
     ContentService,
+    FollowerCounts,
+    FollowStore,
     AccountStore,
     ProposalStore,
     TreeStore,

@@ -38,6 +38,7 @@ class FakeVerifier extends TokenVerifier {
 }
 
 class FakeMailer extends Mailer {
+  readonly configured = true;
   readonly sent: Mail[] = [];
   working = true;
 
@@ -446,10 +447,25 @@ describe('email through a mail server', () => {
 
   it('says when a message did not go out, and sends nothing without a mail server', async () => {
     const server = await mailServer(false);
+    expect(new SmtpMailer().configured).toBe(true);
     expect(await new SmtpMailer().send(mail)).toBe(false);
     await server.close();
     vi.unstubAllEnvs();
+    expect(new SmtpMailer().configured).toBe(false);
     expect(await new SmtpMailer().send(mail)).toBe(false);
+  });
+
+  it('tells a mail program how to stop email that keeps coming, and only that kind', async () => {
+    const unsubscribe = 'https://tree.example/api/v1/digests/stop?key=someone.secret';
+    const server = await mailServer(true);
+    expect(await new SmtpMailer().send({ ...mail, unsubscribe })).toBe(true);
+    expect(await new SmtpMailer().send(mail)).toBe(true);
+    await server.close();
+    // A long header is folded over two lines on its way out.
+    const said = server.got.join('').replace(/\r\n[ \t]+/g, ' ');
+    expect(said).toContain(`List-Unsubscribe: <${unsubscribe}>`);
+    expect(said).toContain('List-Unsubscribe-Post: List-Unsubscribe=One-Click');
+    expect(said.match(/List-Unsubscribe:/g)).toHaveLength(1);
   });
 
   it('starts only with a complete set of settings', () => {

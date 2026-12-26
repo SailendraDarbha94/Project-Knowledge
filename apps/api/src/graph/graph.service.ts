@@ -15,6 +15,7 @@ import type {
   Realm,
   RealmSlug,
   Tag,
+  TagBranch,
   TagBranches,
   TagBranchesQuery,
   TreeSnapshot,
@@ -25,6 +26,7 @@ import { z } from 'zod';
 import { ascending, descending, type ContentIndex } from '../db/content-index.js';
 import type { ContentNode, Storyline } from '../db/content.js';
 import { ContentService } from '../db/content.service.js';
+import { FollowerCounts } from '../follows/follower-counts.js';
 
 /**
  * Every tree is capped so its payload and draw calls stay bounded however
@@ -91,19 +93,20 @@ const ref = (index: ContentIndex, storyline: Storyline): BranchRef => ({
 const recent = (storyline: Storyline) =>
   storyline.nodes.slice(-TREE_NODES_PER_BRANCH).reverse();
 
-function sortValue(storyline: Storyline, sort: BranchSort): number {
+function sortValue(storyline: Storyline, sort: BranchSort, watchers: number): number {
   if (sort === 'entries') return storyline.nodes.length;
-  if (sort === 'watchers') return storyline.watcherCount;
+  if (sort === 'watchers') return watchers;
   return storyline.updates7d;
 }
 
-function stats(index: ContentIndex, storyline: Storyline) {
+/** `watchers` is how many follow the storyline: that is counted apart from the content. */
+function statsOf(index: ContentIndex, storyline: Storyline, watchers: number) {
   return {
     ...ref(index, storyline),
     status: storyline.status,
     tags: index.tagsOf(storyline),
     nodeCount: storyline.nodes.length,
-    watcherCount: storyline.watcherCount,
+    watcherCount: watchers,
     updates7d: storyline.updates7d,
     lastActivityAt: storyline.lastActivityAt,
     headNodeId: head(storyline).id,
@@ -156,7 +159,31 @@ export function writtenStats(storyline: WrittenBranch): BranchStats {
  */
 @Injectable()
 export class GraphService {
-  constructor(private readonly content: ContentService) {}
+  constructor(
+    private readonly content: ContentService,
+    private readonly followers: FollowerCounts,
+  ) {}
+
+  /**
+   * How many watch a storyline: the accounts that follow it, on top of what
+   * the content itself claims, which is nothing except in the demo fixture.
+   */
+  private watchers(storyline: Storyline): number {
+    return storyline.watcherCount + this.followers.of(storyline.slug);
+  }
+
+  private stats(index: ContentIndex, storyline: Storyline) {
+    return statsOf(index, storyline, this.watchers(storyline));
+  }
+
+  /** One storyline as a list shows it: its numbers and its newest entry. Null for one that is not there. */
+  card(slug: string): TagBranch | null {
+    const index = this.content.current();
+    const storyline = index.storyline(slug);
+    return storyline
+      ? { ...this.stats(index, storyline), headNode: summary(head(storyline)) }
+      : null;
+  }
 
   /** Every realm that has storylines. */
   async listRealms(): Promise<Realm[]> {
@@ -286,7 +313,7 @@ export class GraphService {
         .filter((storyline) => storyline.status !== 'merged')
         .sort((a, b) => place(a) - place(b) || ascending(a.title, b.title) || ascending(a.id, b.id))
         .slice(0, BRANCH_LIST)
-        .map((storyline) => stats(index, storyline)),
+        .map((storyline) => this.stats(index, storyline)),
     };
   }
 
@@ -341,7 +368,7 @@ export class GraphService {
       personal: about.personal,
       realms: index.realms(),
       branches: placed.map(({ storyline, attachToNodeId }) => ({
-        ...stats(index, storyline),
+        ...this.stats(index, storyline),
         attachToNodeId,
         nodes: recent(storyline).map(summary),
       })),
@@ -396,7 +423,7 @@ export class GraphService {
     const page = rows.slice(0, limit);
 
     return {
-      ...stats(index, storyline),
+      ...this.stats(index, storyline),
       nodes: page.map(summary),
       nextBefore: rows.length > limit ? page.at(-1)!.seq : null,
     };
@@ -461,7 +488,8 @@ export class GraphService {
     const tag = index.tag(slug);
     if (!tag) throw new NotFoundException(`No tag "${slug}"`);
 
-    const value = (storyline: Storyline) => sortValue(storyline, query.sort);
+    const value = (storyline: Storyline) =>
+      sortValue(storyline, query.sort, this.watchers(storyline));
     const rank = (storyline: Storyline): 0 | 1 =>
       query.realm && index.realmOf(storyline) !== query.realm ? 1 : 0;
     const after = query.cursor ? decodeCursor(query.cursor) : null;
@@ -485,7 +513,7 @@ export class GraphService {
       realm: query.realm ?? null,
       sort: query.sort,
       items: page.map((storyline) => ({
-        ...stats(index, storyline),
+        ...this.stats(index, storyline),
         headNode: summary(head(storyline)),
       })),
       nextCursor:

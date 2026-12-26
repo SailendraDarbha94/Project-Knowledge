@@ -17,6 +17,7 @@ import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { toContent } from '../src/db/content.js';
 import { demoGraph } from '../src/db/seed-data.js';
+import { FollowStore } from '../src/follows/follow-store.js';
 import { ReportStore, type MemoryReportStore } from '../src/moderation/report-store.js';
 import { ProposalStore } from '../src/proposals/proposal-store.js';
 import { TreeStore } from '../src/trees/tree-store.js';
@@ -43,6 +44,10 @@ class FakeSignIns extends SignInDirectory {
   async remove(uid: string): Promise<void> {
     if (this.broken) throw new Error('Firebase went away');
     this.removed.push(uid);
+  }
+
+  async confirmedEmail(): Promise<string | null> {
+    return null;
   }
 }
 
@@ -191,6 +196,25 @@ describe('deleting an account', () => {
       commentCount: 0,
     });
     expect((await call('GET', `/community/${his}/comments`)).body.items).toEqual([]);
+  });
+
+  it('removes what the person followed, and counts them no longer among a storyline’s followers', async () => {
+    const follows = app.get(FollowStore);
+    const una = await person('uid-una');
+    const vic = await person('uid-vic');
+    const slug = toContent(demoGraph).storylines.find((each) => each.status === 'active')!.slug;
+    for (const uid of ['uid-una', 'uid-vic']) {
+      expect((await call('PUT', `/me/follows/${slug}`, uid)).status).toBe(200);
+    }
+    await call('PATCH', '/me/follows/digest', 'uid-una', { frequency: 'daily', timeZone: 'UTC' });
+    expect((await follows.counts()).get(slug)).toBe(2);
+
+    expect((await call('DELETE', '/me', 'uid-una')).status).toBe(204);
+
+    expect(await follows.find(una.me.id)).toBeNull();
+    expect((await follows.counts()).get(slug)).toBe(1);
+    expect(Object.keys((await follows.find(vic.me.id))!.storylines)).toEqual([slug]);
+    await call('DELETE', '/me', 'uid-vic');
   });
 
   it('removes the invitations to the person’s confirmed address, and only then', async () => {
