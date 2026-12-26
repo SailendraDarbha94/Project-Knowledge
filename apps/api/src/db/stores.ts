@@ -19,6 +19,8 @@ import { FirestoreReportStore } from '../moderation/firestore-report-store.js';
 import { MemoryReportStore, ReportStore } from '../moderation/report-store.js';
 import { FirestoreProposalStore } from '../proposals/firestore-proposal-store.js';
 import { MemoryProposalStore, ProposalStore } from '../proposals/proposal-store.js';
+import { FirestoreRecapStore } from '../recaps/firestore-recap-store.js';
+import { MemoryRecapStore, RecapStore } from '../recaps/recap-store.js';
 import { FirestoreTreeStore } from '../trees/firestore-tree-store.js';
 import { MemoryTreeStore, TreeStore } from '../trees/tree-store.js';
 
@@ -31,6 +33,7 @@ export interface Stores {
   community: CommunityStore;
   follows: FollowStore;
   limits: LimitStore;
+  recaps: RecapStore;
   /** For the start-up log: where the data lives. */
   description: string;
   /** Lets a one-off command exit. The API itself runs until it is stopped. */
@@ -85,6 +88,7 @@ export async function openStores(
       community: new FirestoreCommunityStore(db),
       follows: new FirestoreFollowStore(db),
       limits: new FirestoreLimitStore(db),
+      recaps: new FirestoreRecapStore(db),
       description: env.FIRESTORE_EMULATOR_HOST
         ? `the Firestore emulator at ${env.FIRESTORE_EMULATOR_HOST}`
         : `Firestore in project "${env.FIREBASE_PROJECT_ID}"`,
@@ -111,6 +115,7 @@ export async function openStores(
     community: new MemoryCommunityStore(),
     follows: new MemoryFollowStore(),
     limits: new MemoryLimitStore(),
+    recaps: new MemoryRecapStore(),
     description: `memory, with ${
       graph.provenance === 'ai_draft' ? 'the AI-drafted storylines' : 'demo data'
     } (set DATABASE=firestore to keep accounts across restarts)`,

@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { TREE_CROSS_LINKS } from '@yggdrasil/shared';
 import type {
   BranchDetail,
   BranchList,
@@ -8,6 +9,7 @@ import type {
   BranchStats,
   BranchSummary,
   Crossing,
+  CrossLink,
   NodeDetail,
   NodeSummary,
   PersonalMark,
@@ -27,6 +29,7 @@ import { ascending, descending, type ContentIndex } from '../db/content-index.js
 import type { ContentNode, Storyline } from '../db/content.js';
 import { ContentService } from '../db/content.service.js';
 import { FollowerCounts } from '../follows/follower-counts.js';
+import { RecapsService } from '../recaps/recaps.service.js';
 
 /**
  * Every tree is capped so its payload and draw calls stay bounded however
@@ -113,6 +116,12 @@ function statsOf(index: ContentIndex, storyline: Storyline, watchers: number) {
   };
 }
 
+/** Strongest first, and no more than a tree may send out; the id breaks ties so the order never wobbles. */
+const strongest = (links: CrossLink[]): CrossLink[] =>
+  links
+    .sort((a, b) => b.weight - a.weight || ascending(a.id, b.id))
+    .slice(0, TREE_CROSS_LINKS);
+
 /** The share of an entry's overlay that one cause its owner named takes. */
 const CAUSE_WEIGHT = 0.25;
 
@@ -162,6 +171,7 @@ export class GraphService {
   constructor(
     private readonly content: ContentService,
     private readonly followers: FollowerCounts,
+    private readonly recaps: RecapsService,
   ) {}
 
   /**
@@ -253,24 +263,41 @@ export class GraphService {
     const shown = new Set(branches.flatMap((branch) => branch.nodes.map((node) => node.id)));
     const influences = [...tree.influences];
     const crossings = [...tree.crossings];
+    const crossLinks = [...tree.crossLinks];
     for (const node of written.flatMap((storyline) => storyline.nodes)) {
       if (!shown.has(node.id)) continue;
       for (const cause of node.causes) {
         if (shown.has(cause)) influences.push(causeLink(cause, node.id));
       }
-      // A cause whose storyline is not on the tree marks the entry, as a link between realms does.
-      const elsewhere = node.causes
-        .map((cause) => index.locate(cause)?.storyline)
-        .filter((from) => from && !tree.branches.some((branch) => branch.slug === from.slug))
-        .map((from) => index.realmOf(from!))
-        .find((realm) => realm !== null);
-      if (elsewhere) crossings.push({ nodeId: node.id, realm: elsewhere });
+      // A cause whose storyline is not on the tree marks the entry and is
+      // linked to where it lives, as a link between realms is.
+      const elsewhere = node.causes.flatMap((cause) => {
+        const from = index.locate(cause);
+        const realm = from && index.realmOf(from.storyline);
+        if (!realm || tree.branches.some((branch) => branch.slug === from.storyline.slug)) {
+          return [];
+        }
+        const { id, weight, summary: note } = causeLink(cause, node.id);
+        return {
+          id,
+          nodeId: node.id,
+          direction: 'in' as const,
+          weight,
+          summary: note,
+          realm,
+          branch: ref(index, from.storyline),
+          node: summary(from.node),
+        };
+      });
+      if (elsewhere.length > 0) crossings.push({ nodeId: node.id, realm: elsewhere[0].realm });
+      crossLinks.push(...elsewhere);
     }
     return {
       ...tree,
       branches,
       influences,
       crossings,
+      crossLinks: strongest(crossLinks),
       provenance: [...new Set([...tree.provenance, 'personal' as const])].sort(),
     };
   }
@@ -382,6 +409,11 @@ export class GraphService {
           summary: text,
         })),
       crossings: this.crossings(index, shown),
+      crossLinks: this.crossLinks(
+        index,
+        shown,
+        new Set(placed.map(({ storyline }) => storyline.slug)),
+      ),
       tags: about.tags,
       provenance: [...new Set([...shown.values()].map((node) => node.provenance))].sort(),
     };
@@ -411,6 +443,45 @@ export class GraphService {
     return crossings;
   }
 
+  /**
+   * The links that leave a tree for another realm's. One end is a node the
+   * tree shows; the other is an event of a storyline that lives in a
+   * different realm and is not on the tree at all, so there is a tree of its
+   * own to lead to. A link to an older entry of a storyline that is on the
+   * tree is only marked: see `crossings`.
+   */
+  private crossLinks(
+    index: ContentIndex,
+    shown: ReadonlyMap<string, ContentNode>,
+    onTree: ReadonlySet<string>,
+  ): CrossLink[] {
+    const links: CrossLink[] = [];
+    for (const node of shown.values()) {
+      const home = index.realmOf(index.locate(node.id)!.storyline);
+      const ends = [
+        ...index.outgoing(node.id).map((link) => ({ link, direction: 'out' as const, other: link.toNodeId })),
+        ...index.incoming(node.id).map((link) => ({ link, direction: 'in' as const, other: link.fromNodeId })),
+      ];
+      for (const { link, direction, other } of ends) {
+        if (shown.has(other)) continue;
+        const far = index.locate(other)!;
+        const realm = index.realmOf(far.storyline);
+        if (realm === null || realm === home || onTree.has(far.storyline.slug)) continue;
+        links.push({
+          id: link.id,
+          nodeId: node.id,
+          direction,
+          weight: link.weight,
+          summary: link.summary,
+          realm,
+          branch: ref(index, far.storyline),
+          node: summary(far.node),
+        });
+      }
+    }
+    return strongest(links);
+  }
+
   async getBranch(slug: string, query: BranchNodesQuery): Promise<BranchDetail> {
     const index = this.content.current();
     const storyline = index.storyline(slug);
@@ -426,6 +497,7 @@ export class GraphService {
       ...this.stats(index, storyline),
       nodes: page.map(summary),
       nextBefore: rows.length > limit ? page.at(-1)!.seq : null,
+      recap: this.recaps.offered(storyline),
     };
   }
 

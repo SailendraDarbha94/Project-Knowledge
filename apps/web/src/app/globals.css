@@ -177,6 +177,112 @@ button {
   content: '◯ ';
 }
 
+/* The same, where a thread runs from the node to the event it names. */
+.node-label__crossing--thread {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-height: 1.35;
+}
+
+.node-label__crossing--thread::before {
+  content: '⟶ ';
+}
+
+/* The name of a neighbouring realm's tree, which stands small beside this one. */
+.realm-label {
+  position: absolute;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 9px;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: color-mix(in oklab, var(--realm) 70%, white);
+  text-shadow: 0 0 12px rgba(0, 0, 0, 0.9);
+  opacity: 0.78;
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+
+.realm-label--below {
+  translate: -50% 0;
+}
+
+.realm-label--above {
+  translate: -50% -100%;
+  /* On an upright screen two of these stand side by side. */
+  max-width: 132px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
+}
+
+.realm-label span {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: none;
+  color: var(--color-mute);
+}
+
+.realm-label:hover,
+.realm-label[data-active],
+.realm-label:focus-visible {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+.realm-label[data-hidden] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.realm-label[data-hidden]:focus-visible {
+  opacity: 1;
+}
+
+/* An event on a neighbouring tree, at the far end of a thread. */
+.far-label {
+  max-width: 264px;
+  transition: opacity 0.2s;
+}
+
+.far-label[data-hidden] {
+  opacity: 0;
+  animation: none;
+}
+
+.far-label[data-hidden]:focus-visible {
+  opacity: 1;
+}
+
+.far-label__where {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: color-mix(in oklab, var(--realm) 75%, white);
+}
+
+.far-label__why {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--color-mute);
+}
+
 .tag-label {
   position: absolute;
   pointer-events: auto;
@@ -545,6 +651,131 @@ button {
 
 .branch-panel .timeline a:hover {
   color: color-mix(in oklab, var(--branch) 60%, white);
+}
+
+/* "Catch me up": a recap of the storyline, opened from its panel. */
+.recap-button {
+  align-self: flex-start;
+  padding: 5px 13px;
+  border: 1px solid color-mix(in oklab, var(--branch) 55%, transparent);
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: color-mix(in oklab, var(--branch) 30%, white);
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+
+.recap-button::before {
+  content: '✦ ';
+  color: var(--branch);
+}
+
+.recap-button:hover,
+.recap-button[data-open] {
+  border-color: var(--branch);
+  background: color-mix(in oklab, var(--branch) 12%, transparent);
+}
+
+/* Under the buttons, across the panel. */
+.recap {
+  flex-basis: 100%;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--line);
+  border-left: 2px solid color-mix(in oklab, var(--branch) 70%, transparent);
+  border-radius: 4px 12px 12px 4px;
+  background: var(--glass);
+}
+
+.recap h3 {
+  margin-bottom: 4px;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--branch) 72%, white);
+}
+
+.recap h3:not(:first-child) {
+  margin-top: 14px;
+}
+
+.recap p {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 1.42;
+}
+
+.recap ol {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+/* What a statement rests on: its entries by date, then their sources by name. */
+.recap__backing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 3px;
+  font-size: 12px;
+}
+
+.recap__backing a:not(.source) {
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in oklab, var(--branch) 60%, white);
+}
+
+.recap__backing a:not(.source):hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.recap__backing .source {
+  font-size: 1em;
+}
+
+.recap .recap__about,
+.recap .recap__writing,
+.recap .recap__failed {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-mute);
+}
+
+.recap .recap__about {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.recap .recap__writing {
+  animation: recap-writing 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes recap-writing {
+  from {
+    opacity: 0.55;
+  }
+}
+
+.recap .recap__failed {
+  color: #ffd2cc;
+}
+
+.recap__again {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: #fff3d6;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recap .recap__writing {
+    animation: none;
+  }
 }
 
 /* ───────────── Node overlay ───────────── */
@@ -2173,6 +2404,11 @@ button {
   font-size: 12.5px;
   line-height: 1.5;
   color: var(--color-mute);
+}
+
+/* An open recap goes under it: what grew is the shorter thing to read. */
+.branch-panel__actions > .recap {
+  order: 2;
 }
 
 .follow-note strong {

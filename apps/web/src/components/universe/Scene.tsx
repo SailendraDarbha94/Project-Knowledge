@@ -3,9 +3,24 @@
 import { Canvas } from '@react-three/fiber';
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
 import type { TreeSnapshot } from '@yggdrasil/shared';
-import { focusFromPath, FOV, layoutTree, lighting, type Hover } from '@yggdrasil/tree';
+import {
+  focusFromPath,
+  FOV,
+  layoutTree,
+  lighting,
+  shapeOf,
+  type Hover,
+  type TreeShape,
+} from '@yggdrasil/tree';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import type { Group } from 'three';
 import { useNodeOrder, useSparkles } from '@/components/account/AccountProvider';
 import { Backdrop } from './Backdrop';
@@ -14,6 +29,20 @@ import { FramePacer } from './FramePacer';
 import { LabelProjector, Labels, type LabelRegistry } from './Labels';
 import { useLowPower } from './power';
 import { WorldTree } from './WorldTree';
+
+function onResize(changed: () => void) {
+  window.addEventListener('resize', changed);
+  return () => window.removeEventListener('resize', changed);
+}
+
+/** Whether the window is wider than it is high, which decides where neighbouring trees stand. */
+function useTreeShape(): TreeShape {
+  return useSyncExternalStore(
+    onResize,
+    () => shapeOf(window.innerWidth, window.innerHeight),
+    () => 'wide',
+  );
+}
 
 /**
  * The persistent 3D world. It lives in the root layout, so it stays mounted
@@ -26,7 +55,8 @@ export default function Scene({ tree }: { tree: TreeSnapshot }) {
   const order = useNodeOrder();
   const sparkles = useSparkles();
   const power = useLowPower();
-  const layout = useMemo(() => layoutTree(tree, order), [tree, order]);
+  const shape = useTreeShape();
+  const layout = useMemo(() => layoutTree(tree, order, shape), [tree, order, shape]);
   const light = useMemo(() => lighting(layout, focus), [layout, focus]);
   const navigate = useCallback((href: string) => router.push(href), [router]);
 

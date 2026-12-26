@@ -231,8 +231,12 @@ function World() {
     [],
   );
   const openHit = useCallback(
-    (hit: Hit) => go({ type: 'open', focus: focusOn(hit, last.current?.shown.tree) }),
-    [],
+    (hit: Hit) => {
+      // A touch on a neighbouring realm's small tree goes to that realm's own.
+      if (hit.kind === 'realm') chooseRealm(hit.slug);
+      else go({ type: 'open', focus: focusOn(hit, last.current?.shown.tree) });
+    },
+    [chooseRealm],
   );
 
   /**
@@ -431,7 +435,11 @@ function World() {
             <>
               <Text style={styles.hintStrong}>{REALMS[tree.realm].name}</Text> ·{' '}
               {REALMS[tree.realm].about}
-              {tree.crossings.length > 0 ? ' · a ring marks a link into another realm' : ''}
+              {tree.crossLinks.length > 0
+                ? ' · a thread that leaves the tree leads to a linked event in another realm'
+                : tree.crossings.length > 0
+                  ? ' · a ring marks a link into another realm'
+                  : ''}
             </>
           ) : (
             'Every thread is a story unfolding · every light a moment · every root a tag · tap one to open it'

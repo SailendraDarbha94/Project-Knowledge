@@ -35,6 +35,7 @@ const tree: TreeSnapshot = {
   branches: [written('one', ['b', 'a']), written('two', ['c'])],
   influences: [],
   crossings: [],
+  crossLinks: [],
   tags: [],
 };
 
