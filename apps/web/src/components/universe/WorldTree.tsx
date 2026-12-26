@@ -3,7 +3,8 @@
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { AdditiveBlending, Color, MathUtils, type Group } from 'three';
-import { entryHref, storylineHref, tagHref } from '@/lib/links';
+import type { RealmSlug } from '@yggdrasil/shared';
+import { entryHref, storylineHref, tagHref, treeHref } from '@/lib/links';
 import {
   ambientLevel,
   glowTexture,
@@ -29,6 +30,10 @@ const CLICK_SLOP_PX = 4;
 
 function hrefOf({ kind, key }: Target, layout: TreeLayout): string {
   if (kind === 'root') return tagHref(key, layout.realm);
+  // A neighbouring tree leads to its realm, and an event on it to that event,
+  // which its own realm's tree then takes over to show.
+  if (kind === 'realm') return treeHref(key as RealmSlug);
+  if (kind === 'far') return entryHref(key, layout.farById.get(key)!.branch);
   if (kind === 'branch') {
     return storylineHref(layout.branchBySlug.get(key)!.branch, layout.personal);
   }

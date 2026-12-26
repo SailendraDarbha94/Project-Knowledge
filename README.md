@@ -9,6 +9,14 @@ Storylines are grouped into realms (War and conflict, Technology, Economy), each
 tree of its own at `/r/<realm>`. The landing page is the "Now" tree: the most recently
 active storylines of every realm.
 
+Where an event in one realm shaped an event in another, a glowing thread joins the two.
+Beside a realm's tree the other realm's tree stands small (above it, on a phone held
+upright), carrying only the storylines and events that are linked. The thread runs from
+the node here to the event there and turns from one storyline's colour to the other's.
+Pointing at the event over there says what it is and why the two are related; clicking
+it, or the small tree's name, goes to it on its own tree. On the Now tree both ends are
+on the same tree, and a link between two realms is drawn thicker than one inside a realm.
+
 The name and the `@yggdrasil/*` package scope are placeholders.
 
 ## Run it

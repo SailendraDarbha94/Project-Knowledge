@@ -1,6 +1,6 @@
 import { Canvas, useThree } from '@react-three/fiber';
 import type { NodeOrder, TreeSnapshot } from '@yggdrasil/shared';
-import { FOV, layoutTree, lighting, type Focus, type TreeLayout } from '@yggdrasil/tree';
+import { FOV, layoutTree, lighting, shapeOf, type Focus, type TreeLayout } from '@yggdrasil/tree';
 import {
   useEffect,
   useMemo,
@@ -15,6 +15,7 @@ import {
   PanResponder,
   Platform,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import type { Group } from 'three';
@@ -112,7 +113,11 @@ export function TreeScene({
   covered: Covered;
   onOpen: (hit: Hit) => void;
 }) {
-  const layout = useMemo(() => layoutTree(tree, order), [tree, order]);
+  // The screen's own shape, not what a panel leaves of it: the neighbouring
+  // trees must not move when a panel comes up.
+  const screen = useWindowDimensions();
+  const shape = shapeOf(screen.width, screen.height);
+  const layout = useMemo(() => layoutTree(tree, order, shape), [tree, order, shape]);
   const light = useMemo(() => lighting(layout, focus), [layout, focus]);
   const controls = useMemo(createControls, []);
   const labels = useMemo<LabelRegistry>(() => new Map(), []);
