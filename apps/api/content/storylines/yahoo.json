@@ -142,7 +142,10 @@
         {
           "date": "2013-05-20",
           "text": "Yahoo announced it would buy the blogging platform Tumblr for about $1.1 billion, mostly in cash.",
-          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0001011006/000119312513227769/d541686dex991.htm"
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0001011006/000119312513227769/d541686dex991.htm",
+          "otherSourceUrls": [
+            "https://thenextweb.com/news/done-deal-yahoo-acquires-blogging-platform-tumblr-for-approximately-1-1-billion?awesm=tnw.to_c0YOO"
+          ]
         },
         {
           "date": null,
@@ -171,7 +174,10 @@
         {
           "date": "2016-09-22",
           "text": "Yahoo said that data from at least 500 million accounts had been stolen in late 2014. It said the theft was by a state-sponsored actor.",
-          "sourceUrl": "https://en.wikipedia.org/wiki/Yahoo_data_breaches"
+          "sourceUrl": "https://en.wikipedia.org/wiki/Yahoo_data_breaches",
+          "otherSourceUrls": [
+            "https://techcrunch.com/2016/09/22/yahoo-confirms-state-sponsored-attacker-stole-personal-data-of-at-least-500-million-users"
+          ]
         },
         {
           "date": "2016-12-14",
@@ -186,7 +192,10 @@
         {
           "date": "2017-06-13",
           "text": "Verizon completed the purchase of Yahoo's core business for about $4.48 billion. It combined Yahoo with AOL in a new unit called Oath.",
-          "sourceUrl": "https://fortune.com/2017/06/13/verizon-closes-yahoo-acquisition/"
+          "sourceUrl": "https://fortune.com/2017/06/13/verizon-closes-yahoo-acquisition/",
+          "otherSourceUrls": [
+            "https://www.mobileworldlive.com/home-banner/verizon-completes-yahoo-deal-launches-oath/"
+          ]
         },
         {
           "date": "2017-10-03",

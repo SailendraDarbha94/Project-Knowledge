@@ -46,7 +46,10 @@
         {
           "date": "2022-10-07",
           "text": "The US Commerce Department's Bureau of Industry and Security announced rules limiting China's access to high-end computing chips and to chipmaking equipment. Licences became required for certain exports.",
-          "sourceUrl": "https://www.bis.gov/press-release/commerce-implements-new-export-controls-advanced-computing-semiconductor-manufacturing-items-peoples"
+          "sourceUrl": "https://www.bis.gov/press-release/commerce-implements-new-export-controls-advanced-computing-semiconductor-manufacturing-items-peoples",
+          "otherSourceUrls": [
+            "https://www.gibsondunn.com/us-new-export-controls-on-china-for-semi-conductor-manufacturing-technology-advanced-semiconductors-in-new-phase-strategic-tech-competition/"
+          ]
         },
         {
           "date": "2022-10-07",
@@ -233,7 +236,10 @@
         {
           "date": "2026-11-17",
           "text": "Nvidia reported quarterly revenue of $115.8 billion, up 103 percent on a year earlier, with data-centre sales of $107.6 billion. It guided to about $130 billion for the next quarter.",
-          "sourceUrl": "https://www.thestar.com.my/news/world/2026/11/18/nvidia039s-q3-revenue-surges-103-pct-as-ai-demand-drives-growth"
+          "sourceUrl": "https://www.thestar.com.my/news/world/2026/11/18/nvidia039s-q3-revenue-surges-103-pct-as-ai-demand-drives-growth",
+          "otherSourceUrls": [
+            "https://www.ibtimes.com/nvidia-record-revenue-130-billion-outlook-china-3809889"
+          ]
         },
         {
           "date": "2026-11-18",

@@ -532,9 +532,10 @@ the app.
   themselves.
 - **"3 outlets agree"** appears on a point that names more than one outlet for the same
   fact. A point carries those in `otherSourceUrls`, beside the `sourceUrl` it rests on.
-  The storylines drafted so far have one source for each point, so today agreement
-  shows for an entry as a whole and not yet point by point; the brief for drafting and
-  fact-checking agents now asks for second sources.
+  A first research pass (December 2026) added further outlets to 82 of the 486 drafted
+  points, in every storyline; a page was added only after opening it and finding the
+  point's event, date and numbers there. Most points still have one source, and the
+  brief for drafting and fact-checking agents asks for second sources.
 
 The meter counts and names. It does not say that a page is right, or that it says what
 the point claims: that is what review is for (below).

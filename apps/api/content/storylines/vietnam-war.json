@@ -193,7 +193,10 @@
         {
           "date": "1968-03-31",
           "text": "Johnson limits the bombing of North Vietnam to areas south of the 20th parallel, calls for peace talks and announces he will not seek re-election.",
-          "sourceUrl": "https://www.history.com/topics/vietnam-war/tet-offensive"
+          "sourceUrl": "https://www.history.com/topics/vietnam-war/tet-offensive",
+          "otherSourceUrls": [
+            "https://history.state.gov/historicaldocuments/frus1964-68v06/d169"
+          ]
         }
       ],
       "media": [

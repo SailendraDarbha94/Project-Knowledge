@@ -171,7 +171,10 @@
         {
           "date": "2015-08-10",
           "text": "Sundar Pichai was named chief executive of Google. Google's shares were set to convert one for one into Alphabet shares, which trade on Nasdaq as GOOGL and GOOG.",
-          "sourceUrl": "https://blog.google/inside-google/alphabet/google-alphabet/"
+          "sourceUrl": "https://blog.google/inside-google/alphabet/google-alphabet/",
+          "otherSourceUrls": [
+            "https://fortune.com/2015/08/10/google-alphabet"
+          ]
         },
         {
           "date": "2015-10-02",
