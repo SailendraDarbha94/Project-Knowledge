@@ -241,7 +241,10 @@
         {
           "date": "1970-05-04",
           "text": "National Guardsmen fire on protesters at Kent State University in Ohio and kill four. About two weeks later police fire on students at Jackson State University in Mississippi and kill two.",
-          "sourceUrl": "https://millercenter.org/node/44241"
+          "sourceUrl": "https://millercenter.org/node/44241",
+          "otherSourceUrls": [
+            "https://www.nationalgeographic.com/history/article/ohio-kent-state-university-shooting"
+          ]
         }
       ],
       "media": [

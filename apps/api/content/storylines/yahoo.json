@@ -134,7 +134,10 @@
         {
           "date": "2012-07-16",
           "text": "Yahoo announced that it had appointed Marissa Mayer, a Google executive, as its president and chief executive, effective 17 July 2012.",
-          "sourceUrl": "https://businesswire.com/news/home/20120716006348/en/Yahoo!-Appoints-Marissa-Mayer-Chief-Executive-Officer"
+          "sourceUrl": "https://businesswire.com/news/home/20120716006348/en/Yahoo!-Appoints-Marissa-Mayer-Chief-Executive-Officer",
+          "otherSourceUrls": [
+            "https://www.goodmorningamerica.com/news/story/marissa-mayer-google-exec-named-yahoo-ceo-16789195"
+          ]
         },
         {
           "date": "2013-05-20",
@@ -160,7 +163,10 @@
         {
           "date": "2016-07-25",
           "text": "Verizon agreed to buy Yahoo's core business for $4.83 billion. The deal left out Yahoo's stakes in Alibaba and Yahoo Japan.",
-          "sourceUrl": "https://en.wikipedia.org/wiki/Yahoo"
+          "sourceUrl": "https://en.wikipedia.org/wiki/Yahoo",
+          "otherSourceUrls": [
+            "https://techcrunch.com/2016/07/25/verizon-buys-yahoo-for-4-83-billion"
+          ]
         },
         {
           "date": "2016-09-22",

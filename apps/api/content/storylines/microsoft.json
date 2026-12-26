@@ -15,7 +15,10 @@
         {
           "date": "1975-04-04",
           "text": "Childhood friends Bill Gates and Paul Allen found the company in Albuquerque, New Mexico, as Micro-Soft. Its first aim was to write software for the Altair 8800, an early personal computer.",
-          "sourceUrl": "https://www.history.com/this-day-in-history/april-4/microsoft-founded"
+          "sourceUrl": "https://www.history.com/this-day-in-history/april-4/microsoft-founded",
+          "otherSourceUrls": [
+            "https://www.windowscentral.com/microsoft-founded-april-4-1975-bill-gates-paul-allen"
+          ]
         },
         {
           "date": null,
@@ -142,7 +145,10 @@
         {
           "date": "2014-04-25",
           "text": "Microsoft says it has completed its purchase of Nokia's Devices and Services business, bringing about 25,000 employees across.",
-          "sourceUrl": "https://news.microsoft.com/source/2014/04/25/microsoft-officially-welcomes-the-nokia-devices-and-services-business-2/"
+          "sourceUrl": "https://news.microsoft.com/source/2014/04/25/microsoft-officially-welcomes-the-nokia-devices-and-services-business-2/",
+          "otherSourceUrls": [
+            "https://www.eweek.com/mobile/microsoft-completes-nokia-acquisition/"
+          ]
         },
         {
           "date": "2019-12-10",
@@ -190,7 +196,10 @@
         {
           "date": "2016-06-13",
           "text": "Microsoft announces it will buy LinkedIn for $196 a share in cash, a deal valued at $26.2 billion. LinkedIn's chief executive, Jeff Weiner, stays on and reports to Nadella.",
-          "sourceUrl": "https://news.microsoft.com/2016/06/13/microsoft-to-acquire-linkedin/"
+          "sourceUrl": "https://news.microsoft.com/2016/06/13/microsoft-to-acquire-linkedin/",
+          "otherSourceUrls": [
+            "https://fortune.com/2016/06/13/microsoft-buying-linkedin/"
+          ]
         },
         {
           "date": "2016-12-08",
@@ -229,7 +238,10 @@
         {
           "date": "2019-07-22",
           "text": "Microsoft and OpenAI announce a multiyear partnership. Microsoft invests $1 billion, and the two plan to build AI supercomputing technology on Azure.",
-          "sourceUrl": "https://news.microsoft.com/2019/07/22/OpenAI-forms-exclusive-computing-partnership-with-microsoft-to-build-new-azure-ai-supercomputing-technologies/"
+          "sourceUrl": "https://news.microsoft.com/2019/07/22/OpenAI-forms-exclusive-computing-partnership-with-microsoft-to-build-new-azure-ai-supercomputing-technologies/",
+          "otherSourceUrls": [
+            "https://fortune.com/2019/07/22/microsoft-openai-partnership/"
+          ]
         },
         {
           "date": "2023-01-23",

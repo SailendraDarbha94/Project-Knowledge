@@ -159,7 +159,10 @@
         {
           "date": "2026-01-27",
           "text": "The US withdrawal from the Paris Agreement took effect on 27 January 2026, the second time the country has left it.",
-          "sourceUrl": "https://www.yahoo.com/news/articles/long-paris-us-officially-leaves-150428875.html"
+          "sourceUrl": "https://www.yahoo.com/news/articles/long-paris-us-officially-leaves-150428875.html",
+          "otherSourceUrls": [
+            "https://www.brusselstimes.com/1934812/us-leaves-paris-climate-agreement-again-despite-being-worlds-2nd-largest-emitter"
+          ]
         }
       ],
       "media": []
@@ -184,7 +187,8 @@
           "text": "Delegates approved the COP28 outcome on 13 December 2023. For the first time at a UN climate conference it called for transitioning away from fossil fuels, but it did not say phase out.",
           "sourceUrl": "https://news.un.org/en/story/2023/12/1144742",
           "otherSourceUrls": [
-            "https://www.npr.org/2023/12/13/1218125835/climate-talks-end-on-a-first-ever-call-for-the-world-to-move-away-from-fossil-fu"
+            "https://www.npr.org/2023/12/13/1218125835/climate-talks-end-on-a-first-ever-call-for-the-world-to-move-away-from-fossil-fu",
+            "https://e360.yale.edu/digest/cop28-dubai-agreement"
           ]
         },
         {

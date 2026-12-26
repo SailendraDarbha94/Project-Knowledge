@@ -210,7 +210,10 @@
         {
           "date": "2017-06-27",
           "text": "The European Commission fined Google 2.42 billion euros for favouring its own comparison shopping service in search results and pushing rivals lower.",
-          "sourceUrl": "https://techcrunch.com/2017/06/27/google-fined-e2-42bn-for-eu-antitrust-violations-over-shopping-searches/"
+          "sourceUrl": "https://techcrunch.com/2017/06/27/google-fined-e2-42bn-for-eu-antitrust-violations-over-shopping-searches/",
+          "otherSourceUrls": [
+            "https://www.npr.org/sections/thetwo-way/2017/06/27/534524024/google-hit-with-2-7-billion-fine-by-european-antitrust-monitor"
+          ]
         },
         {
           "date": null,
@@ -263,7 +266,10 @@
         {
           "date": "2023-02-06",
           "text": "Google announced Bard, a chatbot powered by its LaMDA language model.",
-          "sourceUrl": "https://en.wikipedia.org/wiki/Google_Bard"
+          "sourceUrl": "https://en.wikipedia.org/wiki/Google_Bard",
+          "otherSourceUrls": [
+            "https://www.npr.org/2023/02/09/1155650909/google-chatbot--error-bard-shares"
+          ]
         },
         {
           "date": "2023-02-08",

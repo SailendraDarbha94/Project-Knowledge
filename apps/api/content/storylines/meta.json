@@ -48,7 +48,10 @@
         {
           "date": "2012-04-09",
           "text": "Facebook announced a deal to buy Instagram, a photo-sharing app, for about $1 billion in cash and shares. It said Instagram would keep running as its own product.",
-          "sourceUrl": "https://about.fb.com/news/2012/04/facebook-to-acquire-instagram/"
+          "sourceUrl": "https://about.fb.com/news/2012/04/facebook-to-acquire-instagram/",
+          "otherSourceUrls": [
+            "https://thenextweb.com/news/instagram-acquired-by-facebook-service-will-stay-up-and-running-as-is-for-now"
+          ]
         },
         {
           "date": "2012-05-17",
@@ -91,7 +94,10 @@
         {
           "date": "2018-04-10",
           "text": "Mark Zuckerberg testified before the US Congress about the data misuse.",
-          "sourceUrl": "https://www.pbs.org/newshour/show/mark-zuckerberg-grilled-by-senate-on-data-privacy-global-influence-and-past-mistakes"
+          "sourceUrl": "https://www.pbs.org/newshour/show/mark-zuckerberg-grilled-by-senate-on-data-privacy-global-influence-and-past-mistakes",
+          "otherSourceUrls": [
+            "https://www.wbur.org/news/2018/04/10/video-facebook-zuckerberg-congress"
+          ]
         },
         {
           "date": "2019-07-24",
@@ -167,7 +173,10 @@
         {
           "date": "2021-10-28",
           "text": "From the fourth quarter of 2021 the company reported two segments: Family of Apps and Reality Labs, its virtual and augmented reality unit. The new stock ticker MVRS was due to start trading on December 1.",
-          "sourceUrl": "https://about.fb.com/news/2021/10/facebook-company-is-now-meta/"
+          "sourceUrl": "https://about.fb.com/news/2021/10/facebook-company-is-now-meta/",
+          "otherSourceUrls": [
+            "https://www.cnbc.com/2021/10/28/facebook-changes-company-name-to-meta.html"
+          ]
         },
         {
           "date": "2022-02-02",
@@ -209,7 +218,10 @@
         {
           "date": "2022-11-09",
           "text": "Meta cut about 11,000 jobs, 13 percent of its staff. Zuckerberg blamed the economic downturn, competition and ad targeting problems for revenue far below his expectations, and said the misjudgment was his.",
-          "sourceUrl": "https://about.fb.com/news/2022/11/mark-zuckerberg-layoff-message-to-employees/"
+          "sourceUrl": "https://about.fb.com/news/2022/11/mark-zuckerberg-layoff-message-to-employees/",
+          "otherSourceUrls": [
+            "https://www.npr.org/2022/11/09/1134139800/facebook-layoffs-instagram-meta"
+          ]
         },
         {
           "date": "2023-03-14",
