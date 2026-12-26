@@ -4,6 +4,7 @@ import {
   FOV,
   layoutTree,
   lighting,
+  shapeOf,
   type ByHand,
   type Focus,
   type TreeLayout,
@@ -22,6 +23,7 @@ import {
   PanResponder,
   Platform,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import type { Group } from 'three';
@@ -122,7 +124,11 @@ export function TreeScene({
   byHand?: ByHand | null;
   onOpen: (hit: Hit) => void;
 }) {
-  const layout = useMemo(() => layoutTree(tree, order), [tree, order]);
+  // The screen's own shape, not what a panel leaves of it: the neighbouring
+  // trees must not move when a panel comes up.
+  const screen = useWindowDimensions();
+  const shape = shapeOf(screen.width, screen.height);
+  const layout = useMemo(() => layoutTree(tree, order, shape), [tree, order, shape]);
   const light = useMemo(() => lighting(layout, focus), [layout, focus]);
   const controls = useMemo(createControls, []);
   const labels = useMemo<LabelRegistry>(() => new Map(), []);

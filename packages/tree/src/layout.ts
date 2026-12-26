@@ -10,9 +10,9 @@
  * sits nearest the trunk and older nodes follow toward the tip, or the other
  * way round when the reader prefers threads that grow outward (`NodeOrder`).
  * Threads that merged into a storyline sprout from the node they fed, their
- * last node nearest it in either order. Roots are tags. A node with a link
- * into a realm this tree does not show is marked, since that link has no
- * thread to arc to.
+ * last node nearest it in either order. Roots are tags. A link into a realm
+ * this tree does not show runs out to that realm's tree, which stands small
+ * beside this one (`neighbours.ts`); the node it leaves from is marked.
  */
 import {
   DEFAULT_NODE_ORDER,
@@ -26,6 +26,13 @@ import {
 } from '@yggdrasil/shared';
 import { Box3, CatmullRomCurve3, QuadraticBezierCurve3, Vector3 } from 'three';
 import type { TreeRef } from './focus.js';
+import {
+  growNeighbours,
+  type PlacedCrossLink,
+  type PlacedFarNode,
+  type PlacedNeighbour,
+  type TreeShape,
+} from './neighbours.js';
 
 export interface PlacedNode {
   node: NodeSummary;
@@ -96,11 +103,17 @@ export interface TreeLayout {
   bounds: Box3;
   /** Points on every thread and root tip, for framing the whole tree. */
   outline: Vector3[];
+  /** The trees of other realms that links from this one lead to, standing small beside it. */
+  neighbours: PlacedNeighbour[];
+  /** The threads that run out to them. */
+  crossLinks: PlacedCrossLink[];
+  /** The events at the far ends of those threads, by node id. */
+  farById: Map<string, PlacedFarNode>;
 }
 
-const UP = new Vector3(0, 1, 0);
-const TOWARD_VIEWER = new Vector3(0, 0, 1);
-const DEG = Math.PI / 180;
+export const UP = new Vector3(0, 1, 0);
+export const TOWARD_VIEWER = new Vector3(0, 0, 1);
+export const DEG = Math.PI / 180;
 const MAX_FAN = 74 * DEG;
 /** How far around the trunk a thread may swing out of the fan, toward or away from the viewer. */
 const MAX_SWING = 55 * DEG;
@@ -129,7 +142,7 @@ function hash(text: string): number {
 }
 
 /** A repeatable random stream per name (mulberry32). */
-function randomFor(name: string): () => number {
+export function randomFor(name: string): () => number {
   let state = hash(name);
   return () => {
     state = (state + 0x6d2b79f5) | 0;
@@ -139,13 +152,13 @@ function randomFor(name: string): () => number {
   };
 }
 
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /**
  * Spreads `count` items across a fan, handing the middle slots to the first
  * items. `slot` numbers the positions left to right.
  */
-function fan(count: number, maxSpread: number) {
+export function fan(count: number, maxSpread: number) {
   if (count <= 1) return [{ angle: 0, slot: 0 }];
   const spread = Math.min(maxSpread, (16 * (count - 1) + 8) * DEG);
   return Array.from({ length: count }, (_, slot) => ({
@@ -172,7 +185,7 @@ function trunkStrand(y: number, phase: number, twist: number): Vector3 {
 }
 
 /** Converts a control-point parameter into an arc-length fraction. */
-function arcFraction(curve: CatmullRomCurve3, t: number): number {
+export function arcFraction(curve: CatmullRomCurve3, t: number): number {
   const lengths = curve.getLengths(200);
   return lengths[Math.round(t * 200)] / lengths[200];
 }
@@ -469,6 +482,12 @@ function growFilaments(): CatmullRomCurve3[] {
 export function layoutTree(
   tree: TreeSnapshot,
   order: NodeOrder = DEFAULT_NODE_ORDER,
+  /**
+   * The shape of the view the tree is drawn in. It moves nothing on the tree
+   * itself: only where the neighbouring trees stand, since the room they take
+   * is beside the tree on a wide screen and above it on an upright one.
+   */
+  shape: TreeShape = 'wide',
 ): TreeLayout {
   const marks: LinkMarks = {
     mergeTargets: new Set(tree.influences.map((i) => i.toNodeId)),
@@ -556,6 +575,8 @@ export function layoutTree(
   // so it does not stand with its nose against the trunk.
   if (branches.length === 0) outline.push(...BARE_TREE);
 
+  const beyond = growNeighbours(tree, nodeById, branches, order, shape);
+
   return {
     realm: tree.realm,
     personal: tree.personal && { id: tree.personal.id, published: tree.personal.published },
@@ -568,5 +589,6 @@ export function layoutTree(
     rootBySlug: new Map(roots.map((root) => [root.tag.slug, root])),
     bounds: new Box3().setFromPoints(outline),
     outline,
+    ...beyond,
   };
 }

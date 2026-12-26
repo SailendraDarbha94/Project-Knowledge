@@ -1,8 +1,11 @@
 import type { Focus } from './focus.js';
 import type { PlacedBranch, TreeLayout } from './layout.js';
 
-/** What the pointer is over in the scene. */
-export type Hover = { kind: 'node' | 'branch' | 'root'; key: string } | null;
+/**
+ * What the pointer is over in the scene. `far` is an event on a neighbouring
+ * tree, by its node id, and `realm` the neighbouring tree itself.
+ */
+export type Hover = { kind: 'node' | 'branch' | 'root' | 'far' | 'realm'; key: string } | null;
 
 export interface Lighting {
   /** Brightness per branch slug; branches not listed burn at 1. */

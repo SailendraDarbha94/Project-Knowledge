@@ -3,6 +3,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense, type CSSProperties } from 'react';
+import { SourceMeter } from '@/components/overlay/Sources';
+import { CatchMeUp } from '@/components/recap/CatchMeUp';
 import { PinButton } from '@/components/trees/PinButton';
 import { TreeBackLink } from '@/components/universe/RealmNav';
 import { TreeAnchor } from '@/components/universe/TreeProvider';
@@ -52,8 +54,14 @@ async function BranchPanel({ params }: Pick<Props, 'params'>) {
         </p>
         <h1>{branch.title}</h1>
       </div>
-      {/* A merged thread comes along with the storyline it flowed into; it is not pinned by itself. */}
-      {branch.status !== 'merged' && <PinButton slug={branch.slug} title={branch.title} />}
+      <div className="branch-panel__actions">
+        {/* A merged thread comes along with the storyline it flowed into; it is not pinned by itself. */}
+        {branch.status !== 'merged' && <PinButton slug={branch.slug} title={branch.title} />}
+        {/* Offered when this copy of the site can have recaps written. The recap opens under the buttons. */}
+        {branch.recap && (
+          <CatchMeUp slug={branch.slug} status={branch.status} entries={branch.nodeCount} />
+        )}
+      </div>
       <dl className="stats">
         <div>
           <dt>Entries</dt>
@@ -80,10 +88,14 @@ async function BranchPanel({ params }: Pick<Props, 'params'>) {
       <ol className="timeline">
         {branch.nodes.map((node) => (
           <li key={node.id}>
-            <time dateTime={node.occurredOn}>
-              {branch.status === 'active' && node.id === branch.headNodeId ? 'Now · ' : ''}
-              {formatDay(node.occurredOn)}
-            </time>
+            <span className="timeline__when">
+              <time dateTime={node.occurredOn}>
+                {branch.status === 'active' && node.id === branch.headNodeId ? 'Now · ' : ''}
+                {formatDay(node.occurredOn)}
+              </time>
+              {/* How many outlets the entry draws on, so a thinly sourced one shows before it is opened. */}
+              {node.outletCount !== undefined && <SourceMeter count={node.outletCount} />}
+            </span>
             <Link href={`/n/${node.id}`}>{node.headline}</Link>
           </li>
         ))}

@@ -53,6 +53,12 @@ export const LIMITS = {
   publish: { most: 10, per: 'hour' },
   comment: { most: 20, per: 'hour' },
   like: { most: 120, per: 'hour' },
+  /**
+   * Recaps written, for everybody together and not for each account: each
+   * one is paid for, by whoever runs the site. Reading one that is already
+   * written is not counted.
+   */
+  recap: { most: 100, per: 'day' },
 } as const satisfies Record<string, LimitRule>;
 export type LimitName = keyof typeof LIMITS;
 
@@ -61,7 +67,7 @@ export const LIMIT_KEY = Symbol('LIMIT');
 /** Counts a route against one of the limits, for each account. For routes behind `AuthGuard`. */
 export const Limit = (name: LimitName) => SetMetadata(LIMIT_KEY, name);
 
-function inWords(seconds: number): string {
+export function inWords(seconds: number): string {
   if (seconds < 90) return `${seconds} ${seconds === 1 ? 'second' : 'seconds'}`;
   const minutes = Math.ceil(seconds / 60);
   return minutes < 90 ? `${minutes} minutes` : `${Math.ceil(minutes / 60)} hours`;

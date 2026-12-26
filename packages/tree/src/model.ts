@@ -2,11 +2,15 @@ import { Group, type IUniform } from 'three';
 import type { Focus } from './focus.js';
 import type { PlacedNode, TreeLayout } from './layout.js';
 import { ROOT_REST_LEVEL, type Hover, type Lighting } from './lighting.js';
-import { Orbs } from './orbs.js';
+import type { PlacedCrossLink, PlacedFarNode } from './neighbours.js';
+import { farOrbOf, orbOf, Orbs } from './orbs.js';
 import { Threads, type ThreadSpec } from './threads.js';
 
 export const GOLD = '#ffcf7a';
 const ROOT_COLOR = '#d9a653';
+/** How thick a thread between two realms is, and how wide its own light, in thread widths. */
+const CROSS_RADIUS = 0.011;
+const CROSS_LIGHT = 3.2;
 
 /** How finely a tree is drawn. */
 export interface TreeDetail {
@@ -38,6 +42,84 @@ const hovers = ({ hover }: TreeView, kind: NonNullable<Hover>['kind'], key: stri
 
 const branchLevel = ({ light }: TreeView, slug: string) => light.branch.get(slug) ?? 1;
 
+/** Whether a link that leaves the tree is lit: it is while the storyline it leaves from is. */
+const crossLit = (view: TreeView, cross: PlacedCrossLink) =>
+  branchLevel(view, cross.near.branch.slug) >= 0.5;
+
+/** Whether the pointer is on either end of a link that leaves the tree, or on the tree it leads to. */
+const crossHovered = (view: TreeView, { near, far }: PlacedCrossLink) =>
+  hovers(view, 'node', near.node.id) ||
+  hovers(view, 'far', far.node.id) ||
+  hovers(view, 'realm', far.realm);
+
+/** Whether any storyline that an event on a neighbouring tree is linked to is lit. */
+const farLit = (view: TreeView, far: PlacedFarNode) =>
+  far.nearSlugs.some((slug) => branchLevel(view, slug) >= 0.5);
+
+/**
+ * The threads of the neighbouring trees and the links that run out to them.
+ * They are part of the same shape as the tree's own threads, so they cost no
+ * draw call of their own.
+ */
+function threadsBeyond(layout: TreeLayout, { segments, ownLight }: TreeDetail): LitThread[] {
+  return [
+    ...layout.neighbours.flatMap((neighbour) => [
+      ...neighbour.filaments.map((curve, i): LitThread => ({
+        key: `far-filament:${neighbour.realm}:${i}`,
+        curve,
+        radius: 0.0075,
+        tipScale: 0.3,
+        color: neighbour.color,
+        seed: i * 1.9,
+        direction: -1,
+        tipFade: true,
+        segments: Math.ceil(segments.filament / 2),
+        // Without it a small tree is a few hairlines where nothing makes them glow.
+        light: ownLight ? { width: 3.4, from: 0.25 } : undefined,
+        level: (view) =>
+          0.85 *
+          ambientLevel(view.focus) *
+          (neighbour.branches.some((placed) => placed.nodes.some((far) => farLit(view, far)))
+            ? 1
+            : 0.3) *
+          (hovers(view, 'realm', neighbour.realm) ? 1.6 : 1),
+      })),
+      ...neighbour.branches.map((placed): LitThread => ({
+        key: `far-branch:${placed.branch.slug}`,
+        curve: placed.curve,
+        radius: 0.015,
+        tipScale: 0.35,
+        color: placed.branch.color,
+        seed: [...placed.branch.slug].reduce((sum, char) => sum + char.charCodeAt(0), 0),
+        direction: -1,
+        tipFade: true,
+        segments: segments.twig,
+        light: ownLight ? { width: 3.6, from: placed.uStart } : undefined,
+        level: (view) =>
+          (placed.nodes.some((far) => farLit(view, far)) ? 0.95 : 0.14) *
+          (hovers(view, 'realm', neighbour.realm) ||
+          placed.nodes.some((far) => hovers(view, 'far', far.node.id))
+            ? 1.5
+            : 1),
+      })),
+    ]),
+    ...layout.crossLinks.map((cross, i): LitThread => ({
+      key: `cross:${cross.link.id}`,
+      curve: cross.curve,
+      radius: CROSS_RADIUS,
+      tipScale: 1,
+      color: cross.colors[0],
+      colorEnd: cross.colors[1],
+      seed: i * 2.9,
+      direction: 1,
+      tipFade: false,
+      segments: Math.round(segments.link * 1.5),
+      light: ownLight ? { width: CROSS_LIGHT, from: 0 } : undefined,
+      level: (view) => (crossLit(view, cross) ? 1 : 0.1) * (crossHovered(view, cross) ? 1.6 : 1),
+    })),
+  ];
+}
+
 function threadsOf(layout: TreeLayout, { segments, ownLight }: TreeDetail): LitThread[] {
   return [
     ...layout.filaments.map((curve, i): LitThread => ({
@@ -68,21 +150,33 @@ function threadsOf(layout: TreeLayout, { segments, ownLight }: TreeDetail): LitT
         level: (view) => branchLevel(view, slug) * (hovers(view, 'branch', slug) ? 1.5 : 1),
       };
     }),
-    ...layout.links.map((link, i): LitThread => ({
-      key: `link:${link.influence.id}`,
-      curve: link.curve,
-      radius: 0.006,
-      tipScale: 1,
-      color: link.color,
-      seed: i * 2.3,
-      direction: 1,
-      tipFade: false,
-      segments: segments.link,
-      level: (view) =>
-        Math.min(branchLevel(view, link.fromSlug), branchLevel(view, link.toSlug)) >= 0.5
-          ? 0.85
-          : 0.1,
-    })),
+    ...layout.links.map((link, i): LitThread => {
+      // A link between storylines of two realms, both on this tree, is drawn
+      // like one that leaves it: wider, and turning from the colour of the
+      // cause to the colour of what it shaped.
+      const to = layout.branchBySlug.get(link.toSlug)?.branch;
+      const from = layout.branchBySlug.get(link.fromSlug)?.branch;
+      const betweenRealms = Boolean(from?.realm && to?.realm && from.realm !== to.realm);
+      return {
+        key: `link:${link.influence.id}`,
+        curve: link.curve,
+        radius: betweenRealms ? CROSS_RADIUS : 0.006,
+        tipScale: 1,
+        color: link.color,
+        colorEnd: betweenRealms ? to?.color : undefined,
+        seed: i * 2.3,
+        direction: 1,
+        tipFade: false,
+        segments: segments.link,
+        light: betweenRealms && ownLight ? { width: CROSS_LIGHT, from: 0 } : undefined,
+        level: (view) =>
+          Math.min(branchLevel(view, link.fromSlug), branchLevel(view, link.toSlug)) >= 0.5
+            ? betweenRealms
+              ? 1
+              : 0.85
+            : 0.1,
+      };
+    }),
     ...layout.roots.map(({ tag: { slug }, curve }, i): LitThread => ({
       key: `root:${slug}`,
       curve,
@@ -114,6 +208,10 @@ export class TreeModel {
   private layout: TreeLayout | null = null;
   private lit: LitThread[] = [];
   private nodes: PlacedNode[] = [];
+  /** The events on the neighbouring trees. Their orbs follow the tree's own. */
+  private far: PlacedFarNode[] = [];
+  /** The far events each node of the tree is linked to, by its id. */
+  private linkedFar = new Map<string, string[]>();
 
   constructor(private readonly detail: TreeDetail) {
     this.group.add(this.threads.group, this.orbs.group);
@@ -123,10 +221,15 @@ export class TreeModel {
   show(layout: TreeLayout, view: TreeView): void {
     if (layout !== this.layout) {
       this.layout = layout;
-      this.lit = threadsOf(layout, this.detail);
+      this.lit = [...threadsOf(layout, this.detail), ...threadsBeyond(layout, this.detail)];
       this.nodes = layout.branches.flatMap((placed) => placed.nodes);
+      this.far = [...layout.farById.values()];
+      this.linkedFar = new Map();
+      for (const { near, far } of layout.crossLinks) {
+        this.linkedFar.set(near.node.id, [...(this.linkedFar.get(near.node.id) ?? []), far.node.id]);
+      }
       this.threads.set(this.lit);
-      this.orbs.set(this.nodes);
+      this.orbs.set([...this.nodes.map(orbOf), ...this.far.map(farOrbOf)]);
     }
     const { focus } = view;
     this.lit.forEach((thread, i) => this.threads.aim(i, thread.level(view)));
@@ -134,7 +237,18 @@ export class TreeModel {
       this.orbs.aim(
         i,
         branchLevel(view, branch.slug),
-        hovers(view, 'node', node.id) || (focus.kind === 'node' && focus.id === node.id),
+        hovers(view, 'node', node.id) ||
+          (focus.kind === 'node' && focus.id === node.id) ||
+          // Pointing at an event on a neighbouring tree singles out what it is linked to here.
+          (this.linkedFar.get(node.id)?.some((id) => hovers(view, 'far', id)) ?? false),
+      ),
+    );
+    this.far.forEach((far, i) =>
+      this.orbs.aim(
+        this.nodes.length + i,
+        farLit(view, far) ? 1 : 0.16,
+        hovers(view, 'far', far.node.id) ||
+          far.links.some((link) => hovers(view, 'node', link.nodeId)),
       ),
     );
   }

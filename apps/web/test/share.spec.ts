@@ -50,6 +50,7 @@ const snapshot = (over: Partial<TreeSnapshot>): TreeSnapshot => ({
   branches: [branch('oil', 'economy'), branch('chips', 'technology')],
   influences: [],
   crossings: [],
+  crossLinks: [],
   tags: [{ slug: 'energy', name: 'Energy', branchCount: 2 }],
   ...over,
 });

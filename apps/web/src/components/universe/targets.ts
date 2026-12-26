@@ -19,6 +19,8 @@ export type Target = NonNullable<Hover>;
 const THREAD_REACH = 0.1;
 const NODE_REACH = 0.14;
 const TWIG_NODE_REACH = 0.1;
+/** An event on a neighbouring tree. More than a thread's reach, so it wins over the strand it sits on. */
+const FAR_NODE_REACH = 0.13;
 
 /** How many straight pieces a thread is measured against. */
 const PIECES = 24;
@@ -56,6 +58,21 @@ function areasOf(layout: TreeLayout): Area[] {
       points: along(placed.curve, 0),
       reach: THREAD_REACH,
     })),
+    // A neighbouring realm's tree: its events open themselves, its strands the realm.
+    ...layout.neighbours.flatMap((neighbour) =>
+      neighbour.branches.flatMap((placed) => [
+        ...placed.nodes.map((far) => ({
+          target: { kind: 'far' as const, key: far.node.id },
+          points: [far.position],
+          reach: FAR_NODE_REACH,
+        })),
+        {
+          target: { kind: 'realm' as const, key: neighbour.realm },
+          points: along(placed.curve, 0),
+          reach: THREAD_REACH,
+        },
+      ]),
+    ),
   ];
 }
 

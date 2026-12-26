@@ -65,7 +65,9 @@ interface Label {
 
 /** The tree as flat lines, and where its names go. */
 function sketch(tree: TreeSnapshot, focus: Focus): { svg: string; labels: Label[] } {
-  const layout = layoutTree(tree);
+  // The tree alone: the small trees of neighbouring realms, which its links into them call in,
+  // would take half a card this size and say little on it.
+  const layout = layoutTree({ ...tree, crossLinks: [] });
   const light = lighting(layout, focus);
   const ambient = ambientLevel(focus);
   const marked = focus.kind === 'node' ? layout.nodeById.get(focus.id) : undefined;

@@ -131,16 +131,19 @@ function drawWords(ctx: CanvasRenderingContext2D, label: HTMLElement, scale: num
 /** The names and captions over the scene, as they stand now. `ctx` draws in page coordinates. */
 function drawLabels(ctx: CanvasRenderingContext2D, scale: number) {
   const labels = document.querySelectorAll<HTMLElement>(
-    '.universe .label-layer :is(.node-label, .branch-label, .tag-label)',
+    '.universe .label-layer :is(.node-label, .branch-label, .tag-label, .realm-label)',
   );
   for (const label of labels) {
     const style = getComputedStyle(label);
     // On the page a name waits out of sight until its thread or root is
     // pointed at. Nobody can point at a picture, so there the names are out:
-    // all but those of what has stepped back behind what is open.
+    // all but those of what has stepped back behind what is open, and the
+    // captions of events on neighbouring trees, which would crowd each other.
     const waiting =
       label.matches('[data-hidden]') &&
-      !label.matches('.branch-label[data-faint], .tag-label[data-state="faint"]');
+      !label.matches(
+        '.branch-label[data-faint], .tag-label[data-state="faint"], .far-label, .realm-label',
+      );
     const opacity = waiting ? 1 : Number(style.opacity);
     if (style.visibility === 'hidden' || !(opacity > 0.05)) continue;
     const rect = label.getBoundingClientRect();

@@ -3,6 +3,7 @@
 import {
   REALMS,
   incomingShare,
+  outletCountOf,
   type IncomingInfluence,
   type Media,
   type NodeDetail,
@@ -24,6 +25,7 @@ import { formatCount, formatDay, formatPeriod } from '@/lib/format';
 import { ShareViewButton } from '@/components/share/ShareView';
 import { entryHref, storylineHref, tagHref } from '@/lib/links';
 import { NewInfoDialog } from './NewInfoDialog';
+import { PointSources, SourceMeter, SourcesPanel } from './Sources';
 import { SuggestEditDialog } from './SuggestEditDialog';
 
 /** What is different about an entry a person wrote on their own tree. */
@@ -52,20 +54,7 @@ function PointItem({ point }: { point: Point }) {
       </time>
       <p>
         {point.text}
-        {point.sourceUrl && (
-          <>
-            {' '}
-            <a
-              className="source"
-              href={point.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {hostOf(point.sourceUrl)}
-              <span className="sr-only"> (source, opens in a new tab)</span>
-            </a>
-          </>
-        )}
+        <PointSources point={point} />
       </p>
     </li>
   );
@@ -242,6 +231,7 @@ export function NodeOverlay({ node, written }: { node: NodeDetail; written?: Wri
   const [leaving, setLeaving] = useState(false);
   const [proposing, setProposing] = useState<'new-info' | 'edit' | null>(null);
   const headlineId = useId();
+  const sourcesId = useId();
 
   // Next keeps recently visited routes mounted but hidden, state included, so
   // an overlay that was closed must be reopened before it is shown again.
@@ -365,6 +355,21 @@ export function NodeOverlay({ node, written }: { node: NodeDetail; written?: Wri
             {!written && (
               <span className="overlay__votes">▲ {formatCount(node.upvotes)}</span>
             )}
+            {/* How widely it is sourced, at a glance; the panel below says by whom. */}
+            {node.points.length > 0 && (
+              <button
+                type="button"
+                className="overlay__sources"
+                onClick={() => {
+                  const panel = document.getElementById(sourcesId);
+                  panel?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                  panel?.focus({ preventScroll: true });
+                }}
+              >
+                <SourceMeter count={outletCountOf(node.points)} />
+                <span className="sr-only">: see the sources</span>
+              </button>
+            )}
             <div className="overlay__actions">
               {/* The header's own button is out of reach behind this entry. */}
               <ShareViewButton label="Share" className="add-info add-info--quiet" />
@@ -418,10 +423,16 @@ export function NodeOverlay({ node, written }: { node: NodeDetail; written?: Wri
         >
           <div className="overlay__own">
             <Chronology node={node} written={written} onOpen={open} />
-            {!written && (
+            {/* An entry a person wrote has no questions or media, and no sources if it is only a headline. */}
+            {(!written || node.points.length > 0) && (
               <div className="overlay__foot">
-                <Questions node={node} />
-                <MediaPanel media={node.media} />
+                <SourcesPanel node={node} id={sourcesId} sharedBy={written?.sharedBy} />
+                {!written && (
+                  <>
+                    <Questions node={node} />
+                    <MediaPanel media={node.media} />
+                  </>
+                )}
               </div>
             )}
           </div>
