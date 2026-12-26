@@ -287,9 +287,10 @@ function SearchDialog({
             value={query}
             onChange={(event) => onQuery(event.target.value)}
           />
-          <button type="button" className="search__close" onClick={close}>
-            <kbd>esc</kbd>
-            <span className="sr-only">Close search</span>
+          {/* Says the key that closes it where there are keys, and the word where there are none. */}
+          <button type="button" className="search__close" aria-label="Close search" onClick={close}>
+            <kbd aria-hidden>esc</kbd>
+            <span aria-hidden>Close</span>
           </button>
         </div>
 
@@ -332,7 +333,12 @@ function SearchDialog({
           ))}
         </div>
 
-        <p className="search__status" role="status">
+        <p
+          className="search__status"
+          role="status"
+          // Which keys do what is of no use on a touch screen: see search.css.
+          data-keys={(results !== null && options.length > 0 && results.nodeCount <= results.nodes.length) || undefined}
+        >
           {!asking ? (
             'Looks through every public storyline, its tags and its entries. Choose a result and the tree turns to it.'
           ) : failed === asking ? (
@@ -404,6 +410,8 @@ export function SearchButton() {
       <button
         type="button"
         className="search-button"
+        // Named here, not by the word inside: a narrow screen hides the word.
+        aria-label="Search"
         aria-haspopup="dialog"
         aria-keyshortcuts="/"
         onClick={() => setOpen(true)}

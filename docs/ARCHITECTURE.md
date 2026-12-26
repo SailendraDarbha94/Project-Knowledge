@@ -35,6 +35,7 @@ recommendations and designs that are **not built yet**, except where they say so
 | Personal trees, step 2: storylines a person writes, and sharing a tree by handle | Built (25 December 2026) in the API, the website and the mobile app. 16 API tests, and storage tests that also pass against the Firestore emulator. Walked through with two accounts, on the website and in the app at phone size, against the Auth emulator with data in memory: writing, changing and deleting storylines and entries, linking what led to one, sharing, reading what is shared, reporting, leaving, and what is left on screen after signing out. **Not tried against the real Firestore or on a phone.** Section 10 has the detail |
 | Personal trees, step 3: inviting somebody by email address, and telling people what was shared with them | Built (25 December 2026) in the API, the website and the mobile app. 21 API tests, and storage tests that also pass against the Firestore emulator. Walked through with several accounts, on the website and in the app at phone size, against the Auth emulator with data in memory and a stand-in mail server: inviting, the email, accepting, turning down, taking back, and the notices. **Not tried against the real Firestore, a real mail server or on a phone.** Section 10 has the detail |
 | Deleting an account | Built (25 December 2026) in the API, the website and the mobile app. 6 API tests, and storage tests that also pass against the Firestore emulator. Walked through in a browser on the website and in the app at phone size, against the Auth and Firestore emulators: a wrong password, the deletion, what is left in the database, a second tab and a second device that were still signed in, and signing up again with the same address. **Not tried against the real Firebase project or on a phone.** Section 6 has the design |
+| Search: type a person, place or topic and the camera goes to it | Built (26 December 2026) in the API, the website and the mobile app. 14 API tests and 1 app test. Tried in a browser on the website and in the app at phone size with the 13 drafted storylines: results while typing, the keyboard alone, a storyline, a tag and an entry as the result, a result on another realm's tree, and an entry too old to be drawn on the tree. **Not tried on a real phone.** It searches the public storylines, tags and entries held in the API's memory; storylines people wrote and the community tab are not searched. Section 5 says how it matches and when it stops being enough |
 | Reviewing and merging proposals, asking and answering, votes, watchers, bookmarks, trust changes, AI checks | **Not built.** Proposals pile up as `open` until review exists |
 | Rate limits, reports with a page for moderators, takedowns, suspending an account, blocking a person | Built (25 December 2026) in the API, the website and, except for the moderators' page, the mobile app. 22 API tests, and storage tests that also pass against the Firestore emulator. Walked through with three accounts against the Auth and Firestore emulators, on the website and in the app at phone size: reporting a tree, reading and taking it down, what its owner and its readers then see, suspending and reinstating, putting it back, blocking and unblocking. **Not tried against the real Firebase project or on a phone**, and the limits have not met real traffic. Signing in is limited by Firebase, not by this code. Section 10 has the detail |
 | Community tab: publishing a copy of a personal tree, browsing, likes and comments | Built (25 December 2026) in the API, the website and the mobile app. 15 API tests, and 11 storage tests that also pass against the Firestore emulator. Walked through with five accounts, on the website and in the app at phone size, against the Auth emulator with data in memory: publishing, publishing again, taking it back, browsing in both orders and by realm, reading a written storyline and its entries, liking, commenting, deleting a comment, reporting, blocking, a moderator taking down a tree and a comment, and what the author then sees. **Not tried against the real Firebase project or on a phone, and no legal advice has been taken yet.** Section 10 has the detail |
@@ -59,6 +60,10 @@ browser ── HTML/RSC ──> Next.js (apps/web) ── JSON ──> NestJS (a
   when it already shows what the page is about: a storyline opened from the Now tree
   stays on the Now tree, and its realm's tree takes over only when the one on screen
   does not show it.
+- Search goes the same way: a result is a link to one of those addresses, and following
+  it moves the camera. An entry's page also tells the scene which storyline the entry
+  belongs to (`EntryAnchor`), because a tree draws only the newest 8 entries of each
+  storyline: for an older one the camera looks along the storyline's thread.
 - The API contract lives in `packages/shared` as Zod schemas. Both sides import it.
 - Sign-in is Firebase Authentication. The browser signs in with Firebase and sends
   the resulting ID token as `Authorization: Bearer` to `/api/v1/me` on the site's own
@@ -151,7 +156,8 @@ What this choice costs:
 - **All influences sit in one document**, which Firestore caps at 1 MiB: roughly
   3,000 links.
 - **Two API instances can disagree for up to a minute** after a change.
-- **No text search.**
+- **No text search in Firestore.** Search runs over the content in the API's memory
+  instead (section 5), which covers the public storylines and nothing else.
 - **Local testing of the Firestore code needs Java**, for the emulator.
 
 ## 3. Where I changed or would change your plan
@@ -282,8 +288,20 @@ head. Personal data is never rendered into shared HTML.
   through. When that gets expensive, work it out once per change of content, and move
   layout to the server so every client, including the native apps, gets positions
   instead of computing them.
-- **Search**: Firestore has none. While the content fits in the API's memory, search
-  can run there. Past that it needs a dedicated engine.
+- **Search** (built): Firestore has none, so it runs in the API over the content already
+  in memory. The first search after the content changes builds an index of every word in
+  the public storylines' titles, tag names, headlines and points (`search.ts` in
+  `apps/api/src/graph`); it is kept until the content is replaced. A query is cut into
+  words, each must begin a word of the thing found, and at least one must be in the
+  thing's own text, so that a storyline's entries are not all returned for its title.
+  Titles, names and headlines weigh more than points; a whole word more than the start
+  of one. The words are read the same way by the API and by both clients
+  (`packages/shared/src/search.ts`), which is how the clients mark what matched. No
+  spelling correction, synonyms or ranking by popularity. With 13 storylines the first
+  search, which builds the index, answered in 24 ms and later ones in 2 to 3 ms (one
+  run on a cloud machine, 26 December 2026). The index grows with the text; past what
+  one instance can hold, or once written storylines should be searchable per reader, it
+  needs a dedicated engine.
 - **Abuse**: rate limits per account and per network address, in the API (built, see
   below), and a moderation queue (built, section 10). To come: limits at the edge, slow
   mode, and protection levels per storyline for breaking news.
@@ -452,6 +470,11 @@ graphics chip through `expo-gl`.
   brightly each thread burns, the threads and nodes themselves with their shaders
   (`TreeModel`), and the frame-rate watcher. Both apps import it, so a storyline sits in the same place in each and a
   change to the tree's shape is made once.
+- **Search.** The same endpoint, and the same reading of words (`search.ts` in
+  `packages/shared`), so both mark the same letters in a result. On the website it is a
+  dialog over the page; in the app a full screen (`SearchScreen.tsx`) that puts what it
+  found on the trail, with the entry's storyline so an entry the tree does not draw
+  still has somewhere for the camera to look.
 - **The scene library.** Both use three.js through React Three Fiber, which has a
   build for React Native. The components that put the tree in a scene are separate
   (`WorldTree.tsx` on the web, `Tree.tsx` in the app) because of the differences below.

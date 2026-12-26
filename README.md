@@ -107,6 +107,45 @@ All from the repo root:
 The same type check, tests and content check run on every pull request and every push
 to `main` (`.github/workflows/ci.yml`).
 
+## Search
+
+Type a person, a place or a topic and the camera flies to it.
+
+- **On the website**: the Search button at the top right, or press `/` (or Ctrl+K, ⌘K on
+  a Mac) anywhere. Results appear as you type. The arrow keys move through them, Enter
+  goes to the one that is lit, Esc closes. The words you typed stay in the field, so
+  opening it again and pressing Enter on the next result is quick.
+- **In the app**: the magnifying glass in the header.
+
+It finds three kinds of thing, and going to each is the same as clicking it on the tree:
+
+| Result | Matched on | Where the camera goes |
+| --- | --- | --- |
+| A storyline | Its title, and the names of its tags and its realm | Along its thread |
+| A root (tag) | Its name | To that root, with its storylines lit |
+| An entry | Its headline and the text of its points | To that light on its thread |
+
+When the result belongs to another realm's tree than the one on screen, the tree is
+swapped first. A tree draws only the newest 8 entries of each storyline; for an older
+entry the camera looks along its storyline's thread instead, and the entry opens as
+usual.
+
+How it matches: every word you type has to be found, as the beginning of a word
+("micro" finds Microsoft), with accents and capitals ignored and a plural also finding
+its singular. A hit in a title or headline counts for more than one in the text, and
+among equals the newest comes first. It does not correct spelling and knows no synonyms:
+"tariffs" finds nothing unless an entry uses that word.
+
+It searches the public storylines only. Storylines people wrote on their own trees and
+trees published to the community tab are not searched, whoever is asking.
+
+The API's side is `GET /v1/search?q=`, at least 2 characters and at most 80, answering
+with up to 5 storylines, 5 tags and 12 entries. It searches the content the API already
+holds in memory, so it costs no database reads and needs no index or search service.
+
+Tried on 26 December 2026 on the website in a browser and in the app's browser preview at
+phone size, with the 13 drafted storylines. **Not tried on a real phone.**
+
 ## Sign-in
 
 Accounts use Firebase Authentication: email and password, with a confirmation email.

@@ -118,6 +118,13 @@
   color: var(--color-ink);
 }
 
+.search__close span {
+  display: none;
+  padding: 4px 2px;
+  font-size: 13px;
+  color: var(--color-mute);
+}
+
 .search__found {
   flex: 1;
   min-height: 0;
@@ -224,6 +231,21 @@
 .search__found:not(:empty) + .search__status {
   margin-top: 6px;
   border-top: 1px solid var(--line);
+}
+
+/* A touch screen has no Escape and no arrow keys to speak of. */
+@media (hover: none) {
+  .search__close kbd {
+    display: none;
+  }
+
+  .search__close span {
+    display: inline;
+  }
+
+  .search__status[data-keys] {
+    display: none;
+  }
 }
 
 @media (max-width: 899px) {
