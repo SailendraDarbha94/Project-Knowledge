@@ -2546,7 +2546,8 @@ button {
   position: fixed;
   right: 26px;
   bottom: 18px;
-  z-index: 10;
+  /* Over the line along the foot, which takes the whole width of the page. */
+  z-index: 11;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -2572,6 +2573,12 @@ button {
   width: 12px;
   height: 12px;
   color: var(--color-gold);
+}
+
+/* The line along the foot is centred, and wraps before it would run under the button. */
+html[data-replay='ready'] .hint,
+html[data-replay='ready'] .tree-bar {
+  padding-inline: 140px;
 }
 
 html[data-replay='open'] .hint,
@@ -2796,6 +2803,7 @@ html[data-replay='open'] .tree-bar {
   html[data-replay='ready'] .hint,
   html[data-replay='ready'] .tree-bar {
     bottom: 54px;
+    padding-inline: 16px;
   }
 
   .replay {
@@ -2804,11 +2812,11 @@ html[data-replay='open'] .tree-bar {
     padding: 12px 12px 8px;
   }
 
-  /* Room for a headline to run onto a second line, where one line holds few words. */
+  /* The storyline on a line of its own, and two for the headline, where one line holds few words. */
   .replay__day li a {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     white-space: normal;
   }
 

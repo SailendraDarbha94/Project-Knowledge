@@ -663,6 +663,55 @@ divided by zero whenever a mote's middle fell exactly on a pixel, and the bloom 
 spread that one pixel over the whole picture as a white frame. With the software renderer
 in the cloud container that was one frame in four.
 
+### Replaying a tree (built, 26 December 2026)
+
+A slider plays a tree growing day by day, on the website and in the app. The rules are in
+`packages/tree/src/replay.ts`, as functions of the layout and a day, so both apps show the
+same thing and the tests need no screen:
+
+- `replayDays` lists the days on which something on the tree happened, oldest first. Those
+  are the slider's stops. Calendar days would not do: the Now tree spans 93 years.
+- `growthOn(layout, day)` says what there was by that day: which entries, which threads and
+  how far each reaches, which links (both ends must be there) and which roots (a root is
+  there once a storyline that carries its tag has begun).
+- `grownTree` cuts the layout down to that, for the names and for what the pointer or a
+  finger can hit. The camera and `TreeModel` keep the whole layout, so nothing jumps.
+- `replayStep` is the state of the bar (open, seek, play, pause, tick, close), and
+  `replayPace` how long a day stays: 24 seconds shared out over the tree's days, held
+  between 0.26 and 0.8 seconds a day.
+
+**The tree is laid out once, as it stands today.** Growing a layout day by day would move
+every thread each time a storyline joined, and a reader could not follow one. So a replay
+only hides. A storyline begins on `startedOn`, which the API now sends with every branch
+(`branchSummarySchema`; optional, so an older API or fixture still parses, and the oldest
+entry on the tree stands in). It is needed because a tree carries only the newest entries
+of a long storyline.
+
+**No shape is rebuilt while it plays.** `TreeModel.show` takes the growth with the rest of
+the view. The list of numbers each thread's brightness is looked up in (above) became a
+list of pairs: brightness, and how far along the thread is drawn. Every point of a thread
+carries how far along it lies, and the shader drops what lies past the reach, with a soft
+end. An orb shrinks to nothing as its brightness goes to zero. So a day's step costs the
+same few numbers as pointing at a thread does. Entries that arrived on the day swell and
+burn half again as bright, and the storyline they belong to is named.
+
+Where the newest entries sit decides how growth looks. At the trunk (the default), a thread
+stands whole from its first day, because its far tip is its past, and entries fill in from
+the tip. At the tip, the thread ends just past its newest entry and grows outward.
+
+The website's bar (`Replay.tsx`) is an ordinary range input, put beside the pages with a
+portal: a personal tree's own bar runs along the whole foot of the page and would lie over
+it. The app's (`replay/ReplayBar.tsx`) draws its own slider with a `PanResponder`, since
+React Native has none, and tells screen readers it is adjustable.
+
+Tested: 30 unit tests of the rules and of `TreeModel` with a growth
+(`apps/web/test/replay.spec.ts`), one of the app's touch matching on a growing thread, and
+the API's tests of `startedOn`. In a browser on 26 December 2026: the website on the public
+trees and on a reader's own tree with a written storyline, in both orders, at desktop and
+phone width, with reduced motion; the app's preview on the public trees. **Not tried on a
+phone.** A merged storyline's twig is covered by a unit test only, because no content has
+one yet.
+
 ### Personal trees (built)
 
 In two steps. First a tree of up to 16 pinned public storylines, which needs no editor

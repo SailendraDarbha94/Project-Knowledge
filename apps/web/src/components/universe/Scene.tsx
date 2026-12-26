@@ -21,6 +21,7 @@ import {
 } from '@yggdrasil/tree';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Group } from 'three';
 import { useNodeOrder, useSparkles } from '@/components/account/AccountProvider';
 import { Backdrop } from './Backdrop';
@@ -161,9 +162,14 @@ export default function Scene({ tree }: { tree: TreeSnapshot }) {
         arrived={growth?.arrived}
         registry={labels}
       />
-      {onTree && days.length > 1 && (
-        <ReplayBar days={days} replay={replay} personal={layout.personal} dispatch={replaying} />
-      )}
+      {/* Put beside the pages, not under them with the scene: a personal tree's
+          own bar runs along the whole foot of its page, and would lie over it. */}
+      {onTree &&
+        days.length > 1 &&
+        createPortal(
+          <ReplayBar days={days} replay={replay} personal={layout.personal} dispatch={replaying} />,
+          document.body,
+        )}
     </>
   );
 }
