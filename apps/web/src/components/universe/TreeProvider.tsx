@@ -29,7 +29,13 @@ interface TreeState {
   /** Whether the page is a list of trees, with one behind it that it is not about. */
   listing: boolean;
   setListing: (listing: boolean) => void;
+  /** The storyline of each public entry that was opened or is about to be, by the entry's id. */
+  storylineOf: ReadonlyMap<string, string>;
+  noteEntries: NoteEntries;
 }
+
+/** Says which storyline some entries belong to. Ids that are null are skipped. */
+export type NoteEntries = (ids: readonly (string | null)[], slug: string) => void;
 
 const TreeContext = createContext<TreeState | null>(null);
 
@@ -92,7 +98,26 @@ export function TreeProvider({ children }: { children: ReactNode }) {
   }, [signedOut]);
 
   const [listing, setListing] = useState(false);
-  const state = useMemo(() => ({ tree, show, listing, setListing }), [tree, show, listing]);
+
+  // An entry's address names the entry and nothing else. A tree draws only the
+  // newest entries of each storyline, so of an older one the scene has to be
+  // told which thread to look at. Kept for as long as the site is open: it is
+  // a line of text each, and stepping back to an entry needs it again.
+  const [storylineOf, setStorylineOf] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const noteEntries = useCallback<NoteEntries>((ids, slug) => {
+    setStorylineOf((known) => {
+      const fresh = ids.filter((id): id is string => id !== null && known.get(id) !== slug);
+      if (fresh.length === 0) return known;
+      const next = new Map(known);
+      for (const id of fresh) next.set(id, slug);
+      return next;
+    });
+  }, []);
+
+  const state = useMemo(
+    () => ({ tree, show, listing, setListing, storylineOf, noteEntries }),
+    [tree, show, listing, storylineOf, noteEntries],
+  );
   return <TreeContext value={state}>{children}</TreeContext>;
 }
 
@@ -128,5 +153,40 @@ export function TreeAnchor({ tree, keep }: { tree: TreeSnapshot; keep?: Keep }) 
   useEffect(() => {
     show(tree, { branch, tag, any });
   }, [show, tree, branch, tag, any]);
+  return null;
+}
+
+/** The storyline a public entry belongs to, when a page or a search result has said. */
+export function useStorylineOf(nodeId: string | null): string | undefined {
+  const { storylineOf } = useTreeState();
+  return nodeId === null ? undefined : storylineOf.get(nodeId);
+}
+
+/** For whatever leads to an entry and knows its storyline before the entry's page has loaded. */
+export function useNoteEntries(): NoteEntries {
+  return useTreeState().noteEntries;
+}
+
+/**
+ * Rendered by an entry's page to say which storyline it and the entries
+ * beside it are in, so the camera stays on their thread when the tree does
+ * not draw them. Draws nothing.
+ */
+export function EntryAnchor({
+  id,
+  older,
+  newer,
+  slug,
+}: {
+  id: string;
+  /** The entries before and after it in the storyline, where there are any. */
+  older: string | null;
+  newer: string | null;
+  slug: string;
+}) {
+  const { noteEntries } = useTreeState();
+  useEffect(() => {
+    noteEntries([id, older, newer], slug);
+  }, [noteEntries, id, older, newer, slug]);
   return null;
 }

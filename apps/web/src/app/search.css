@@ -1,0 +1,261 @@
+/*
+ * Search: the button in the header, and the field with its results that
+ * opens over the tree. The palette and the fonts come from globals.css.
+ */
+
+.hud__buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 9px 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(4, 6, 16, 0.55);
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  color: var(--color-mute);
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.search-button:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+  color: var(--color-ink);
+}
+
+/* The key that opens it. */
+.search-button kbd,
+.search kbd {
+  min-width: 18px;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--glass);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--color-mute);
+}
+
+/* Near the top, so the results have the rest of the height to grow into. */
+.search {
+  position: fixed;
+  inset: 11vh 0 auto 0;
+  width: min(620px, calc(100vw - 24px));
+  max-height: none;
+  margin: 0 auto;
+  padding: 0;
+  overflow: visible;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(13, 17, 34, 0.97), rgba(5, 7, 16, 0.985));
+  color: var(--color-ink);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+  animation: search-in 0.18s ease-out both;
+}
+
+@keyframes search-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* Lighter than behind a form: the tree stays in view, since it is about to move. */
+.search::backdrop {
+  background: rgba(2, 3, 10, 0.5);
+  backdrop-filter: blur(2px);
+}
+
+.search__panel {
+  display: flex;
+  flex-direction: column;
+  max-height: min(76vh, 640px);
+}
+
+.search__field {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 14px 14px 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.search__glass {
+  flex: none;
+  color: var(--color-mute);
+}
+
+.search__field input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  font-size: 17px;
+  color: var(--color-ink);
+  outline: none;
+}
+
+.search__field input::placeholder {
+  color: var(--color-mute);
+  opacity: 0.75;
+}
+
+.search__close {
+  flex: none;
+  border-radius: 6px;
+}
+
+.search__close:hover kbd {
+  border-color: rgba(255, 255, 255, 0.3);
+  color: var(--color-ink);
+}
+
+.search__found {
+  flex: 1;
+  min-height: 0;
+  padding: 0 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transition: opacity 0.15s;
+}
+
+/* The answer on screen is to what was typed a moment ago. */
+.search__found[data-waiting] {
+  opacity: 0.55;
+}
+
+.search__found h3 {
+  padding: 13px 10px 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-mute);
+}
+
+.search__option {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  /* Clear of the list's edge when the arrow keys scroll one into view. */
+  scroll-margin: 8px;
+}
+
+/* One mark for the pointer and the arrow keys alike: hovering moves it. */
+.search__option[aria-selected='true'] {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* The colour of the storyline a result is, or is in. */
+.search__dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--branch);
+  box-shadow: 0 0 10px color-mix(in oklab, var(--branch) 70%, transparent);
+}
+
+.search__hash {
+  flex: none;
+  width: 9px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 21px;
+  text-align: center;
+  color: var(--color-gold);
+}
+
+.search__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.search__text strong {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.search__text small {
+  font-size: 12px;
+  color: var(--color-mute);
+}
+
+.search__quote {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 13px;
+  line-height: 1.45;
+  color: color-mix(in oklab, var(--color-ink) 72%, var(--color-mute));
+}
+
+/* What was typed, where it was found. */
+.search mark {
+  border-radius: 3px;
+  background: rgba(255, 207, 122, 0.2);
+  color: #ffe7b8;
+}
+
+.search__status {
+  padding: 10px 18px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-mute);
+}
+
+/* A rule between the results and the line under them, only when there are results. */
+.search__found:not(:empty) + .search__status {
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 899px) {
+  /* The word and the key do not fit beside the handle; the glass alone says it. */
+  .search-button {
+    width: 30px;
+    height: 30px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .search-button span,
+  .search-button kbd {
+    display: none;
+  }
+
+  /* Up against the top: the keyboard takes the lower half of a phone. */
+  .search {
+    inset: 10px 0 auto 0;
+    width: calc(100vw - 20px);
+  }
+
+  .search__panel {
+    max-height: calc(100dvh - 20px);
+  }
+
+  .search__field {
+    padding: 12px 12px 12px 15px;
+  }
+
+  /* Smaller than this and an iPhone zooms the page when the field is tapped. */
+  .search__field input {
+    font-size: 16px;
+  }
+}

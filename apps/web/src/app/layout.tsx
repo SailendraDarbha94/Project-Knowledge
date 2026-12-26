@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { AccountButton } from '@/components/account/AccountButton';
 import { AccountProvider } from '@/components/account/AccountProvider';
+import { SearchButton } from '@/components/search/Search';
 import { ShareNotice } from '@/components/trees/ShareNotice';
 import { TreesProvider } from '@/components/trees/TreesProvider';
 import { RealmNav } from '@/components/universe/RealmNav';
@@ -11,6 +12,7 @@ import { TreeProvider } from '@/components/universe/TreeProvider';
 import { Universe } from '@/components/universe/Universe';
 import { getTree } from '@/lib/api';
 import './globals.css';
+import './search.css';
 
 const geist = Geist({ variable: '--font-geist', subsets: ['latin'] });
 const newsreader = Newsreader({ variable: '--font-newsreader', subsets: ['latin'] });
@@ -76,7 +78,11 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
                       <span> · {notice.detail}</span>
                     </span>
                   )}
-                  <AccountButton />
+                  {/* The two buttons keep one line on a phone, where the rest of this column stacks. */}
+                  <div className="hud__buttons">
+                    <SearchButton />
+                    <AccountButton />
+                  </div>
                 </div>
               </header>
               {/* It asks which page is open, which is not known while a page is prerendered. */}

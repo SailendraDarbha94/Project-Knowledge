@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { NodeOverlay } from '@/components/overlay/NodeOverlay';
-import { TreeAnchor } from '@/components/universe/TreeProvider';
+import { EntryAnchor, TreeAnchor } from '@/components/universe/TreeProvider';
 import { getNode, getTreeOf } from '@/lib/api';
 
 type Props = PageProps<'/n/[id]'>;
@@ -33,6 +33,13 @@ async function NodeView({ params }: Pick<Props, 'params'>) {
   return (
     <>
       <TreeAnchor tree={tree} keep={{ branch: node.branch.slug }} />
+      {/* The entries beside it too: stepping to one must not wait for its page to say so. */}
+      <EntryAnchor
+        id={node.id}
+        older={node.olderNodeId}
+        newer={node.newerNodeId}
+        slug={node.branch.slug}
+      />
       <NodeOverlay node={node} />
     </>
   );

@@ -13,6 +13,7 @@ import { CameraRig } from './CameraRig';
 import { FramePacer } from './FramePacer';
 import { LabelProjector, Labels, type LabelRegistry } from './Labels';
 import { useLowPower } from './power';
+import { useStorylineOf } from './TreeProvider';
 import { WorldTree } from './WorldTree';
 
 /**
@@ -22,7 +23,15 @@ import { WorldTree } from './WorldTree';
 export default function Scene({ tree }: { tree: TreeSnapshot }) {
   const pathname = usePathname();
   const router = useRouter();
-  const focus = useMemo(() => focusFromPath(pathname), [pathname]);
+  const named = useMemo(() => focusFromPath(pathname), [pathname]);
+  // The address of a public entry does not say which storyline it is in. A
+  // tree draws only each storyline's newest entries, so an older one is looked
+  // at as its thread, as soon as a page or a search result has said which that is.
+  const thread = useStorylineOf(named.kind === 'node' && !named.slug ? named.id : null);
+  const focus = useMemo(
+    () => (named.kind === 'node' && thread ? { ...named, slug: thread } : named),
+    [named, thread],
+  );
   const order = useNodeOrder();
   const sparkles = useSparkles();
   const power = useLowPower();
