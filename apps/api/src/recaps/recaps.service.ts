@@ -121,12 +121,13 @@ export function recapOf(draft: RecapDraft, storyline: Storyline, writtenAt: Date
     .slice(0, RECAP_LIMITS.steps);
   if (!now) throw new Unusable('"Where things stand" names no point that exists');
   if (story.length === 0) throw new Unusable('No statement of "how it got here" names a point that exists');
+  const last = entries.at(-1)!;
   return {
     now,
     story,
     entriesRead: entries.length,
     entriesTotal: storyline.nodes.length,
-    through: entries.at(-1)!.occurredOn,
+    through: last.occurredUntil ?? last.occurredOn,
     writtenAt: writtenAt.toISOString(),
   };
 }

@@ -36,7 +36,7 @@ import {
   type RecapBrief,
   type RecapDraft,
 } from '../src/recaps/recap-writer.js';
-import { briefOf, fingerprintOf } from '../src/recaps/recaps.service.js';
+import { briefOf, fingerprintOf, recapOf as recapFrom } from '../src/recaps/recaps.service.js';
 
 const WAR = 'russia-ukraine-war';
 
@@ -198,7 +198,9 @@ describe('"Catch me up" recaps', () => {
     ]);
     expect(recap.entriesRead).toBe(war.length);
     expect(recap.entriesTotal).toBe(war.length);
-    expect(recap.through).toBe(war[0].occurredOn);
+    // Up to the day its newest entry ends, where that entry runs over several.
+    const newest = app.get(ContentService).current().storyline(WAR)!.nodes.at(-1)!;
+    expect(recap.through).toBe(newest.occurredUntil ?? newest.occurredOn);
 
     // Written once, for everybody.
     expect(await recapOf(WAR)).toEqual(state);
@@ -361,6 +363,27 @@ describe('"Catch me up" recaps', () => {
       `This storyline has ${RECAP_LIMITS.entries + 5} entries. Below are the newest ${RECAP_LIMITS.entries}. ` +
         'The story began before entry 6',
     );
+    // It says how much it read, and up to which day: the last day of its newest entry.
+    const draft = { now: { text: 'Now.', points: ['45.1'] }, story: [{ text: 'Then.', points: ['6.1'] }] };
+    const lasting = {
+      ...long,
+      nodes: long.nodes.map((node) =>
+        node.seq === 45 ? { ...node, occurredOn: '2030-01-01', occurredUntil: '2030-01-09' } : node,
+      ),
+    };
+    expect(recapFrom(draft, lasting, new Date(0))).toMatchObject({
+      entriesRead: RECAP_LIMITS.entries,
+      entriesTotal: RECAP_LIMITS.entries + 5,
+      through: '2030-01-09',
+    });
+    expect(recapFrom(draft, long, new Date(0)).through).toBe(
+      long.nodes.at(-1)!.occurredUntil ?? long.nodes.at(-1)!.occurredOn,
+    );
+    // An entry further back than a recap reads names nothing a statement can rest on.
+    expect(() =>
+      recapFrom({ ...draft, now: { text: 'Now.', points: ['1.1'] } }, long, new Date(0)),
+    ).toThrow();
+
     // An entry further back than a recap reads does not change it.
     const edited = {
       ...long,

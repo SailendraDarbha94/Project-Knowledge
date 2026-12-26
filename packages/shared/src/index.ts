@@ -359,7 +359,7 @@ export const branchRecapSchema = z.object({
   entriesRead: countSchema,
   /** How many entries the storyline had. */
   entriesTotal: countSchema,
-  /** The day of the newest entry it covers. */
+  /** The last day it covers: where the newest entry it was written from ends. */
   through: dateSchema,
   writtenAt: dateTimeSchema,
 });
@@ -408,6 +408,21 @@ export async function awaitRecap(
     await pause(RECAP_WAIT.everyMs);
     if (stopped()) return null;
   }
+}
+
+/**
+ * What the sources of one statement are called: each by the name of its site,
+ * and by a number too from the second source of one site on, so that no two
+ * links under a statement read the same.
+ */
+export function sourceNames(urls: readonly string[]): string[] {
+  const seen = new Map<string, number>();
+  return urls.map((url) => {
+    const site = (/^[a-z]+:\/\/([^/:?#]+)/i.exec(url)?.[1] ?? url).replace(/^www\./, '');
+    const nth = (seen.get(site) ?? 0) + 1;
+    seen.set(site, nth);
+    return nth === 1 ? site : `${site} (${nth})`;
+  });
 }
 
 /**

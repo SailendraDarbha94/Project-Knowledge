@@ -1,10 +1,15 @@
 'use client';
 
-import type { BranchRecap, BranchStatus, RecapStatement } from '@yggdrasil/shared';
+import {
+  sourceNames,
+  type BranchRecap,
+  type BranchStatus,
+  type RecapStatement,
+} from '@yggdrasil/shared';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import { formatDay } from '@/lib/format';
-import { RecapError, catchUp, hostOf } from '@/lib/recaps/api';
+import { RecapError, catchUp } from '@/lib/recaps/api';
 
 /**
  * The recaps a reader has open, by storyline. Opening an entry from a recap
@@ -20,6 +25,7 @@ type State =
 
 /** One or two sentences, and under them the entries they rest on and where those say it comes from. */
 function Statement({ statement }: { statement: RecapStatement }) {
+  const names = sourceNames(statement.sources);
   return (
     <>
       <p>{statement.text}</p>
@@ -32,10 +38,10 @@ function Statement({ statement }: { statement: RecapStatement }) {
             </Link>
           </li>
         ))}
-        {statement.sources.map((url) => (
+        {statement.sources.map((url, index) => (
           <li key={url}>
             <a className="source" href={url} target="_blank" rel="noopener noreferrer">
-              {hostOf(url)}
+              {names[index]}
               <span className="sr-only"> (source, opens in a new tab)</span>
             </a>
           </li>

@@ -1,8 +1,13 @@
-import type { BranchRecap, BranchStatus, RecapStatement } from '@yggdrasil/shared';
+import {
+  sourceNames,
+  type BranchRecap,
+  type BranchStatus,
+  type RecapStatement,
+} from '@yggdrasil/shared';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { apiUrl } from '../api';
-import { formatDay, hostOf } from '../format';
+import { formatDay } from '../format';
 import { openLink } from '../panels/entry';
 import { SheetButton } from '../panels/ui';
 import { colors, fonts } from '../theme';
@@ -31,6 +36,7 @@ function Statement({
   color: string;
   onOpenNode: (id: string) => void;
 }) {
+  const names = sourceNames(statement.sources);
   return (
     <View>
       <Text style={styles.text}>{statement.text}</Text>
@@ -46,15 +52,15 @@ function Statement({
             <Text style={[styles.entry, { color }]}>{formatDay(entry.occurredOn)}</Text>
           </Pressable>
         ))}
-        {statement.sources.map((url) => (
+        {statement.sources.map((url, index) => (
           <Pressable
             key={url}
             onPress={() => openLink(url)}
             hitSlop={6}
             accessibilityRole="link"
-            accessibilityLabel={`Source: ${hostOf(url)}`}
+            accessibilityLabel={`Source: ${names[index]}`}
           >
-            <Text style={styles.source}>{hostOf(url)} ↗</Text>
+            <Text style={styles.source}>{names[index]} ↗</Text>
           </Pressable>
         ))}
       </View>

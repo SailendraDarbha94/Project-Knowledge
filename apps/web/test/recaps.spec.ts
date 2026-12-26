@@ -1,6 +1,12 @@
-import { RECAP_WAIT, awaitRecap, type BranchRecap, type RecapState } from '@yggdrasil/shared';
+import {
+  RECAP_WAIT,
+  awaitRecap,
+  sourceNames,
+  type BranchRecap,
+  type RecapState,
+} from '@yggdrasil/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RecapError, catchUp, hostOf } from '../src/lib/recaps/api';
+import { RecapError, catchUp } from '../src/lib/recaps/api';
 
 const entry = {
   id: '0193a5b0-0000-7000-8000-000000000001',
@@ -115,8 +121,15 @@ describe('asking the site for a recap', () => {
     await expect(catchUp('fusion', () => false)).rejects.toBeInstanceOf(RecapError);
   });
 
-  it('calls a source by the name of its site', () => {
-    expect(hostOf('https://www.reuters.com/world/europe/a-story-2024-01-01/')).toBe('reuters.com');
-    expect(hostOf('https://news.un.org/en/story/2024/01/1')).toBe('news.un.org');
+  it('calls a source by the name of its site, and numbers a site that is named again', () => {
+    expect(
+      sourceNames([
+        'https://www.reuters.com/world/europe/a-story-2024-01-01/',
+        'https://news.un.org/en/story/2024/01/1',
+        'https://www.reuters.com/world/europe/another-story-2024-02-01/',
+        'https://reuters.com:443/a-third',
+      ]),
+    ).toEqual(['reuters.com', 'news.un.org', 'reuters.com (2)', 'reuters.com (3)']);
+    expect(sourceNames([])).toEqual([]);
   });
 });

@@ -32,8 +32,3 @@ export async function catchUp(slug: string, stopped: () => boolean): Promise<Bra
   if (state.status === 'failed') throw new RecapError(state.message);
   return state.recap;
 }
-
-/** `https://www.example.com/a/b` → `example.com`: what a source is called on the page. */
-export function hostOf(url: string): string {
-  return new URL(url).hostname.replace(/^www\./, '');
-}

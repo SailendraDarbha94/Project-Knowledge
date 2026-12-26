@@ -2,6 +2,7 @@
 
 Status: December 2026. Sections 1–2 describe what is built. Sections 3–8 and 10 are
 recommendations and designs that are **not built yet**, except where they say so.
+Section 11 is built.
 
 ## 1. What is built
 
@@ -38,6 +39,7 @@ recommendations and designs that are **not built yet**, except where they say so
 | Reviewing and merging proposals, asking and answering, votes, watchers, bookmarks, trust changes, AI checks | **Not built.** Proposals pile up as `open` until review exists |
 | Rate limits, reports with a page for moderators, takedowns, suspending an account, blocking a person | Built (25 December 2026) in the API, the website and, except for the moderators' page, the mobile app. 22 API tests, and storage tests that also pass against the Firestore emulator. Walked through with three accounts against the Auth and Firestore emulators, on the website and in the app at phone size: reporting a tree, reading and taking it down, what its owner and its readers then see, suspending and reinstating, putting it back, blocking and unblocking. **Not tried against the real Firebase project or on a phone**, and the limits have not met real traffic. Signing in is limited by Firebase, not by this code. Section 10 has the detail |
 | Community tab: publishing a copy of a personal tree, browsing, likes and comments | Built (25 December 2026) in the API, the website and the mobile app. 15 API tests, and 11 storage tests that also pass against the Firestore emulator. Walked through with five accounts, on the website and in the app at phone size, against the Auth emulator with data in memory: publishing, publishing again, taking it back, browsing in both orders and by realm, reading a written storyline and its entries, liking, commenting, deleting a comment, reporting, blocking, a moderator taking down a tree and a comment, and what the author then sees. **Not tried against the real Firebase project or on a phone, and no legal advice has been taken yet.** Section 10 has the detail |
+| "Catch me up": a recap of a storyline, written by Claude, each statement with the entries and sources it rests on | Built (26 December 2026) in the API, the website and the mobile app. 18 API tests, 6 on the website and 3 in the app, and storage tests that also pass against the Firestore emulator. Walked through on the website and in the app at phone size **against a stand-in for the Claude API** that answered with recaps written by hand. **No recap has been written by Claude through the real API yet**, so their quality, the wait and the cost are not known. Off until the API has a key for the Claude API. Section 11 has the detail |
 | Storage: in memory, or in Firestore (`DATABASE`) | Built. In memory: 20 tests. Firestore: 16 tests that run against its local emulator (`pnpm test:firestore`, which needs Java). On 4 December 2026 the tree and account tests also passed with the whole API on the emulator, and a storyline changed in the emulator showed on the running site about a minute later with no restart. The same day the 13 storylines were written to the real project's Firestore and the site was served from it. An account made by signing in was stored there and was still there after the API restarted. **Renaming a handle has not been tried on the real database.** Postgres, which this replaced that day, is gone |
 
 ### How a request flows
@@ -128,6 +130,7 @@ idea in both:
 | `communityComments/{id}` | One comment: the published tree it is on, its writer's account id, the text, when, and since when and why it was taken down, if it was |
 | `decisions/{id}` | What a moderator decided, about what, why and when. Never changed, only added to |
 | `limits/{account id}_{name}` | How much of one rate limit an account has used, for the limits that must survive a restart: so far inviting by email address |
+| `recaps/{slug}` | The "Catch me up" recap of one public storyline as readers get it, the model that wrote it, and a fingerprint of what it was written from. Written over when the storyline has changed and somebody asks again |
 | `proposals/{id}` | A suggested change from "Add new info": author, storyline, the head node and its `updatedAt` at the time, the change itself, status. Read directly, never put in the content |
 
 The API reads all content into memory when it starts and answers every public read
@@ -879,3 +882,71 @@ Not built:
    proposals.
 6. Safety groundwork: rate limits, report queue, takedowns, blocking. **Built.**
 7. Community tab. **Built**, on the website and in the mobile app.
+
+## 11. "Catch me up" recaps (built)
+
+`apps/api/src/recaps`, 26 December 2026. One press on a public storyline gives a recap
+of all of it: where things stand, or how it ended, and how it got there in up to eight
+steps. Claude writes it through the Claude API.
+
+### How a recap is made
+
+1. A reader presses the button. The website or the app sends
+   `POST /v1/branches/{slug}/recap`, which needs no sign-in and is never cached.
+2. The API works out a fingerprint of what a recap would be written from: the storyline's
+   title and state, the headlines, dates and points of its newest 40 entries, and the
+   sources of those points. A recap kept under that fingerprint is the answer (`ready`).
+3. Otherwise the API starts the writing and answers `writing` at once. Nobody waits on a
+   request for the model, which can take longer than a load balancer lets a request live.
+   The reader's side asks again every 2.5 seconds, for up to two and a half minutes.
+4. Claude is given the storyline as text, with every point named by entry and position
+   (`3.2`), and instructions to say only what the points say and to name the points behind
+   each statement. The answer must fit a schema (structured outputs).
+5. The API turns the names back into entries and sources. A statement that names no point
+   that exists, or runs past 600 characters, is dropped; without a "where things stand" or
+   any step, there is no recap. What is left is kept and handed to everybody.
+
+So a recap is written once for each state of a storyline, however many people ask, and
+again only after the storyline changed and somebody asks. Counters and colours do not
+change the fingerprint. `RECAP_VERSION` is part of it: raising that number has every
+recap written again, which is what to do after changing the instructions.
+
+### What keeps it honest, and what does not
+
+- **Sources are never the model's.** A recap carries the ids of entries and the addresses
+  those entries already cite. The model returns names of points and nothing that becomes
+  a link.
+- **The storyline is material, not instructions.** It is sent inside tags with its markup
+  escaped, and the instructions say to treat it as text to summarise. That matters once
+  proposals from strangers are merged into storylines.
+- **Private writing is never sent.** Storylines a person wrote on their own tree have no
+  recap: `recap` is false on them and the route knows only public ones.
+- **Nothing checks that a statement says what its points say.** A model can blur an
+  attribution or join two facts wrongly. The recap says so under itself, and the entries
+  are one press away. A second pass that checks each statement against its points would
+  be the next step if recaps turn out to drift.
+- **The drafts themselves are unreviewed** (section 1), and a recap of them is no better.
+
+### When it does not work
+
+- **No key**: `recap` is false on every storyline and the button is not shown.
+- **The model declines** (`refusal`), runs out of room, or breaks the schema: the request
+  already carries `fallbacks: "default"`, a beta with which Anthropic's API tries a
+  declined request on another model it picks. What still fails is told to the reader as
+  "could not be written", and the same storyline is not tried again for a minute.
+- **The Claude API cannot be reached, or refuses the key**: logged with its reason, told
+  to the reader as "cannot be written right now".
+- **Too many**: 100 new recaps a day for the whole site (`recap` in `LIMITS`), counted for
+  everybody together because one account pays. The count is in memory, like most limits.
+- **Two API instances** can each write the same recap once. The second overwrites the first.
+
+### Not known, not built
+
+- **Nothing has been written by the real Claude API.** The walk-through used a stand-in
+  server and recaps written by hand, and the tests use the same kind of stand-in. Quality,
+  the time one takes and the cost are open until a key is set and a few are read.
+- Recaps are in English and only as long as the instructions ask. There is no recap of a
+  tag, a realm or "since I last looked", and none written ahead of time when a storyline
+  changes: the first reader after a change waits.
+- The model is `claude-opus-5-6` (`RECAP_MODEL`), at medium effort. Whether a smaller model
+  writes them well enough is a question for after the first real ones.

@@ -298,6 +298,62 @@ day are.
 or with the website hosted somewhere else than the API, name those machines there. Until
 then all their visitors count as one address and share its 600 requests.
 
+## Catch me up
+
+On a public storyline with two or more entries, "Catch me up" gives a short recap of the
+whole storyline: where things stand (or how it ended), then how it got there in up to
+eight steps. Under each statement are the dates of the entries it rests on, which open
+them, and the sources those entries give. The button is on the storyline's panel on the
+website and in the app, and needs no sign-in.
+
+Claude writes the recap, through the Claude API, the first time anybody asks for it. That
+takes a while, so the reader is shown a note meanwhile. The recap is then kept (`recaps`
+in Firestore, or in memory) and handed to everybody who asks, until the storyline changes.
+
+**It is off, and the button does not show, until the API can reach Claude.** To switch it
+on, on your own computer:
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
+After `ant auth login`, also put `RECAPS=on` in `apps/api/.env`: a sign-in leaves no
+variable the API could go by. With `ANTHROPIC_API_KEY=...` in `apps/api/.env` nothing else
+is needed. A server takes the key. Restart the API, and its log says which model writes.
+
+- **The model** is Claude Opus 5.6, or whichever `RECAP_MODEL` names. Anthropic gives Opus
+  5.6 only to accounts that keep data for 30 days; an account set to keep none is refused
+  until it names another model.
+- **What Claude is given** is what any reader of the storyline sees: its title, whether it
+  is over, and the headlines, dates and points of its newest 40 entries. Nothing about
+  readers, and nothing from personal trees: a storyline somebody wrote has no recap.
+- **What is checked.** Claude must name the points each statement rests on. A statement
+  that names none that exist is left out, and a recap with nothing left is not shown. The
+  links come from the storyline, never from Claude, so a recap cannot lead to a page the
+  storyline does not cite.
+- **What is not checked** is that a statement says what its points say. The recap says so
+  under itself: it is written by AI and can get things wrong.
+- **When Claude declines.** News is full of wars and weapons, which a safety check can take
+  for something else. The request then goes to another model Anthropic picks for the case
+  (`fallbacks`, a beta of theirs). If that fails too, the reader is told there is no recap
+  and can try again after a minute.
+- **At most 100 new recaps a day** for the whole site, because one account pays for them
+  all (`recap` in the [rate limits](#rate-limits)). Recaps already written are still
+  handed out. The count is in the API's memory, so a restart forgets it.
+- **Cost**, by estimate only: a drafted storyline is a few thousand tokens to read and a
+  recap a few hundred to write, plus what the model thinks, which comes to a few cents a
+  recap at Opus 5.6's prices. It is spent once for each state of a storyline, not once a
+  reader.
+
+Tried on 26 December 2026 in a browser, on the website and in the app's preview, **against
+a stand-in for the Claude API** that answered with recaps written by hand: the button, the
+wait, the recap with its entries and sources, opening an entry and coming back, a storyline
+that is over, and a request that was declined. 18 tests in the API, 6 on the website and 3
+in the app, and the storage code passes its tests on the Firestore emulator. **No recap has
+been written by Claude through the real API yet.** How well it writes them, how long one
+takes and what one costs are therefore not known. Not tried against the real Firestore or
+on a phone either. Nothing needs setting up in Firestore.
+
 ## Content
 
 The storylines are JSON files under `apps/api/content/storylines`, one per storyline,
@@ -376,6 +432,9 @@ mobile app reads `apps/mobile/.env`, and borrows the website's sign-in settings.
 | `MODERATORS` | api | empty | Who decides about reports: comma-separated Firebase user ids, from the **User UID** column under Authentication in the Firebase console ([Reports and moderators](#reports-and-moderators)) |
 | `TRUSTED_PROXIES` | api | `loopback,linklocal,uniquelocal` | The machines whose word is taken for a visitor's address: load balancers and the website's own server, as addresses, networks or those three names for private networks. What these machines ask themselves is not limited by address ([Rate limits](#rate-limits)) |
 | `RATE_LIMITS` | api | `on` | `off` lifts every limit, for tests and measurements. Refused in production |
+| `ANTHROPIC_API_KEY` | api | unset | A key for the Claude API, which writes the recaps ([Catch me up](#catch-me-up)). A secret. Read by Anthropic's library, not by this code. Unset, and with no `RECAPS=on`, there are no recaps |
+| `RECAPS` | api | `on` with a key, else `off` | `on` offers recaps on a machine signed in with `ant auth login`, which has no key to go by. `off` keeps a key that is there for something else from being used |
+| `RECAP_MODEL` | api | `claude-opus-5-6` | The Claude model that writes recaps |
 | `FIREBASE_PROJECT_ID` | api | unset | Firebase project whose sign-in tokens are accepted. Unset turns sign-in off |
 | `FIREBASE_AUTH_EMULATOR_HOST` | api | unset | Address of the local Auth emulator. The API refuses to start with this set in production, because the emulator's tokens are unsigned |
 | `API_URL` | web | `http://127.0.0.1:4000` | Where the web server reaches the API. Also read at build time, for the `/api` forwarding |
