@@ -83,8 +83,10 @@ describe('graph API', () => {
     expect(realmOf.get('energy-transition')).toBe('economy');
     // Stored before realms existed: on no realm's tree, but still on this one.
     expect(realmOf.get('pandemic-preparedness')).toBeNull();
-    // Both ends of every link between realms are on this tree, so none is left to mark.
+    // Both ends of every link between realms are on this tree, so none is left to mark,
+    // and none leaves it for another tree.
     expect(now.crossings).toEqual([]);
+    expect(now.crossLinks).toEqual([]);
   });
 
   it('draws a realm’s tree from its own storylines and marks links that leave it', async () => {
@@ -119,6 +121,58 @@ describe('graph API', () => {
     expect(economy.branches.map((b) => b.slug)).toEqual(['energy-transition']);
     expect(economy.influences).toEqual([]);
     expect(economy.crossings.map((c) => c.realm)).toEqual(['war', 'war']);
+  });
+
+  it('names the events at the far ends of the links that leave a realm’s tree', async () => {
+    const war = treeSnapshotSchema.parse((await get('/v1/realms/war/tree')).body);
+    const [russia, iran, energy] = await Promise.all(
+      ['russia-ukraine-war', 'iran-war', 'energy-transition'].map(async (slug) =>
+        branchDetailSchema.parse((await get(`/v1/branches/${slug}`)).body),
+      ),
+    );
+    const seq = (branch: typeof russia, n: number) => branch.nodes.find((node) => node.seq === n)!;
+    const ends = (tree: typeof war) =>
+      tree.crossLinks.map((link) => [link.nodeId, link.direction, link.realm, link.node.id]);
+
+    // Three war nodes fed the energy transition. The strongest link comes first.
+    expect(ends(war)[0]).toEqual([seq(russia, 2).id, 'out', 'economy', seq(energy, 2).id]);
+    expect(ends(war).slice(1).sort()).toEqual(
+      [
+        [seq(iran, 2).id, 'out', 'economy', seq(energy, 3).id],
+        [seq(russia, 4).id, 'out', 'economy', seq(energy, 3).id],
+      ].sort(),
+    );
+    // Each says enough about its far end to draw it, name it and open it.
+    const [strongest] = war.crossLinks;
+    expect(strongest.weight).toBe(0.5);
+    expect(strongest.summary.length).toBeGreaterThan(0);
+    expect(strongest.branch).toMatchObject({ slug: 'energy-transition', realm: 'economy' });
+    expect(strongest.node).toEqual({
+      id: seq(energy, 2).id,
+      seq: 2,
+      headline: seq(energy, 2).headline,
+      occurredOn: seq(energy, 2).occurredOn,
+    });
+    // Nothing at a far end is on the tree itself, and every near end is.
+    const onTree = new Set(war.branches.flatMap((b) => b.nodes.map((n) => n.id)));
+    for (const link of war.crossLinks) {
+      expect(onTree.has(link.nodeId)).toBe(true);
+      expect(onTree.has(link.node.id)).toBe(false);
+      expect(war.branches.some((b) => b.slug === link.branch.slug)).toBe(false);
+    }
+
+    // Seen from the other side, the same three links arrive from War.
+    const economy = treeSnapshotSchema.parse((await get('/v1/realms/economy/tree')).body);
+    expect(economy.crossLinks.map((link) => link.id).sort()).toEqual(
+      war.crossLinks.map((link) => link.id).sort(),
+    );
+    expect(ends(economy).sort()).toEqual(
+      [
+        [seq(energy, 2).id, 'in', 'war', seq(russia, 2).id],
+        [seq(energy, 3).id, 'in', 'war', seq(iran, 2).id],
+        [seq(energy, 3).id, 'in', 'war', seq(russia, 4).id],
+      ].sort(),
+    );
   });
 
   it('gives a realm’s tree the tags of its own storylines as roots', async () => {

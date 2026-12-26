@@ -255,6 +255,12 @@ describe('storylines a person writes', () => {
     expect(into.every((link) => link.summary === '')).toBe(true);
     const mark = drawn.crossings.filter((crossing) => crossing.nodeId === effect.nodeId);
     expect(mark).toHaveLength(1);
+    // The cause that is not on the tree is linked to where it lives: its realm's tree.
+    expect(
+      drawn.crossLinks
+        .filter((link) => link.nodeId === effect.nodeId)
+        .map((link) => [link.direction, link.node.id, link.realm, link.summary]),
+    ).toEqual([['in', elsewhere.id, mark[0].realm, '']]);
 
     const read = await readEntry('links', tree.id, effect.nodeId);
     expect(read.incoming.map((link) => [link.fromNode.id, link.summary])).toEqual([

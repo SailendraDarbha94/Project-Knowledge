@@ -1,4 +1,4 @@
-import { MathUtils, Vector3 } from 'three';
+import { Box3, MathUtils, Vector3 } from 'three';
 import type { TreeLayout } from './layout.js';
 
 /** A personal tree as it is asked for: the tree itself, or the copy its owner published. */
@@ -71,6 +71,9 @@ function orbit(
   );
 }
 
+/** World units kept clear around the neighbouring trees, across and up: room for their names. */
+const NEIGHBOUR_ROOM = [0.9, 4.6] as const;
+
 /** The widest angle a pose turns the camera around the trunk; the controls allow a little more. */
 const MAX_TURN = 0.85;
 
@@ -124,7 +127,16 @@ export function poseFor(
      * across and up. Left out, it is what the website's names and captions
      * need. The mobile app draws fewer of those and has less width to give.
      */
-    room?: { tree?: readonly [number, number]; branch?: readonly [number, number] };
+    room?: {
+      tree?: readonly [number, number];
+      branch?: readonly [number, number];
+      /**
+       * Around the small trees of the neighbouring realms. Left out, it is
+       * what keeps their names clear of the website's header on an upright
+       * screen; the app's view starts below its header.
+       */
+      neighbours?: readonly [number, number];
+    };
   },
 ): CameraPose {
   const aspect = viewport.width / viewport.height;
@@ -199,6 +211,14 @@ export function poseFor(
   const center = layout.bounds.getCenter(new Vector3());
   // Aiming at the trunk keeps the tree turning about it when a visitor drags.
   center.z = 0;
+  // The trees of the neighbouring realms stand where the view has room to
+  // spare: beside the tree on a wide screen, above it on an upright one.
+  // There the view is fitted across, so it has height to give, and looks at
+  // the middle of the tree and its neighbours together.
+  const beyond = layout.neighbours.flatMap((neighbour) => neighbour.outline);
+  if (beyond.length > 0) {
+    center.y = new Box3().setFromPoints(beyond).union(layout.bounds).getCenter(new Vector3()).y;
+  }
   // Looking a little above the middle sets the tree lower, clear of the header.
   center.y += 0.15;
   // The padding leaves room for the names beyond the tips and the header above.
@@ -206,13 +226,23 @@ export function poseFor(
     target: center,
     position: orbit(
       center,
-      fit(
-        layout.outline,
-        center,
-        0,
-        viewport.room?.tree?.[0] ?? 3.6,
-        viewport.room?.tree?.[1] ?? 2.3,
-        aspect,
+      Math.max(
+        fit(
+          layout.outline,
+          center,
+          0,
+          viewport.room?.tree?.[0] ?? 3.6,
+          viewport.room?.tree?.[1] ?? 2.3,
+          aspect,
+        ),
+        fit(
+          beyond,
+          center,
+          0,
+          viewport.room?.neighbours?.[0] ?? NEIGHBOUR_ROOM[0],
+          viewport.room?.neighbours?.[1] ?? NEIGHBOUR_ROOM[1],
+          aspect,
+        ),
       ),
       0,
       0.05,
