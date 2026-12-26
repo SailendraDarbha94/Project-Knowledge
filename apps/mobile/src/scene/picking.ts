@@ -36,9 +36,13 @@ function linesOf(layout: TreeLayout): PickLines {
       branches: layout.branches.map((placed) => ({
         slug: placed.branch.slug,
         points: [
-          // Only the part beyond the trunk: inside it the threads overlap.
+          // Only the part beyond the trunk: inside it the threads overlap. And
+          // only as far as the thread runs, which on a tree being replayed
+          // may not be to its end yet.
           ...Array.from({ length: 21 }, (_, i) =>
-            placed.curve.getPointAt(MathUtils.lerp(placed.uStart, 1, i / 20)),
+            placed.curve.getPointAt(
+              MathUtils.lerp(placed.uStart, Math.max(placed.reach, placed.uStart), i / 20),
+            ),
           ),
           // The name sits just past the tip, and a touch on it counts.
           placed.labelAt,

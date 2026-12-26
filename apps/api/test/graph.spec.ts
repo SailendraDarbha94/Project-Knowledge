@@ -68,6 +68,14 @@ describe('graph API', () => {
       const seqs = branch.nodes.map((n) => n.seq);
       expect(seqs).toEqual([...seqs].sort((a, b) => b - a));
     }
+
+    // Each says when it began, for a replay of the tree: no later than the
+    // oldest entry the tree carries, and earlier for one with a longer past.
+    for (const branch of tree.branches) {
+      const oldest = branch.nodes.map((n) => n.occurredOn).sort()[0];
+      expect(branch.startedOn! <= oldest).toBe(true);
+      if (branch.nodeCount === branch.nodes.length) expect(branch.startedOn).toBe(oldest);
+    }
   });
 
   it('draws the Now tree from every realm, and from storylines that have none', async () => {

@@ -2535,6 +2535,220 @@ button {
   outline-offset: 2px;
 }
 
+/* ───────────── Replay ───────────── */
+
+/*
+ * The time slider, at the foot of a whole tree. Closed, it is one button in
+ * the corner. Open, it is a bar in the place of the line that stands along
+ * the foot (the hint, or a personal tree's own bar).
+ */
+.replay-open {
+  position: fixed;
+  right: 26px;
+  bottom: 18px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 16px 6px 12px;
+  border: 1px solid rgba(255, 207, 122, 0.45);
+  border-radius: 999px;
+  background: rgba(4, 6, 16, 0.6);
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  color: #fff3d6;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+  animation: label-in 0.8s 1.6s both;
+}
+
+.replay-open:hover {
+  border-color: rgba(255, 207, 122, 0.85);
+  background: rgba(255, 207, 122, 0.1);
+}
+
+.replay-open svg {
+  width: 12px;
+  height: 12px;
+  color: var(--color-gold);
+}
+
+html[data-replay='open'] .hint,
+html[data-replay='open'] .tree-bar {
+  display: none;
+}
+
+.replay {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  z-index: 15;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 14px;
+  width: min(720px, calc(100vw - 32px));
+  padding: 14px 16px 10px;
+  border: 1px solid rgba(255, 207, 122, 0.28);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(13, 17, 34, 0.82), rgba(5, 7, 16, 0.88));
+  backdrop-filter: blur(16px);
+  translate: -50% 0;
+  animation: replay-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes replay-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.replay__play,
+.replay__close {
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.replay__play {
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(255, 207, 122, 0.6);
+  background: rgba(255, 207, 122, 0.12);
+  color: var(--color-gold);
+}
+
+.replay__play:hover {
+  border-color: var(--color-gold);
+  background: rgba(255, 207, 122, 0.22);
+}
+
+.replay__close {
+  width: 30px;
+  height: 30px;
+  align-self: start;
+  color: var(--color-mute);
+}
+
+.replay__close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-ink);
+}
+
+/* The day in view and what happened on it. Two lines hold the bar's height steady from day to day. */
+.replay__day {
+  min-height: 44px;
+}
+
+.replay__day time {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+
+.replay__day li a {
+  display: block;
+  overflow: hidden;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+
+.replay__day li a:hover {
+  color: color-mix(in oklab, var(--branch) 60%, white);
+}
+
+/* The storyline, in its own colour, before what happened in it. */
+.replay__day li b {
+  margin-right: 9px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--branch) 62%, white);
+}
+
+.replay__day p {
+  font-size: 12px;
+  color: var(--color-mute);
+}
+
+.replay__slider {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 22px;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+
+/* What has been played is gold; `--played` is set on the bar. */
+.replay__slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--color-gold) var(--played),
+    rgba(255, 255, 255, 0.16) var(--played)
+  );
+}
+
+.replay__slider::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.replay__slider::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-gold);
+}
+
+.replay__slider::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  appearance: none;
+  border: 0;
+  border-radius: 50%;
+  background: #ffe7b8;
+  box-shadow: 0 0 12px rgba(255, 207, 122, 0.8);
+}
+
+.replay__slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffe7b8;
+  box-shadow: 0 0 12px rgba(255, 207, 122, 0.8);
+}
+
+.replay__ends {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -6px;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--color-mute);
+}
+
 /* ───────────── Small screens ───────────── */
 
 @media (max-width: 899px) {
@@ -2569,6 +2783,37 @@ button {
 
   .hint {
     padding-inline: 16px;
+  }
+
+  /* No corner is free here: the line along the foot runs the whole width. So the button goes under it. */
+  .replay-open {
+    right: auto;
+    left: 50%;
+    bottom: 12px;
+    translate: -50% 0;
+  }
+
+  html[data-replay='ready'] .hint,
+  html[data-replay='ready'] .tree-bar {
+    bottom: 54px;
+  }
+
+  .replay {
+    bottom: 10px;
+    width: calc(100vw - 20px);
+    padding: 12px 12px 8px;
+  }
+
+  /* Room for a headline to run onto a second line, where one line holds few words. */
+  .replay__day li a {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+
+  .replay__day li b {
+    display: block;
   }
 
   /* The wordmark, the badge and the button do not fit on one line. */

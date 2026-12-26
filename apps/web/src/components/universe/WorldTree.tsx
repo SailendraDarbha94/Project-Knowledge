@@ -10,6 +10,7 @@ import {
   GOLD,
   TreeModel,
   type Focus,
+  type Growth,
   type Hover,
   type Lighting,
   type TreeDetail,
@@ -37,6 +38,10 @@ function hrefOf({ kind, key }: Target, layout: TreeLayout): string {
 
 interface WorldTreeProps {
   layout: TreeLayout;
+  /** What of the tree can be pointed at: all of it, or what there was on the day being replayed. */
+  shown: TreeLayout;
+  /** What there was on that day. Null while the tree is shown as it stands. */
+  growth: Growth | null;
   focus: Focus;
   light: Lighting;
   hover: Hover;
@@ -50,6 +55,8 @@ interface WorldTreeProps {
 
 export function WorldTree({
   layout,
+  shown,
+  growth,
   focus,
   light,
   hover,
@@ -67,11 +74,12 @@ export function WorldTree({
 
   const model = useMemo(() => new TreeModel(DETAIL), []);
   useLayoutEffect(
-    () => model.show(layout, { focus, light, hover }),
-    [model, layout, focus, light, hover],
+    () => model.show(layout, { focus, light, hover, growth }),
+    [model, layout, focus, light, hover, growth],
   );
   useEffect(() => () => model.dispose(), [model]);
   const targets = useMemo(() => new TreeTargets(layout), [layout]);
+  useLayoutEffect(() => targets.show(shown), [targets, shown]);
 
   useFrame((state, delta) => {
     model.update(state.clock.elapsedTime, delta);

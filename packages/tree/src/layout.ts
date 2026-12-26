@@ -48,6 +48,12 @@ export interface PlacedBranch {
   radius: number;
   /** Where the thread leaves the trunk (or its parent node), as arc length 0–1. */
   uStart: number;
+  /**
+   * How much of the curve the thread runs along, as arc length 0–1. All of
+   * it, except on a tree that is being replayed (`replay.ts`), where a thread
+   * may not have grown to its full length yet.
+   */
+  reach: number;
   nodes: PlacedNode[];
   tip: Vector3;
   /** Just past the tip, where the branch is named. */
@@ -300,6 +306,7 @@ function growBranch(
     curve,
     radius: 0.026,
     uStart,
+    reach: 1,
     nodes: placeNodes(branch, curve, uStart + 0.05, 0.94, order === 'newest_at_trunk', marks),
     tip,
     labelAt: beyondTip(curve, 0.3),
@@ -355,6 +362,7 @@ function growTwig(
     curve,
     radius: 0.014,
     uStart: 0,
+    reach: 1,
     // A merged storyline ends where it joins its parent, so its last node
     // stays nearest that node whichever way the main threads run.
     nodes: placeNodes(branch, curve, 0.36, 0.92, true, marks),

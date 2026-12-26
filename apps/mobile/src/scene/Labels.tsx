@@ -185,7 +185,7 @@ function Pinned({
 }
 
 /** A storyline's colour, lightened so its name reads on the dark sky. */
-function tint(color: string): string {
+export function tint(color: string): string {
   return `#${new Color(color).lerp(new Color('#ffffff'), 0.38).getHexString()}`;
 }
 
@@ -199,11 +199,14 @@ export function Labels({
   layout,
   focus,
   light,
+  replaying = false,
   registry,
 }: {
   layout: TreeLayout;
   focus: Focus;
   light: Lighting;
+  /** The tree is shown as it was on an earlier day, which `layout` is then cut down to. */
+  replaying?: boolean;
   registry: LabelRegistry;
 }) {
   const overview = focus.kind === 'tree' || focus.kind === 'tag';
@@ -227,9 +230,12 @@ export function Labels({
                   <Text style={[styles.branchTitle, { color: tint(color) }]} numberOfLines={2}>
                     {title}
                   </Text>
-                  <Text style={styles.branchCount}>
-                    {nodeCount} {nodeCount === 1 ? 'entry' : 'entries'}
-                  </Text>
+                  {/* How many it has today, which is not how many it had on a day being replayed. */}
+                  {!replaying && (
+                    <Text style={styles.branchCount}>
+                      {nodeCount} {nodeCount === 1 ? 'entry' : 'entries'}
+                    </Text>
+                  )}
                 </View>
               </Pinned>
             );

@@ -147,6 +147,12 @@ export const branchSummarySchema = branchStatsSchema.extend({
   attachToNodeId: idSchema.nullable(),
   /** Newest first. The tree snapshot carries only the most recent few. */
   nodes: z.array(nodeSummarySchema),
+  /**
+   * The day of the storyline's first entry, which `nodes` may be too few to
+   * reach back to. A replay of the tree shows the thread from this day on.
+   * Where the tree does not say, the oldest of `nodes` stands in.
+   */
+  startedOn: dateSchema.nullish(),
 });
 export type BranchSummary = z.infer<typeof branchSummarySchema>;
 
