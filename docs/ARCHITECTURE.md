@@ -919,7 +919,10 @@ route that shows a tree has an `opengraph-image.tsx`; `lib/share/card.tsx` proje
 same layout (`layoutTree`, `poseFor`) through a camera and draws it as an SVG inside
 `next/og`. A personal tree cannot be read without its reader's sign-in, so its links get
 the Now tree's picture. The preview does not follow `on`, `turn`, `tilt` or `zoom`: it
-shows what the address opens, as it stands by itself.
+shows what the address opens, as it stands by itself. Every card is drawn when it is asked
+for. The home page's would otherwise be drawn once at build time, and `next build` fails
+on it: with Cache Components an `ImageResponse` this large does not finish inside the
+prerender, hence the `connection()` in `app/opengraph-image.tsx`.
 
 **Mobile app** (`apps/mobile/src/share`). The button builds the website's address for the
 view (`sharePath`) and hands it to the phone's share sheet. Incoming links are heard with

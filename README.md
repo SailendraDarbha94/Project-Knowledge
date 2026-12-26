@@ -256,7 +256,7 @@ tree, with the same storyline, entry or tag open on it, turned and zoomed as it 
   The link goes to the website, so whoever gets it needs no app. The app sends no picture.
 - **In a chat**, a link to the site comes with a picture of what it opens: the tree, realm,
   storyline, entry or tag, drawn by the web server. For this the web server has to know its
-  own public address: set `SITE_URL` in `apps/web/.env.local`.
+  own public address: set `SITE_URL` where the website is built and run.
 - **A link to somebody's own tree** opens only for the people that tree is shared with. The
   share button says so before it hands one out.
 
@@ -411,7 +411,7 @@ mobile app reads `apps/mobile/.env`, and borrows the website's sign-in settings.
 | `FIREBASE_PROJECT_ID` | api | unset | Firebase project whose sign-in tokens are accepted. Unset turns sign-in off |
 | `FIREBASE_AUTH_EMULATOR_HOST` | api | unset | Address of the local Auth emulator. The API refuses to start with this set in production, because the emulator's tokens are unsigned |
 | `API_URL` | web | `http://127.0.0.1:4000` | Where the web server reaches the API. Also read at build time, for the `/api` forwarding |
-| `SITE_URL` | web | unset | Where people reach the website, such as `https://example.com`: for the address of the picture a chat shows beside a link ([Sharing a view](#sharing-a-view)) |
+| `SITE_URL` | web | unset | Where people reach the website, such as `https://example.com`: for the address of the picture a chat shows beside a link ([Sharing a view](#sharing-a-view)). Also read at build time |
 | `NEXT_PUBLIC_FIREBASE_API_KEY`, `..._AUTH_DOMAIN`, `..._PROJECT_ID`, `..._APP_ID` | web | unset | The Firebase web app's public config. Unset turns sign-in off. Read at build time |
 | `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL` | web | unset | Address of the local Auth emulator, such as `http://127.0.0.1:9099` |
 | `EXPO_PUBLIC_API_URL` | mobile | unset | Where the API is hosted. Unset, the app asks the computer running `pnpm mobile`, on port 4000 |
