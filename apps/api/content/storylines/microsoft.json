@@ -56,7 +56,10 @@
         {
           "date": "1986-03-13",
           "text": "Microsoft sells shares to the public for the first time on 13 March 1986.",
-          "sourceUrl": "https://techcrunch.com/2014/12/21/heres-how-microsoft-described-its-newfangled-product-called-windows-when-it-went-public/amp/"
+          "sourceUrl": "https://techcrunch.com/2014/12/21/heres-how-microsoft-described-its-newfangled-product-called-windows-when-it-went-public/amp/",
+          "otherSourceUrls": [
+            "https://fortune.com/2011/03/13/inside-the-deal-that-made-bill-gates-350000000"
+          ]
         },
         {
           "date": null,
@@ -85,7 +88,10 @@
         {
           "date": "2000-06-07",
           "text": "Judge Thomas Penfield Jackson orders Microsoft split in two, CNN reports. The case had been brought by the US Justice Department and a group of states.",
-          "sourceUrl": "https://money.cnn.com/2000/06/07/technology/microsoft_ruling/"
+          "sourceUrl": "https://money.cnn.com/2000/06/07/technology/microsoft_ruling/",
+          "otherSourceUrls": [
+            "https://www.pbs.org/newshour/economy/business-jan-june00-microsoft_06-07"
+          ]
         },
         {
           "date": "2001-06-28",
@@ -155,7 +161,10 @@
         {
           "date": "2014-02-04",
           "text": "Microsoft's board names Satya Nadella chief executive. He had run the Cloud and Enterprise group. Bill Gates moves from chairman to founder and technology advisor.",
-          "sourceUrl": "https://news.microsoft.com/2014/02/04/microsoft-board-names-satya-nadella-as-ceo"
+          "sourceUrl": "https://news.microsoft.com/2014/02/04/microsoft-board-names-satya-nadella-as-ceo",
+          "otherSourceUrls": [
+            "https://www.pbs.org/newshour/nation/bill-gates-steps-microsoft-chairman-satya-nadella-named-new-ceo"
+          ]
         },
         {
           "date": null,
@@ -191,7 +200,10 @@
         {
           "date": "2018-06-04",
           "text": "Microsoft announces an agreement to buy the code-hosting site GitHub for $7.5 billion in Microsoft stock. The deal is expected to close by the end of 2018.",
-          "sourceUrl": "https://news.microsoft.com/2018/06/04/microsoft-to-acquire-github-for-7-5-billion/"
+          "sourceUrl": "https://news.microsoft.com/2018/06/04/microsoft-to-acquire-github-for-7-5-billion/",
+          "otherSourceUrls": [
+            "https://www.eweek.com/cloud/microsoft-snaps-up-github-for-7.5-billion-in-stock/"
+          ]
         },
         {
           "date": null,
