@@ -92,7 +92,10 @@
         {
           "date": "1971-12-03",
           "text": "The US State Department historian writes that West Pakistan attacked India from the air and open war began on 3 December 1971. India had signed a mutual assistance treaty with the Soviet Union in August.",
-          "sourceUrl": "https://history.state.gov/milestones/1969-1976/south-asia"
+          "sourceUrl": "https://history.state.gov/milestones/1969-1976/south-asia",
+          "otherSourceUrls": [
+            "https://warfarehistorynetwork.com/article/indian-victory-in-bangladesh/"
+          ]
         },
         {
           "date": "1971-12-16",
@@ -141,7 +144,10 @@
         {
           "date": "1998-06-06",
           "text": "The UN Security Council adopted Resolution 1172, which condemned the tests by both countries and urged them to stop weapons development, resume dialogue including on Kashmir, and join the nuclear test ban and non-proliferation treaties.",
-          "sourceUrl": "https://hrlibrary.umn.edu/resolutions/SC98/1172SC98.html"
+          "sourceUrl": "https://hrlibrary.umn.edu/resolutions/SC98/1172SC98.html",
+          "otherSourceUrls": [
+            "https://aph.gov.au/Parliamentary_Business/Committees/Senate/Foreign_Affairs_Defence_and_Trade/Completed_inquiries/1999-02/nuclear/report/c05"
+          ]
         },
         {
           "date": "1999-05-03",
@@ -179,7 +185,10 @@
         {
           "date": "2019-02-14",
           "text": "A suicide bombing of a convoy at Pulwama, in Indian-administered Kashmir, killed at least 40 Indian soldiers. India blamed Pakistan and struck inside Pakistan, and aerial clashes followed.",
-          "sourceUrl": "https://www.cfr.org/global-conflict-tracker/conflict/conflict-between-india-and-pakistan"
+          "sourceUrl": "https://www.cfr.org/global-conflict-tracker/conflict/conflict-between-india-and-pakistan",
+          "otherSourceUrls": [
+            "https://time.com/5541090/india-pakistan-2019-tensions-timeline"
+          ]
         },
         {
           "date": "2019-02-19",
@@ -306,7 +315,10 @@
         {
           "date": "2026-09-15",
           "text": "An Indian warship and a Pakistani patrol vessel collided in the Arabian Sea. Pakistan says the Indian ship made a dangerous move inside its exclusive economic zone. India says its ship was in international waters and the other vessel approached at high speed. Both governments summoned each other's diplomats.",
-          "sourceUrl": "https://www.aljazeera.com/news/2026/9/17/india-pakistan-navy-ship-collision-sparks-alarm-over-unintended-escalation"
+          "sourceUrl": "https://www.aljazeera.com/news/2026/9/17/india-pakistan-navy-ship-collision-sparks-alarm-over-unintended-escalation",
+          "otherSourceUrls": [
+            "https://theprint.in/world/pakistan-summons-indian-diplomat-over-naval-collision-in-arabian-sea/3044967/"
+          ]
         },
         {
           "date": "2026-10-02",

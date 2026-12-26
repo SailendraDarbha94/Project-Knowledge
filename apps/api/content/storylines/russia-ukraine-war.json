@@ -23,17 +23,27 @@
         {
           "date": "2014-03-27",
           "text": "The UN General Assembly adopted a non-binding resolution saying the referendum had no validity. The vote was 100 in favour, 11 against and 58 abstentions. Russia had earlier voted against a similar draft in the Security Council.",
-          "sourceUrl": "https://news.un.org/en/story/2014/03/464812"
+          "sourceUrl": "https://news.un.org/en/story/2014/03/464812",
+          "otherSourceUrls": [
+            "https://www.aljazeera.com/news/europe/2014/03/un-general-assembly-calls-crimea-vote-illegal-2014327179033856.html"
+          ]
         },
         {
           "date": "2015-02-12",
           "text": "The Minsk II package was signed after fighting in parts of Donetsk and Luhansk between Ukrainian forces and Russia-backed separatists. Signers were representatives of Ukraine, Russia, the OSCE and the separatist-held areas.",
-          "sourceUrl": "https://www.peaceagreements.org/view/1364/"
+          "sourceUrl": "https://www.peaceagreements.org/view/1364/",
+          "otherSourceUrls": [
+            "https://www.chathamhouse.org/2020/05/minsk-conundrum-western-policy-and-russias-war-eastern-ukraine-0/minsk-2-agreement",
+            "https://www.themoscowtimes.com/2015/02/12/the-minsk-deal-what-was-agreed-at-ukraine-peace-talks-a43848"
+          ]
         },
         {
           "date": "2015-02-15",
           "text": "The Minsk II ceasefire took effect at midnight. The package also set out weapons withdrawals, OSCE monitoring, prisoner exchanges and later local elections. Ukraine was to regain control of its border after those elections, ending once a political settlement was reached.",
-          "sourceUrl": "https://www.peaceagreements.org/view/1364/"
+          "sourceUrl": "https://www.peaceagreements.org/view/1364/",
+          "otherSourceUrls": [
+            "https://www.themoscowtimes.com/2015/02/12/the-minsk-deal-what-was-agreed-at-ukraine-peace-talks-a43848"
+          ]
         }
       ],
       "media": [
@@ -61,7 +71,10 @@
         {
           "date": "2022-03-02",
           "text": "The UN General Assembly voted 141 to 5, with 35 abstentions, to demand that Russia withdraw its forces from Ukraine. Belarus, North Korea, Eritrea, Russia and Syria voted against.",
-          "sourceUrl": "https://news.un.org/en/story/2022/03/1113152"
+          "sourceUrl": "https://news.un.org/en/story/2022/03/1113152",
+          "otherSourceUrls": [
+            "https://www.pbs.org/newshour/world/u-n-assembly-votes-to-demand-that-russia-stops-the-war-in-ukraine"
+          ]
         },
         {
           "date": "2022-04-21",
@@ -273,7 +286,10 @@
         {
           "date": "2026-02-04",
           "text": "A second three-way round was held in Abu Dhabi on 4 and 5 February. It ended with a prisoner swap of 157 prisoners of war from each side, announced by US envoy Witkoff, but no breakthrough on territory.",
-          "sourceUrl": "https://www.irishtimes.com/world/europe/2026/02/05/ukraine-russia-talks-in-abu-dhabi-conclude-with-prisoner-exchange"
+          "sourceUrl": "https://www.irishtimes.com/world/europe/2026/02/05/ukraine-russia-talks-in-abu-dhabi-conclude-with-prisoner-exchange",
+          "otherSourceUrls": [
+            "https://aljazeera.com/news/2026/2/5/russia-ukraine-talks-end-with-agreement-on-prisoner-swap"
+          ]
         },
         {
           "date": "2026-02-17",
