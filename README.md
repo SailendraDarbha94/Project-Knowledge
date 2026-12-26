@@ -244,6 +244,38 @@ needs setting up for it: the collections appear on first use, and no index is ne
 **Take legal advice before you let strangers publish.** Anybody could then write something
 about a real person on your site, and you would have to answer for how you deal with it.
 
+## Sharing a view
+
+Any view of a tree can be sent to somebody as a link that opens it the same way: the same
+tree, with the same storyline, entry or tag open on it, turned and zoomed as it was.
+
+- **On the website** the share button is in the header, beside the account button, and in
+  an open entry beside "Add new info". It gives the link, to copy or to send, and a picture
+  of the view with a caption, to save, copy or send. The picture is made in the browser.
+- **In the app** the same button in the header opens the phone's share sheet with the link.
+  The link goes to the website, so whoever gets it needs no app. The app sends no picture.
+- **In a chat**, a link to the site comes with a picture of what it opens: the tree, realm,
+  storyline, entry or tag, drawn by the web server. For this the web server has to know its
+  own public address: set `SITE_URL` in `apps/web/.env.local`.
+- **A link to somebody's own tree** opens only for the people that tree is shared with. The
+  share button says so before it hands one out.
+
+The link is the page's own address with up to four things added, as in
+`/b/energy-transition?on=now&turn=24&tilt=-6&zoom=160`. `on` names the tree behind, when
+the address alone would open another. `turn` and `tilt` are degrees away from where the
+camera stands by itself, and `zoom` is a percentage of how close it stands. Being relative,
+they frame the same thing on a phone as on a wide screen.
+
+The app opens these links too. Installed as an app of its own it takes
+`yggdrasil://b/energy-transition?on=now`; in Expo Go it takes
+`exp://<your computer>:8081/--/b/energy-transition?on=now`. A link to the website still
+opens in the phone's browser: sending those to the app needs the site on its own domain and
+store builds, neither of which is set up.
+
+Tried on 26 December 2026 in a browser, on the website and in the app's preview. **Not
+tried on a phone**: neither the share sheet, nor a link arriving from another app. Nor has
+a chat app fetched a preview from a hosted site.
+
 ## Reports and moderators
 
 A moderator decides about what people report. Name yourself one: in the Firebase console,
@@ -379,9 +411,11 @@ mobile app reads `apps/mobile/.env`, and borrows the website's sign-in settings.
 | `FIREBASE_PROJECT_ID` | api | unset | Firebase project whose sign-in tokens are accepted. Unset turns sign-in off |
 | `FIREBASE_AUTH_EMULATOR_HOST` | api | unset | Address of the local Auth emulator. The API refuses to start with this set in production, because the emulator's tokens are unsigned |
 | `API_URL` | web | `http://127.0.0.1:4000` | Where the web server reaches the API. Also read at build time, for the `/api` forwarding |
+| `SITE_URL` | web | unset | Where people reach the website, such as `https://example.com`: for the address of the picture a chat shows beside a link ([Sharing a view](#sharing-a-view)) |
 | `NEXT_PUBLIC_FIREBASE_API_KEY`, `..._AUTH_DOMAIN`, `..._PROJECT_ID`, `..._APP_ID` | web | unset | The Firebase web app's public config. Unset turns sign-in off. Read at build time |
 | `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL` | web | unset | Address of the local Auth emulator, such as `http://127.0.0.1:9099` |
 | `EXPO_PUBLIC_API_URL` | mobile | unset | Where the API is hosted. Unset, the app asks the computer running `pnpm mobile`, on port 4000 |
+| `EXPO_PUBLIC_SITE_URL` | mobile | unset | Where the website is, for the links the app's share button hands out. Unset, the app names the computer running `pnpm mobile`, on port 3000 |
 | `EXPO_PUBLIC_FIREBASE_API_KEY`, `..._AUTH_DOMAIN`, `..._PROJECT_ID`, `..._APP_ID` | mobile | the website's values | The same Firebase config, for a build with no `apps/web/.env.local` beside it. With neither, sign-in is off |
 | `EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR_URL` | mobile | the website's value | Address of the local Auth emulator. Only the browser preview can reach it; on a phone it turns sign-in off |
 

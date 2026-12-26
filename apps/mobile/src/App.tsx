@@ -9,7 +9,15 @@ import {
   type TreeSnapshot,
   type WrittenStoryline,
 } from '@yggdrasil/shared';
-import type { TreeRef } from '@yggdrasil/tree';
+import {
+  sameTree,
+  sharePath,
+  treeAt,
+  type ByHand,
+  type SharedView,
+  type TreeAt,
+  type TreeRef,
+} from '@yggdrasil/tree';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
@@ -40,6 +48,8 @@ import { NewInfoScreen } from './proposals/NewInfoScreen';
 import { SuggestEditScreen } from './proposals/SuggestEditScreen';
 import type { Hit } from './scene/picking';
 import { TreeScene } from './scene/TreeScene';
+import { useSharedLinks } from './share/incoming';
+import { ShareViewButton } from './share/ShareViewButton';
 import { colors } from './theme';
 import { fetchTree } from './trees/api';
 import { BlockForm } from './trees/BlockForm';
@@ -115,8 +125,11 @@ function World() {
   const [personalAt, setPersonalAt] = useState<TreeRef | null>(null);
   /** Counts the times a personal tree was asked for. */
   const [visit, setVisit] = useState(0);
-  /** The tree last asked for that could not be shown: it is gone, or no longer there for the reader. */
-  const [lost, setLost] = useState<TreeRef | null>(null);
+  /**
+   * The tree last asked for that could not be shown: it is gone, or no longer there for the reader.
+   * `signIn` when a link asked for it and nobody is signed in.
+   */
+  const [lost, setLost] = useState<(TreeRef & { signIn?: boolean }) | null>(null);
   /** What the list of published trees was last set to, for coming back to it. */
   const [browsing, setBrowsing] = useState<Browsing>({ sort: 'newest', realm: null });
   // What somebody published is there for anybody.
@@ -246,6 +259,84 @@ function World() {
   );
 
   /**
+   * A shared link opens the tree as its sender had it (`share.ts` in
+   * `packages/tree`): first the tree it names, then, once that tree is on
+   * screen, what was open on it. In that order, or the panel of a storyline
+   * would call in the storyline's own realm (`showTreeOf`) over the tree the
+   * link asked for.
+   */
+  const [incoming, setIncoming] = useState<SharedView | null>(null);
+  /** How the link's sender had turned and zoomed the tree, and the view that holds for. */
+  const [turned, setTurned] = useState<{ at: string; byHand: ByHand } | null>(null);
+  useSharedLinks(
+    useCallback((view: SharedView) => {
+      setOver(null);
+      setLost(null);
+      setTurned(null);
+      go({ type: 'home' });
+      const at = view.tree;
+      if (!at) {
+        // Nothing says which tree: the panel of what is opened finds it.
+        setIncoming(null);
+        go({ type: 'open', focus: view.focus });
+        return;
+      }
+      if (at.kind === 'personal') {
+        setPersonalAt({ id: at.id, ...(at.published ? { published: true } : {}) });
+        setVisit((count) => count + 1);
+      } else {
+        setPersonalAt(null);
+        setRealm(at.kind === 'realm' ? at.realm : null);
+      }
+      setIncoming(view);
+    }, []),
+  );
+  const asking: TreeAt = personalAt
+    ? { kind: 'personal', id: personalAt.id, published: personalAt.published === true }
+    : realm
+      ? { kind: 'realm', realm }
+      : { kind: 'now' };
+  const arrivedOn = resource.data?.tree;
+  const accountKnown = account.status !== 'loading';
+  useEffect(() => {
+    const at = incoming?.tree;
+    if (!incoming || !at) return;
+    // What is public can be read without the tree the link had it on.
+    const anyway = () => {
+      if (!writtenOn(incoming.focus)) go({ type: 'open', focus: incoming.focus });
+    };
+    if (at.kind === 'personal' && !at.published && !signedIn) {
+      // Somebody's own tree is shown to nobody who is not signed in.
+      if (!accountKnown) return;
+      setIncoming(null);
+      setPersonalAt(null);
+      setLost({ id: at.id, signIn: account.status === 'signedOut' });
+      anyway();
+      return;
+    }
+    if (!sameTree(asking, at)) {
+      // The tree is gone, or the reader has turned to another one meanwhile.
+      setIncoming(null);
+      if (at.kind === 'personal' && lost?.id === at.id) anyway();
+      return;
+    }
+    if (!arrivedOn || !sameTree(treeAt(arrivedOn), at)) return;
+    setIncoming(null);
+    go({ type: 'open', focus: incoming.focus });
+    if (incoming.byHand) {
+      setTurned({ at: sharePath(incoming.focus, arrivedOn, null), byHand: incoming.byHand });
+    }
+    // `asking` is a new object on every render; what it is made of says which tree it is.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incoming, arrivedOn, personalAt, realm, lost, signedIn, accountKnown]);
+  // The turn belongs to the view the link opened: it goes when the reader moves on.
+  const here = useMemo(() => (tree ? sharePath(focus, tree, null) : null), [focus, tree]);
+  useEffect(() => {
+    if (turned && here !== null && !incoming && turned.at !== here) setTurned(null);
+  }, [turned, here, incoming]);
+  const byHand = turned && turned.at === here ? turned.byHand : null;
+
+  /**
    * What the reader did to the counts of the published tree on screen, until
    * the tree is read again. `on` is the card as it was read.
    */
@@ -285,7 +376,9 @@ function World() {
   const notice = lost
     ? lost.published
       ? 'That tree is not in the community tab. Whoever published it may have taken it back.'
-      : 'That tree could not be found. It may have been deleted, or is no longer shared with you.'
+      : lost.signIn
+        ? 'That link opens somebody’s own tree. Sign in, then open the link again.'
+        : 'That tree could not be found. It may have been deleted, or is no longer shared with you.'
     : askedAt && resource.error && !resource.data
       ? askedAt.published
         ? 'That tree could not be loaded.'
@@ -297,7 +390,14 @@ function World() {
   return (
     <View style={styles.world}>
       {tree && (
-        <TreeScene tree={tree} order={nodeOrder} focus={focus} covered={covered} onOpen={openHit} />
+        <TreeScene
+          tree={tree}
+          order={nodeOrder}
+          focus={focus}
+          covered={covered}
+          byHand={byHand}
+          onOpen={openHit}
+        />
       )}
       {!tree && (
         <View style={styles.waiting}>
@@ -307,6 +407,7 @@ function World() {
 
       <Header
         tree={tree}
+        share={tree && <ShareViewButton tree={tree} focus={focus} />}
         onRealm={chooseRealm}
         onAccount={() => setOver({ kind: 'account' })}
         onTrees={() => setOver({ kind: 'trees', open: { view: 'list' } })}

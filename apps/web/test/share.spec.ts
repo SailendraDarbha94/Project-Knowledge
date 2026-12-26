@@ -5,6 +5,7 @@ import {
   draws,
   focusFromPath,
   isTreeView,
+  linkLimit,
   movedByHand,
   orbitOf,
   queryOf,
@@ -286,6 +287,25 @@ describe('what a view is called', () => {
   it('falls back on the page’s own title for what the tree does not draw', () => {
     expect(describeView(ECONOMY, { kind: 'node', id: 'long-ago' }, 'An older entry').title).toBe(
       'An older entry',
+    );
+  });
+});
+
+describe('who a link opens for', () => {
+  it('is everybody for what is public or published', () => {
+    expect(linkLimit(NOW, '/b/oil')).toBeNull();
+    expect(linkLimit(personal(true), '/c/tree1')).toBeNull();
+  });
+
+  it('is only the people a personal tree is shared with', () => {
+    expect(linkLimit(personal(false), '/y/tree1/b/diary')).toBe(
+      'This is your own tree: the link opens it only for the people it is shared with.',
+    );
+  });
+
+  it('says that others get a public storyline on its own tree', () => {
+    expect(linkLimit(personal(false), '/b/oil')).toBe(
+      'People who cannot see What I follow get this on its realm’s own tree instead.',
     );
   });
 });

@@ -4,6 +4,7 @@ import {
   describeView,
   focusFromPath,
   isTreeView,
+  linkLimit,
   SHARE_PARAMS,
   shareQuery,
   type ViewWords,
@@ -66,16 +67,11 @@ export function ShareViewButton({ label, className }: { label?: string; classNam
       focusFromPath(url.pathname),
       document.title.replace(SITE_NAME, ''),
     );
-    const personal = tree.personal && !tree.personal.published ? tree.personal : null;
     setShared({
       link: url.href,
       words,
       byHand: byHand !== null,
-      limit: !personal
-        ? null
-        : url.pathname.startsWith('/y/')
-          ? `This is ${personal.sharedBy ? `@${personal.sharedBy}’s` : 'your'} own tree: the link opens it only for the people it is shared with.`
-          : `People who cannot see ${personal.title} get this on its realm’s own tree instead.`,
+      limit: linkLimit(tree, url.pathname),
       // Taken now, before the dialog is over the page.
       picture: takePicture(scene.frame, { words, address: `${url.host}${url.pathname}` }).catch(
         () => null,

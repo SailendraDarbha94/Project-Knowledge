@@ -104,7 +104,7 @@ export function treeAt(tree: Pick<TreeSnapshot, 'realm' | 'personal'>): TreeAt {
   return tree.realm ? { kind: 'realm', realm: tree.realm } : { kind: 'now' };
 }
 
-function sameTree(a: TreeAt, b: TreeAt): boolean {
+export function sameTree(a: TreeAt, b: TreeAt): boolean {
   if (a.kind === 'realm') return b.kind === 'realm' && a.realm === b.realm;
   if (a.kind === 'personal') {
     return b.kind === 'personal' && a.id === b.id && a.published === b.published;
@@ -279,6 +279,18 @@ export function sharePath(
   }
   const ownQuery: Query = { get: (name) => own.find(([key]) => key === name)?.[1] ?? null };
   return withQuery(pathname, [...own, ...shareQuery(pathname, ownQuery, tree, byHand)]);
+}
+
+/**
+ * Who a link can be opened by, when that is not everybody: said to whoever is
+ * about to send it. `pathname` is the address the link is made of.
+ */
+export function linkLimit(tree: Pick<TreeSnapshot, 'personal'>, pathname: string): string | null {
+  const personal = tree.personal;
+  if (!personal || personal.published) return null;
+  return pathname.startsWith('/y/')
+    ? `This is ${personal.sharedBy ? `@${personal.sharedBy}’s` : 'your'} own tree: the link opens it only for the people it is shared with.`
+    : `People who cannot see ${personal.title} get this on its realm’s own tree instead.`;
 }
 
 /** An address with a query after it. */

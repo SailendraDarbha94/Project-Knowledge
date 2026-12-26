@@ -1,6 +1,13 @@
 import { Canvas, useThree } from '@react-three/fiber';
 import type { NodeOrder, TreeSnapshot } from '@yggdrasil/shared';
-import { FOV, layoutTree, lighting, type Focus, type TreeLayout } from '@yggdrasil/tree';
+import {
+  FOV,
+  layoutTree,
+  lighting,
+  type ByHand,
+  type Focus,
+  type TreeLayout,
+} from '@yggdrasil/tree';
 import {
   useEffect,
   useMemo,
@@ -102,6 +109,7 @@ export function TreeScene({
   order,
   focus,
   covered,
+  byHand = null,
   onOpen,
 }: {
   tree: TreeSnapshot;
@@ -110,6 +118,8 @@ export function TreeScene({
   focus: Focus;
   /** How much of the screen the header and the open panel take. */
   covered: Covered;
+  /** How a shared link says the tree was turned and zoomed, while what it opened is open. */
+  byHand?: ByHand | null;
   onOpen: (hit: Hit) => void;
 }) {
   const layout = useMemo(() => layoutTree(tree, order), [tree, order]);
@@ -219,6 +229,7 @@ export function TreeScene({
             covered={covered}
             controls={controls}
             reducedMotion={reducedMotion}
+            byHand={byHand}
           />
           <Picker layout={layout} controls={controls} tree={group} />
           <LabelProjector registry={labels} tree={group} clear={clear} />
