@@ -5,6 +5,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { CommunityStore } from '../community/community-store.js';
+import { FollowStore } from '../follows/follow-store.js';
 import { LimitStore } from '../limits/limit-store.js';
 import { ReportStore } from '../moderation/report-store.js';
 import { ProposalStore } from '../proposals/proposal-store.js';
@@ -38,6 +39,7 @@ export class AccountDeletionService {
     private readonly reports: ReportStore,
     private readonly proposals: ProposalStore,
     private readonly community: CommunityStore,
+    private readonly follows: FollowStore,
     private readonly limits: LimitStore,
     private readonly signIns: SignInDirectory,
   ) {}
@@ -67,6 +69,7 @@ export class AccountDeletionService {
         if (email) await this.trees.removeInvites(email);
         await this.reports.deleteAllOf(account.id);
         await this.proposals.deleteAllBy(account.id);
+        await this.follows.deleteAllOf(account.id);
         await this.limits.deleteAllOf(account.id);
         await this.accounts.forgetBlocked(account.id);
         await this.accounts.delete(identity.uid);

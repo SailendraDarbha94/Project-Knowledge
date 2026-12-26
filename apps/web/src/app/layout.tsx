@@ -4,7 +4,11 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { AccountButton } from '@/components/account/AccountButton';
 import { AccountProvider } from '@/components/account/AccountProvider';
+import { FollowsProvider } from '@/components/follows/FollowsProvider';
+import { GrowthNotice } from '@/components/follows/GrowthNotice';
 import { SearchButton } from '@/components/search/Search';
+import { ShareViewButton } from '@/components/share/ShareView';
+import { TreeBehind } from '@/components/share/TreeBehind';
 import { ShareNotice } from '@/components/trees/ShareNotice';
 import { TreesProvider } from '@/components/trees/TreesProvider';
 import { RealmNav } from '@/components/universe/RealmNav';
@@ -22,7 +26,16 @@ const cinzel = Cinzel({
   weight: ['600'],
 });
 
+/** The site's own address, when it is set and reads as one. */
+function siteUrl(): URL | undefined {
+  const address = process.env.SITE_URL;
+  if (!address) return undefined;
+  return URL.canParse(address) ? new URL(address) : undefined;
+}
+
 export const metadata: Metadata = {
+  // Where the site is, for the addresses of the pictures beside its links (`opengraph-image`).
+  metadataBase: siteUrl(),
   title: {
     default: 'Yggdrasil — the tree of what’s happening',
     template: '%s · Yggdrasil',
@@ -62,6 +75,8 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
         <AccountProvider>
           {/* The reader's own trees, fetched in the browser like the account itself. */}
           <TreesProvider>
+            {/* The storylines they follow, fetched the same way. */}
+            <FollowsProvider>
             <TreeProvider>
               {/* Inside the account provider: the tree is drawn the way the signed-in reader prefers. */}
               <Universe />
@@ -78,9 +93,13 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
                       <span> · {notice.detail}</span>
                     </span>
                   )}
-                  {/* The two buttons keep one line on a phone, where the rest of this column stacks. */}
+                  {/* The buttons keep one line on a phone, where the rest of this column stacks. */}
                   <div className="hud__buttons">
                     <SearchButton />
+                    {/* Like the notice below, it asks which page is open. */}
+                    <Suspense fallback={null}>
+                      <ShareViewButton />
+                    </Suspense>
                     <AccountButton />
                   </div>
                 </div>
@@ -88,9 +107,13 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
               {/* It asks which page is open, which is not known while a page is prerendered. */}
               <Suspense fallback={null}>
                 <ShareNotice />
+                <GrowthNotice />
+                {/* The tree a shared link asks to see behind the page. */}
+                <TreeBehind />
               </Suspense>
               <main>{children}</main>
             </TreeProvider>
+            </FollowsProvider>
           </TreesProvider>
         </AccountProvider>
       </body>

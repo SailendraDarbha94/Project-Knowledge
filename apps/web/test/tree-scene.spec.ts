@@ -46,6 +46,7 @@ function grow(slugs: string[], links = 0): TreeLayout {
       summary: '',
     })),
     crossings: [],
+    crossLinks: [],
     tags: [{ slug: 'europe', name: 'Europe', branchCount: 1 }],
   };
   return layoutTree(tree);

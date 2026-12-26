@@ -3,18 +3,61 @@
 import { Canvas } from '@react-three/fiber';
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
 import type { TreeSnapshot } from '@yggdrasil/shared';
-import { focusFromPath, FOV, layoutTree, lighting, type Hover } from '@yggdrasil/tree';
+import {
+  focusFromPath,
+  FOV,
+  growthOn,
+  grownTree,
+  layoutTree,
+  lighting,
+  replayDays,
+  replayPace,
+  replayStep,
+  shapeOf,
+  wasThere,
+  type Hover,
+  type Replay,
+  type ReplayAction,
+  type TreeShape,
+} from '@yggdrasil/tree';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { createPortal } from 'react-dom';
 import type { Group } from 'three';
 import { useNodeOrder, useSparkles } from '@/components/account/AccountProvider';
+import { Snapshot } from '@/components/share/Snapshot';
 import { Backdrop } from './Backdrop';
 import { CameraRig } from './CameraRig';
 import { FramePacer } from './FramePacer';
 import { LabelProjector, Labels, type LabelRegistry } from './Labels';
 import { useLowPower } from './power';
-import { useStorylineOf } from './TreeProvider';
+import { ReplayBar } from './Replay';
+import { useListing, useStorylineOf } from './TreeProvider';
 import { WorldTree } from './WorldTree';
+
+/** The pages that show a tree and nothing over it: the Now tree, a realm's, a reader's own, a published one. */
+const TREE_PAGE = /^\/((r|y|c)\/[^/]+\/?)?$/;
+
+function onResize(changed: () => void) {
+  window.addEventListener('resize', changed);
+  return () => window.removeEventListener('resize', changed);
+}
+
+/** Whether the window is wider than it is high, which decides where neighbouring trees stand. */
+function useTreeShape(): TreeShape {
+  return useSyncExternalStore(
+    onResize,
+    () => shapeOf(window.innerWidth, window.innerHeight),
+    () => 'wide',
+  );
+}
 
 /**
  * The persistent 3D world. It lives in the root layout, so it stays mounted
@@ -35,9 +78,44 @@ export default function Scene({ tree }: { tree: TreeSnapshot }) {
   const order = useNodeOrder();
   const sparkles = useSparkles();
   const power = useLowPower();
-  const layout = useMemo(() => layoutTree(tree, order), [tree, order]);
+  const shape = useTreeShape();
+  const layout = useMemo(() => layoutTree(tree, order, shape), [tree, order, shape]);
   const light = useMemo(() => lighting(layout, focus), [layout, focus]);
   const navigate = useCallback((href: string) => router.push(href), [router]);
+
+  // The time slider. A replay belongs to the tree it was started on: any
+  // other tree is shown as it stands. It outlives a new layout of the same
+  // tree, as when the window turns from wide to upright.
+  const days = useMemo(() => replayDays(tree), [tree]);
+  const [started, setStarted] = useState<{ on: TreeSnapshot; replay: Replay } | null>(null);
+  const replay = started?.on === tree ? started.replay : null;
+  const replaying = useCallback(
+    (action: ReplayAction) =>
+      setStarted((current) => {
+        const next = replayStep(current?.on === tree ? current.replay : null, action, days.length);
+        return next && { on: tree, replay: next };
+      }),
+    [tree, days.length],
+  );
+  const day = replay ? days[replay.index].day : null;
+  const growth = useMemo(() => (day ? growthOn(layout, day) : null), [layout, day]);
+  /** What names things and answers the pointer: only what there was on the day in view. */
+  const shown = useMemo(() => (growth ? grownTree(layout, growth) : layout), [layout, growth]);
+  // The slider is on the pages that show a whole tree. A day stays in view
+  // while the reader opens something from it, and waits there.
+  const listing = useListing();
+  const onTree = TREE_PAGE.test(pathname) && !listing;
+  const playing = replay?.playing ?? false;
+  useEffect(() => {
+    if (!playing) return;
+    if (!onTree) return replaying({ type: 'pause' });
+    const timer = setInterval(() => replaying({ type: 'tick' }), replayPace(days.length));
+    return () => clearInterval(timer);
+  }, [playing, onTree, replaying, days.length]);
+  // Opening what had not happened yet on that day ends the replay: it could not be shown.
+  useEffect(() => {
+    if (day && !wasThere(tree, focus, day)) replaying({ type: 'close' });
+  }, [tree, focus, day, replaying]);
 
   const [hover, setHover] = useState<Hover>(null);
   const onHover = useCallback(
@@ -81,9 +159,12 @@ export default function Scene({ tree }: { tree: TreeSnapshot }) {
         gl={{ antialias: false, powerPreference: 'high-performance' }}
       >
         <FramePacer low={power.low} setting={power.setting} />
+        <Snapshot />
         <Backdrop />
         <WorldTree
           layout={layout}
+          shown={shown}
+          growth={growth}
           focus={focus}
           light={light}
           hover={hover}
@@ -108,12 +189,21 @@ export default function Scene({ tree }: { tree: TreeSnapshot }) {
         </EffectComposer>
       </Canvas>
       <Labels
-        layout={layout}
+        layout={shown}
         focus={focus}
         light={light}
         hover={hover}
+        arrived={growth?.arrived}
         registry={labels}
       />
+      {/* Put beside the pages, not under them with the scene: a personal tree's
+          own bar runs along the whole foot of its page, and would lie over it. */}
+      {onTree &&
+        days.length > 1 &&
+        createPortal(
+          <ReplayBar days={days} replay={replay} personal={layout.personal} dispatch={replaying} />,
+          document.body,
+        )}
     </>
   );
 }

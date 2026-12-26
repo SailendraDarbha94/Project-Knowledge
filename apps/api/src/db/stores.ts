@@ -10,6 +10,8 @@ import { ContentStore, MemoryContentStore } from './content-store.js';
 import { toContent, type Graph } from './content.js';
 import { loadDrafts } from './drafts.js';
 import { FirestoreContentStore } from './firestore-content-store.js';
+import { FirestoreFollowStore } from '../follows/firestore-follow-store.js';
+import { FollowStore, MemoryFollowStore } from '../follows/follow-store.js';
 import { demoGraph } from './seed-data.js';
 import { FirestoreLimitStore } from '../limits/firestore-limit-store.js';
 import { LimitStore, MemoryLimitStore } from '../limits/limit-store.js';
@@ -17,6 +19,8 @@ import { FirestoreReportStore } from '../moderation/firestore-report-store.js';
 import { MemoryReportStore, ReportStore } from '../moderation/report-store.js';
 import { FirestoreProposalStore } from '../proposals/firestore-proposal-store.js';
 import { MemoryProposalStore, ProposalStore } from '../proposals/proposal-store.js';
+import { FirestoreRecapStore } from '../recaps/firestore-recap-store.js';
+import { MemoryRecapStore, RecapStore } from '../recaps/recap-store.js';
 import { FirestoreTreeStore } from '../trees/firestore-tree-store.js';
 import { MemoryTreeStore, TreeStore } from '../trees/tree-store.js';
 
@@ -27,7 +31,9 @@ export interface Stores {
   trees: TreeStore;
   reports: ReportStore;
   community: CommunityStore;
+  follows: FollowStore;
   limits: LimitStore;
+  recaps: RecapStore;
   /** For the start-up log: where the data lives. */
   description: string;
   /** Lets a one-off command exit. The API itself runs until it is stopped. */
@@ -80,7 +86,9 @@ export async function openStores(
       trees: new FirestoreTreeStore(db),
       reports: new FirestoreReportStore(db),
       community: new FirestoreCommunityStore(db),
+      follows: new FirestoreFollowStore(db),
       limits: new FirestoreLimitStore(db),
+      recaps: new FirestoreRecapStore(db),
       description: env.FIRESTORE_EMULATOR_HOST
         ? `the Firestore emulator at ${env.FIRESTORE_EMULATOR_HOST}`
         : `Firestore in project "${env.FIREBASE_PROJECT_ID}"`,
@@ -105,7 +113,9 @@ export async function openStores(
     trees: new MemoryTreeStore(),
     reports: new MemoryReportStore(),
     community: new MemoryCommunityStore(),
+    follows: new MemoryFollowStore(),
     limits: new MemoryLimitStore(),
+    recaps: new MemoryRecapStore(),
     description: `memory, with ${
       graph.provenance === 'ai_draft' ? 'the AI-drafted storylines' : 'demo data'
     } (set DATABASE=firestore to keep accounts across restarts)`,

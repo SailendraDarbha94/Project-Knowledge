@@ -9,6 +9,14 @@ Storylines are grouped into realms (War and conflict, Technology, Economy), each
 tree of its own at `/r/<realm>`. The landing page is the "Now" tree: the most recently
 active storylines of every realm.
 
+Where an event in one realm shaped an event in another, a glowing thread joins the two.
+Beside a realm's tree the other realm's tree stands small (above it, on a phone held
+upright), carrying only the storylines and events that are linked. The thread runs from
+the node here to the event there and turns from one storyline's colour to the other's.
+Pointing at the event over there says what it is and why the two are related; clicking
+it, or the small tree's name, goes to it on its own tree. On the Now tree both ends are
+on the same tree, and a link between two realms is drawn thicker than one inside a realm.
+
 The name and the `@yggdrasil/*` package scope are placeholders.
 
 ## Run it
@@ -194,8 +202,9 @@ Google Play, which asks for one.
 
 Removed at once: the account with its handle and settings, the person's own trees with
 what they wrote on them, the ones they published, their likes and comments, the suggestions
-they sent, the reports they made or that were made about them, and the sign-in at Firebase
-with its email address and password.
+they sent, the reports they made or that were made about them, the list of storylines they
+follow with their choice of a digest, and the sign-in at Firebase with its email address
+and password.
 The trees are then gone for the people they were shared with too.
 What stays is a note in Firestore (`deletedSignIns`) with the sign-in's id and the time.
 It keeps a phone or tab that is still signed in from bringing the account back, and is
@@ -283,6 +292,115 @@ needs setting up for it: the collections appear on first use, and no index is ne
 **Take legal advice before you let strangers publish.** Anybody could then write something
 about a real person on your site, and you would have to answer for how you deal with it.
 
+## Following a storyline
+
+A signed-in reader can follow up to 50 public storylines with "Follow" on a storyline's
+panel, on the website and in the app. Who follows what is private. A storyline shows only
+how many people follow it: the number that used to be labelled "Watching", which now counts
+something.
+
+- **A notice when it grows.** The next time they open the site or the app, or come back to
+  it after five minutes away, a card says which storylines grew and by how much: new
+  entries, and new points on older ones. Opening the storyline or the list counts as having
+  seen it. There is no push notification.
+- **Following** lists what they follow, the storylines that grew first, with each new entry
+  and each entry that gained points: `/following` on the website and a "Following" tab in
+  the app, both there once they follow something.
+- **A digest by email**, off until they choose it on that page: daily, or weekly on
+  Mondays, at 8:00 in the morning by the clock of the device they chose it on. It lists
+  what grew since the last one. None is sent when nothing grew, or when they already saw it
+  on the site. It goes only to a confirmed address, and each one ends with a link that
+  stops them without signing in (`/digest/stop`).
+
+**Digests are emailed only once the API has a mail server**, the same three settings as for
+invitations: `SMTP_URL`, `MAIL_FROM` and `SITE_URL` ([Your own trees](#your-own-trees)).
+Until then the choice is kept and the page says that nothing is sent. The API keeps no copy
+of anybody's address: it asks Firebase for it each time, so it needs the service-account
+key ([Database](#database), step 2), as deleting an account does.
+
+Two things to know before relying on it:
+
+- **A storyline has "grown" when it has more entries than at the reader's last look, or an
+  entry has more points.** A correction that only changes a text is not growth.
+- **Nothing on the site makes a public storyline grow yet.** Readers' suggestions are stored
+  and not merged, so a storyline changes only when you edit its file under
+  `apps/api/content` and run `db:seed`. The content rules allow 8 entries in a file, and
+  all 13 storylines have 8, so until those rules change or merging is built, what followers
+  hear about is new points.
+
+The API process sends the digests itself and looks every ten minutes. One that is not
+running at 8:00 sends when it next runs.
+
+Tried on 26 December 2026 with an account on the Auth and Firestore emulators, on the
+website and in the app's browser preview: following, the card, the list, the digest sent to
+a stand-in mail server on the same machine, and its stop link. The storylines were grown by
+a script, past the 8 entries the files allow. **Not tried against the real Firebase
+project, a real mail server or on a phone.** Nothing needs setting up in Firestore: the
+`follows` collection appears on first use and needs no index.
+
+## Sharing a view
+
+Any view of a tree can be sent to somebody as a link that opens it the same way: the same
+tree, with the same storyline, entry or tag open on it, turned and zoomed as it was.
+
+- **On the website** the share button is in the header, beside the account button, and in
+  an open entry beside "Add new info". It gives the link, to copy or to send, and a picture
+  of the view with a caption, to save, copy or send. The picture is made in the browser.
+- **In the app** the same button in the header opens the phone's share sheet with the link.
+  The link goes to the website, so whoever gets it needs no app. The app sends no picture.
+- **In a chat**, a link to the site comes with a picture of what it opens: the tree, realm,
+  storyline, entry or tag, drawn by the web server. For this the web server has to know its
+  own public address: set `SITE_URL` where the website is built and run.
+- **A link to somebody's own tree** opens only for the people that tree is shared with. The
+  share button says so before it hands one out.
+
+The link is the page's own address with up to four things added, as in
+`/b/energy-transition?on=now&turn=24&tilt=-6&zoom=160`. `on` names the tree behind, when
+the address alone would open another. `turn` and `tilt` are degrees away from where the
+camera stands by itself, and `zoom` is a percentage of how close it stands. Being relative,
+they frame the same thing on a phone as on a wide screen. A link does not say which day a
+replay stood at: it opens the tree as it is today.
+
+The app opens these links too. Installed as an app of its own it takes
+`yggdrasil://b/energy-transition?on=now`; in Expo Go it takes
+`exp://<your computer>:8081/--/b/energy-transition?on=now`. A link to the website still
+opens in the phone's browser: sending those to the app needs the site on its own domain and
+store builds, neither of which is set up.
+
+Tried on 26 December 2026 in a browser, on the website and in the app's preview. **Not
+tried on a phone**: neither the share sheet, nor a link arriving from another app. Nor has
+a chat app fetched a preview from a hosted site.
+
+## Replay a tree
+
+"Replay", in the bottom corner of every tree on the website and above the foot of the
+screen in the app, plays the tree growing from its first day to today.
+
+- **One stop for each day on which something happened**, not one for each day of the
+  calendar: the Now tree runs from 1933 to 2026 in 94 stops. Drag the slider, tap it, or
+  move it with the arrow keys.
+- **Play** goes through the days by itself: about 24 seconds for a whole tree, and never
+  slower than 0.8 seconds a day or faster than a quarter of a second. At the last day the
+  button offers to play it again.
+- **The bar says what happened that day.** Choosing an entry there opens it. The replay
+  waits while something is open and is still on the same day afterwards. Opening something
+  that had not happened yet by that day ends it, and so does the cross or Escape.
+- **Nothing moves.** The tree is laid out as it stands today, and the replay only decides
+  what is lit. With the newest entries at the trunk (the default), a thread appears whole
+  on the day its storyline began and its entries fill in from the tip towards the trunk.
+  With the newest at the tip, the thread itself grows outward.
+- A tree shows only the newest entries of a long storyline, so those are the ones a replay
+  has. The thread still appears on the day the storyline really began.
+- On a realm's tree, the small tree of another realm appears with the first link that leads
+  to it, once the entry here and the event over there have both happened.
+- For a reader who asked their device for less motion, it opens on the first day and waits.
+
+It works on the Now tree, the realm trees, a reader's own trees, trees shared with them and
+published ones. Tried on 26 December 2026 in a browser: the website on the public trees and
+on a reader's own tree with a storyline they wrote (Auth emulator, data in memory), and the
+app's preview on the public trees. **Not tried on a phone**, where the slider is drawn and
+dragged by the app's own code.
+
 ## Reports and moderators
 
 A moderator decides about what people report. Name yourself one: in the Firebase console,
@@ -325,8 +443,9 @@ The API limits how often things may be done, and answers 429 with how long to wa
 limit is in one table, `apps/api/src/limits/limits.ts`: 600 requests a minute from one
 network address, 240 a minute and 5,000 a day from one account, 60 changes a minute and
 1,000 a day, and tighter ones for sharing (30 an hour), inviting by email address (20 a day,
-3 of them to the same address), liking (120 an hour), commenting (20 an hour), and
-publishing, reporting and proposing (10 an hour each). Signing in happens at Firebase, which
+3 of them to the same address), liking and following (120 an hour each), commenting (20 an
+hour), publishing, reporting and proposing (10 an hour each), and the link that stops the
+digests (30 an hour from one address). Signing in happens at Firebase, which
 has its own.
 
 The counts are kept in the API's memory, so a restart forgets them and two servers count
@@ -337,6 +456,93 @@ day are.
 or with the website hosted somewhere else than the API, name those machines there. Until
 then all their visitors count as one address and share its 600 requests.
 
+## Catch me up
+
+On a public storyline with two or more entries, "Catch me up" gives a short recap of the
+whole storyline: where things stand (or how it ended), then how it got there in up to
+eight steps. Under each statement are the dates of the entries it rests on, which open
+them, and the sources those entries give. The button is on the storyline's panel on the
+website and in the app, and needs no sign-in.
+
+Claude writes the recap, through the Claude API, the first time anybody asks for it. That
+takes a while, so the reader is shown a note meanwhile. The recap is then kept (`recaps`
+in Firestore, or in memory) and handed to everybody who asks, until the storyline changes.
+
+**It is off, and the button does not show, until the API can reach Claude.** To switch it
+on, on your own computer:
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
+After `ant auth login`, also put `RECAPS=on` in `apps/api/.env`: a sign-in leaves no
+variable the API could go by. With `ANTHROPIC_API_KEY=...` in `apps/api/.env` nothing else
+is needed. A server takes the key. Restart the API, and its log says which model writes.
+
+- **The model** is Claude Opus 5.6, or whichever `RECAP_MODEL` names. Anthropic gives Opus
+  5.6 only to accounts that keep data for 30 days; an account set to keep none is refused
+  until it names another model.
+- **What Claude is given** is what any reader of the storyline sees: its title, whether it
+  is over, and the headlines, dates and points of its newest 40 entries. Nothing about
+  readers, and nothing from personal trees: a storyline somebody wrote has no recap.
+- **What is checked.** Claude must name the points each statement rests on. A statement
+  that names none that exist is left out, and a recap with nothing left is not shown. The
+  links come from the storyline, never from Claude, so a recap cannot lead to a page the
+  storyline does not cite.
+- **What is not checked** is that a statement says what its points say. The recap says so
+  under itself: it is written by AI and can get things wrong.
+- **When Claude declines.** News is full of wars and weapons, which a safety check can take
+  for something else. The request then goes to another model Anthropic picks for the case
+  (`fallbacks`, a beta of theirs). If that fails too, the reader is told there is no recap
+  and can try again after a minute.
+- **At most 100 new recaps a day** for the whole site, because one account pays for them
+  all (`recap` in the [rate limits](#rate-limits)). Recaps already written are still
+  handed out. The count is in the API's memory, so a restart forgets it.
+- **Cost**, by estimate only: a drafted storyline is a few thousand tokens to read and a
+  recap a few hundred to write, plus what the model thinks, which comes to a few cents a
+  recap at Opus 5.6's prices. It is spent once for each state of a storyline, not once a
+  reader.
+
+Tried on 26 December 2026 in a browser, on the website and in the app's preview, **against
+a stand-in for the Claude API** that answered with recaps written by hand: the button, the
+wait, the recap with its entries and sources, opening an entry and coming back, a storyline
+that is over, and a request that was declined. 18 tests in the API, 6 on the website and 3
+in the app, and the storage code passes its tests on the Firestore emulator. **No recap has
+been written by Claude through the real API yet.** How well it writes them, how long one
+takes and what one costs are therefore not known. Not tried against the real Firestore or
+on a phone either. Nothing needs setting up in Firestore.
+
+## Sources and trust
+
+Every entry says where it comes from and how widely it is sourced, on the website and in
+the app.
+
+- **In an entry**, each point links to the pages it rests on, under the name of whoever
+  published them ("Al Jazeera", not `aljazeera.com`). A "Sources" panel lists every
+  outlet the entry draws on, what kind of place it is (news organisation, government or
+  international body, reference work, a company's own pages, and so on), how many of the
+  points lean on it, and its pages. The same panel says whether a person has checked the
+  entry against those pages.
+- **A three-bar meter** beside the entry's date, and beside each entry in a storyline's
+  list, says how many separate outlets it draws on: one bar for one outlet, two for two
+  or three, three for four or more. It shows a thinly sourced entry before it is opened.
+- **Outlets are counted, not pages.** Two pages from one publisher are one voice:
+  `about.fb.com` and `investor.atmeta.com` are both Meta. The panel warns when
+  everything rests on one outlet, on Wikipedia alone, or on companies speaking for
+  themselves.
+- **"3 outlets agree"** appears on a point that names more than one outlet for the same
+  fact. A point carries those in `otherSourceUrls`, beside the `sourceUrl` it rests on.
+  The storylines drafted so far have one source for each point, so today agreement
+  shows for an entry as a whole and not yet point by point; the brief for drafting and
+  fact-checking agents now asks for second sources.
+
+The meter counts and names. It does not say that a page is right, or that it says what
+the point claims: that is what review is for (below).
+
+The outlets known by name are a list in `packages/shared/src/sources.ts`. An address
+that is not on it still counts, under its site's name; add a line there to give it a
+name and a kind.
+
 ## Content
 
 The storylines are JSON files under `apps/api/content/storylines`, one per storyline,
@@ -345,7 +551,8 @@ AI research agents working from the brief in
 [apps/api/content/README.md](apps/api/content/README.md), which also describes the file
 format. The rules a draft must meet are checked by `check.mjs`: every point has a source,
 at least four different websites per storyline, at most a quarter of the points from
-Wikipedia, dates in order.
+Wikipedia, dates in order, and any second source of a point from a different outlet
+than its first.
 
 Each storyline file names the one realm it lives in (`realm`), from the list `REALMS` in
 `packages/shared`. Tags say what a node is about and never repeat a realm.
@@ -409,18 +616,23 @@ mobile app reads `apps/mobile/.env`, and borrows the website's sign-in settings.
 | `CONTENT_SET` | api | `drafts` | What is held in memory, and what `db:seed` writes to Firestore: `drafts` for the AI-drafted storylines, `demo` for the invented fixture the tests use |
 | `PORT`, `HOST` | api | `4000`, `0.0.0.0` | Listen address |
 | `WEB_ORIGINS` | api | empty | Comma-separated origins allowed to call the API directly from a browser. Empty allows any localhost port in development and none in production. The website itself needs no entry |
-| `SITE_URL` | api | unset | Where the website is, such as `https://example.com`: for the link in an invitation |
-| `SMTP_URL` | api | unset | The mail server that invitations go out through, with its name and password: `smtps://name:password@smtp.example.com:465`. A secret. Special characters in the password must be percent-encoded. Needs `SITE_URL` and `MAIL_FROM`. Unset, no email is sent |
+| `SITE_URL` | api | unset | Where the website is, such as `https://example.com`: for the links in an invitation and in a digest |
+| `SMTP_URL` | api | unset | The mail server that invitations and digests go out through, with its name and password: `smtps://name:password@smtp.example.com:465`. A secret. Special characters in the password must be percent-encoded. Needs `SITE_URL` and `MAIL_FROM`. Unset, no email is sent |
 | `MAIL_FROM` | api | unset | Who that email comes from, such as `Yggdrasil <hello@example.com>`. Use an address your mail provider lets you send from |
 | `MODERATORS` | api | empty | Who decides about reports: comma-separated Firebase user ids, from the **User UID** column under Authentication in the Firebase console ([Reports and moderators](#reports-and-moderators)) |
 | `TRUSTED_PROXIES` | api | `loopback,linklocal,uniquelocal` | The machines whose word is taken for a visitor's address: load balancers and the website's own server, as addresses, networks or those three names for private networks. What these machines ask themselves is not limited by address ([Rate limits](#rate-limits)) |
 | `RATE_LIMITS` | api | `on` | `off` lifts every limit, for tests and measurements. Refused in production |
+| `ANTHROPIC_API_KEY` | api | unset | A key for the Claude API, which writes the recaps ([Catch me up](#catch-me-up)). A secret. Read by Anthropic's library, not by this code. Unset, and with no `RECAPS=on`, there are no recaps |
+| `RECAPS` | api | `on` with a key, else `off` | `on` offers recaps on a machine signed in with `ant auth login`, which has no key to go by. `off` keeps a key that is there for something else from being used |
+| `RECAP_MODEL` | api | `claude-opus-5-6` | The Claude model that writes recaps |
 | `FIREBASE_PROJECT_ID` | api | unset | Firebase project whose sign-in tokens are accepted. Unset turns sign-in off |
 | `FIREBASE_AUTH_EMULATOR_HOST` | api | unset | Address of the local Auth emulator. The API refuses to start with this set in production, because the emulator's tokens are unsigned |
 | `API_URL` | web | `http://127.0.0.1:4000` | Where the web server reaches the API. Also read at build time, for the `/api` forwarding |
+| `SITE_URL` | web | unset | Where people reach the website, such as `https://example.com`: for the address of the picture a chat shows beside a link ([Sharing a view](#sharing-a-view)). Also read at build time |
 | `NEXT_PUBLIC_FIREBASE_API_KEY`, `..._AUTH_DOMAIN`, `..._PROJECT_ID`, `..._APP_ID` | web | unset | The Firebase web app's public config. Unset turns sign-in off. Read at build time |
 | `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL` | web | unset | Address of the local Auth emulator, such as `http://127.0.0.1:9099` |
 | `EXPO_PUBLIC_API_URL` | mobile | unset | Where the API is hosted. Unset, the app asks the computer running `pnpm mobile`, on port 4000 |
+| `EXPO_PUBLIC_SITE_URL` | mobile | unset | Where the website is, for the links the app's share button hands out. Unset, the app names the computer running `pnpm mobile`, on port 3000 |
 | `EXPO_PUBLIC_FIREBASE_API_KEY`, `..._AUTH_DOMAIN`, `..._PROJECT_ID`, `..._APP_ID` | mobile | the website's values | The same Firebase config, for a build with no `apps/web/.env.local` beside it. With neither, sign-in is off |
 | `EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR_URL` | mobile | the website's value | Address of the local Auth emulator. Only the browser preview can reach it; on a phone it turns sign-in off |
 

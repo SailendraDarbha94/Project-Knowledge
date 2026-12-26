@@ -9,7 +9,12 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { draftNodeFingerprint, influenceDraftSchema, storylineDraftSchema } from '@yggdrasil/shared';
+import {
+  draftNodeFingerprint,
+  influenceDraftSchema,
+  outletOf,
+  storylineDraftSchema,
+} from '@yggdrasil/shared';
 import { z } from 'zod';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -85,6 +90,18 @@ function checkStoryline(slug) {
       if (/https?:\/\/|\[[^\]]*\]\(|\*\*|^#+\s/.test(point.text)) {
         errors.push(`${where}.text: plain sentences only, no links or markdown`);
       }
+      // A second source is there to show that somebody else says the same.
+      const voices = new Set([outletOf(point.sourceUrl)?.id]);
+      (point.otherSourceUrls ?? []).forEach((url, o) => {
+        const outlet = outletOf(url);
+        if (outlet && voices.has(outlet.id)) {
+          errors.push(
+            `${where}.otherSourceUrls.${o}: ${outlet.name} is already cited for this point; ` +
+              'another source has to be a different outlet',
+          );
+        }
+        voices.add(outlet?.id);
+      });
     });
   });
 

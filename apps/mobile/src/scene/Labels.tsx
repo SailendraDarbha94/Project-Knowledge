@@ -1,4 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
+import { REALMS } from '@yggdrasil/shared';
 import {
   ROOT_REST_LEVEL,
   showsBranchLabel,
@@ -18,7 +19,7 @@ import { projector } from './project';
  * projector, inside the canvas, moves it there every frame.
  */
 /** Where a name sits relative to the point it is pinned to. */
-type Anchor = 'centre' | 'below' | 'left' | 'right';
+type Anchor = 'centre' | 'above' | 'below' | 'left' | 'right';
 
 interface Label {
   position: Vector3;
@@ -50,7 +51,8 @@ function cornerOf(label: Label, x: number, y: number, screenWidth: number): { x:
   const { width, height } = label.size ?? { width: 0, height: 0 };
   const left =
     label.anchor === 'left' ? x - GAP - width : label.anchor === 'right' ? x + GAP : x - width / 2;
-  const top = label.anchor === 'below' ? y + GAP : y - height / 2;
+  const top =
+    label.anchor === 'below' ? y + GAP : label.anchor === 'above' ? y - GAP - height : y - height / 2;
   return {
     x: Math.max(GAP, Math.min(left, screenWidth - GAP - width)),
     y: top,
@@ -138,7 +140,9 @@ function Pinned({
   const label = useRef<Label | null>(null);
 
   useEffect(() => {
-    const last = { x: NaN, y: NaN, visible: false };
+    // Not yet known to be either: a name that was showing on the last tree
+    // and has no room on this one must still be told to go.
+    const last = { x: NaN, y: NaN, visible: null as boolean | null };
     const entry: Label = {
       position,
       anchor,
@@ -185,7 +189,7 @@ function Pinned({
 }
 
 /** A storyline's colour, lightened so its name reads on the dark sky. */
-function tint(color: string): string {
+export function tint(color: string): string {
   return `#${new Color(color).lerp(new Color('#ffffff'), 0.38).getHexString()}`;
 }
 
@@ -199,17 +203,41 @@ export function Labels({
   layout,
   focus,
   light,
+  replaying = false,
   registry,
 }: {
   layout: TreeLayout;
   focus: Focus;
   light: Lighting;
+  /** The tree is shown as it was on an earlier day, which `layout` is then cut down to. */
+  replaying?: boolean;
   registry: LabelRegistry;
 }) {
   const overview = focus.kind === 'tree' || focus.kind === 'tag';
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {/* The neighbouring realms come first: nothing else says what the small trees are. */}
+      {overview &&
+        layout.neighbours.map(({ realm, color, labelAt, labelSide, linkCount }) => (
+          <Pinned
+            key={`realm:${realm}`}
+            id={`realm:${realm}`}
+            position={labelAt}
+            anchor={labelSide}
+            registry={registry}
+          >
+            <View style={styles.branch}>
+              <Text style={[styles.branchTitle, { color: tint(color) }]} numberOfLines={2}>
+                {REALMS[realm].name}
+              </Text>
+              <Text style={styles.branchCount}>
+                {linkCount} {linkCount === 1 ? 'link' : 'links'} from here
+              </Text>
+            </View>
+          </Pinned>
+        ))}
+
       {overview &&
         layout.branches
           .filter((placed) => showsBranchLabel(placed, focus, light, undefined))
@@ -227,9 +255,12 @@ export function Labels({
                   <Text style={[styles.branchTitle, { color: tint(color) }]} numberOfLines={2}>
                     {title}
                   </Text>
-                  <Text style={styles.branchCount}>
-                    {nodeCount} {nodeCount === 1 ? 'entry' : 'entries'}
-                  </Text>
+                  {/* How many it has today, which is not how many it had on a day being replayed. */}
+                  {!replaying && (
+                    <Text style={styles.branchCount}>
+                      {nodeCount} {nodeCount === 1 ? 'entry' : 'entries'}
+                    </Text>
+                  )}
                 </View>
               </Pinned>
             );

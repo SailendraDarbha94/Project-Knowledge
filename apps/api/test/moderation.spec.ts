@@ -35,6 +35,9 @@ class FakeSignIns extends SignInDirectory {
     return true;
   }
   async remove(): Promise<void> {}
+  async confirmedEmail(): Promise<string | null> {
+    return null;
+  }
 }
 
 describe('keeping people safe from one another', () => {

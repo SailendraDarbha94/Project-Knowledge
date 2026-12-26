@@ -20,7 +20,7 @@ type Props = PageProps<'/t/[slug]'>;
 const SORT_LABELS: Record<BranchSort, string> = {
   activity: 'Most active',
   entries: 'Most entries',
-  watchers: 'Most watched',
+  watchers: 'Most followed',
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -107,7 +107,7 @@ async function TagSheet({ params, searchParams }: Props) {
                   <dd>{branch.updates7d}</dd>
                 </div>
                 <div>
-                  <dt>Watching</dt>
+                  <dt>Following</dt>
                   <dd>{formatCount(branch.watcherCount)}</dd>
                 </div>
               </dl>

@@ -8,6 +8,8 @@ import { SEARCH_LIMITS } from './search.js';
 
 export * from './search.js';
 
+export * from './sources.js';
+
 /**
  * Hard caps on what one node — one overlay — may hold. Past these a node has
  * to be split into two, which keeps every overlay readable at a glance.
@@ -18,6 +20,8 @@ export const NODE_LIMITS = {
   pointChars: 320,
   media: 6,
   tags: 5,
+  /** Pages a point may cite beside the one it rests on. */
+  otherSources: 4,
 } as const;
 
 /** How a tag's branches can be ordered. */
@@ -84,7 +88,14 @@ export type Tag = z.infer<typeof tagSchema>;
 export const pointSchema = z.object({
   date: dateSchema.nullable(),
   text: z.string().min(1).max(NODE_LIMITS.pointChars),
+  /** The page the point rests on. */
   sourceUrl: z.url().nullable(),
+  /**
+   * More pages that say the same, each from another outlet: what "two outlets
+   * agree" is counted from (see `sources.ts`). Left out when the point rests
+   * on `sourceUrl` alone.
+   */
+  otherSourceUrls: z.array(z.url()).max(NODE_LIMITS.otherSources).optional(),
 });
 export type Point = z.infer<typeof pointSchema>;
 
@@ -101,6 +112,11 @@ export const nodeSummarySchema = z.object({
   seq: z.number().int().positive(),
   headline: z.string(),
   occurredOn: dateSchema,
+  /**
+   * How many separate outlets the entry's points cite. Left out where nobody
+   * has counted: an entry a person wrote on their own tree, read in a list.
+   */
+  outletCount: countSchema.optional(),
 });
 export type NodeSummary = z.infer<typeof nodeSummarySchema>;
 
@@ -150,6 +166,12 @@ export const branchSummarySchema = branchStatsSchema.extend({
   attachToNodeId: idSchema.nullable(),
   /** Newest first. The tree snapshot carries only the most recent few. */
   nodes: z.array(nodeSummarySchema),
+  /**
+   * The day of the storyline's first entry, which `nodes` may be too few to
+   * reach back to. A replay of the tree shows the thread from this day on.
+   * Where the tree does not say, the oldest of `nodes` stands in.
+   */
+  startedOn: dateSchema.nullish(),
 });
 export type BranchSummary = z.infer<typeof branchSummarySchema>;
 
@@ -173,6 +195,33 @@ export const crossingSchema = z.object({
   realm: realmSlugSchema,
 });
 export type Crossing = z.infer<typeof crossingSchema>;
+
+/** How many links one tree may send out to other realms' trees: the strongest are kept. */
+export const TREE_CROSS_LINKS = 12;
+
+/**
+ * A link that leaves a tree: one of its nodes shaped, or was shaped by, an
+ * event of a storyline that lives in another realm and is not on the tree.
+ * The scene draws it as a thread to that realm's tree, standing small beside
+ * this one, and the event at its far end can be opened from there.
+ */
+export const crossLinkSchema = z.object({
+  /** The influence's own id. */
+  id: idSchema,
+  /** The node on this tree. */
+  nodeId: idSchema,
+  /** `out`: the node on this tree is the cause. `in`: it is what was shaped. */
+  direction: z.enum(['out', 'in']),
+  weight: z.number().gt(0).max(1),
+  /** Empty for a link a person drew on their own tree: their note is read with the entry. */
+  summary: z.string(),
+  /** The realm at the far end. Never the realm the node on this tree lives in. */
+  realm: realmSlugSchema,
+  /** The storyline at the far end, and the event in it. */
+  branch: branchRefSchema,
+  node: nodeSummarySchema,
+});
+export type CrossLink = z.infer<typeof crossLinkSchema>;
 
 /**
  * What a personal tree may hold. The numbers keep the project inside
@@ -234,6 +283,8 @@ export const treeSnapshotSchema = z.object({
   branches: z.array(branchSummarySchema),
   influences: z.array(influenceSchema),
   crossings: z.array(crossingSchema),
+  /** The links that leave this tree for another realm's, strongest first. */
+  crossLinks: z.array(crossLinkSchema).default([]),
   /** The roots. On a realm's tree: the tags that tell its storylines apart. */
   tags: z.array(tagSchema),
   /** Every kind of content in the tree, so the site can say what readers are looking at. */
@@ -245,6 +296,8 @@ export const branchDetailSchema = branchStatsSchema.extend({
   nodes: z.array(nodeSummarySchema),
   /** Pass as `before` to page further back in time; null at the oldest node. */
   nextBefore: z.number().int().positive().nullable(),
+  /** True when a "Catch me up" recap of it can be asked for: `POST /v1/branches/:slug/recap`. */
+  recap: z.boolean().default(false),
 });
 export type BranchDetail = z.infer<typeof branchDetailSchema>;
 
@@ -357,6 +410,200 @@ export const searchResultsSchema = z.object({
   nodeCount: countSchema,
 });
 export type SearchResults = z.infer<typeof searchResultsSchema>;
+/*
+ * Following: a signed-in reader names the public storylines they care about,
+ * is told when one has grown, and may have what grew emailed to them once a
+ * day or once a week.
+ */
+
+export const FOLLOW_LIMITS = {
+  /** Storylines one account may follow. */
+  storylines: 50,
+} as const;
+
+/** How often what grew is emailed. A daily one goes out every morning, a weekly one on Monday mornings. */
+export const DIGEST_FREQUENCIES = ['off', 'daily', 'weekly'] as const;
+export const digestFrequencySchema = z.enum(DIGEST_FREQUENCIES);
+export type DigestFrequency = z.infer<typeof digestFrequencySchema>;
+
+/** The hour, by the reader's own clock, at which a digest is sent. */
+export const DIGEST_HOUR = 8;
+
+/** An entry that was there before and has more points now. */
+export const grownEntrySchema = z.object({
+  node: nodeSummarySchema,
+  newPoints: z.number().int().positive(),
+});
+export type GrownEntry = z.infer<typeof grownEntrySchema>;
+
+/**
+ * A storyline the signed-in account follows, with what was added to it since
+ * they last looked: the growth they have not been told about yet.
+ */
+export const followedStorylineSchema = branchStatsSchema.extend({
+  headNode: nodeSummarySchema,
+  followedAt: dateTimeSchema,
+  /** Entries added since then, oldest first. */
+  newEntries: z.array(nodeSummarySchema),
+  /** Older entries that gained points since then, oldest first. */
+  grownEntries: z.array(grownEntrySchema),
+});
+export type FollowedStoryline = z.infer<typeof followedStorylineSchema>;
+
+/** What was added to a storyline, as the three places that say so need it. */
+export type Growth = Pick<FollowedStoryline, 'newEntries' | 'grownEntries'>;
+
+export const hasGrown = (growth: Growth): boolean =>
+  growth.newEntries.length > 0 || growth.grownEntries.length > 0;
+
+/** "2 new entries and 3 new points", or an empty string for a storyline that has not grown. */
+export function growthWords({ newEntries, grownEntries }: Growth): string {
+  const points = grownEntries.reduce((sum, entry) => sum + entry.newPoints, 0);
+  return [
+    newEntries.length > 0 && `${newEntries.length} new ${newEntries.length === 1 ? 'entry' : 'entries'}`,
+    points > 0 && `${points} new ${points === 1 ? 'point' : 'points'}`,
+  ]
+    .filter(Boolean)
+    .join(' and ');
+}
+
+export const digestSettingSchema = z.object({
+  frequency: digestFrequencySchema,
+  /** The reader's time zone, such as `Asia/Kolkata`: a digest goes out by their clock. */
+  timeZone: z.string(),
+  /** When the next one is due. Null while it is off. */
+  nextAt: dateTimeSchema.nullable(),
+});
+export type DigestSetting = z.infer<typeof digestSettingSchema>;
+
+/** `GET /v1/me/follows`: the storylines the account follows, the ones that grew first. */
+export const followListSchema = z.object({
+  items: z.array(followedStorylineSchema),
+  digest: digestSettingSchema,
+  /** Whether this server sends email at all. Where it does not, a digest can be chosen but none arrives. */
+  mail: z.boolean(),
+});
+export type FollowList = z.infer<typeof followListSchema>;
+
+/** Body of `PATCH /v1/me/follows/digest`. */
+export const updateDigestSchema = z.object({
+  frequency: digestFrequencySchema,
+  timeZone: z.string().min(1).max(64),
+});
+export type UpdateDigest = z.infer<typeof updateDigestSchema>;
+
+/** Body of `POST /v1/me/follows/seen`: the storylines whose growth the person has now been told about. */
+export const seenFollowsSchema = z.object({
+  slugs: z.array(slugSchema).min(1).max(FOLLOW_LIMITS.storylines),
+});
+export type SeenFollows = z.infer<typeof seenFollowsSchema>;
+
+/**
+ * Query string of `POST /v1/digests/stop`: the key from the foot of a digest
+ * email, which stops them without a sign-in.
+ */
+export const stopDigestSchema = z.object({ key: z.string().min(1).max(200) });
+export type StopDigest = z.infer<typeof stopDigestSchema>;
+
+/**
+ * "Catch me up": a short recap of one storyline, written by AI from the
+ * storyline's own entries and from nothing else. Every statement in it names
+ * the entries it rests on, and the sources those entries give.
+ */
+export const RECAP_LIMITS = {
+  /** A storyline with fewer entries is its own recap. */
+  minEntries: 2,
+  /** The newest entries a recap is written from. A longer storyline's recap says so. */
+  entries: 40,
+  /** Statements in "how it got here". */
+  steps: 8,
+  statementChars: 600,
+} as const;
+
+/** One or two sentences of a recap, and what they rest on. */
+export const recapStatementSchema = z.object({
+  text: z.string().min(1).max(RECAP_LIMITS.statementChars),
+  /** The entries it was drawn from, oldest first. */
+  entries: z.array(nodeSummarySchema).min(1),
+  /** The addresses those entries give for it, without repeats. Empty only where the entries name none. */
+  sources: z.array(z.url()),
+});
+export type RecapStatement = z.infer<typeof recapStatementSchema>;
+
+export const branchRecapSchema = z.object({
+  /** Where things stand as of the newest entry or, for a storyline that is over, how it ended. */
+  now: recapStatementSchema,
+  /** How it got there, oldest first. */
+  story: z.array(recapStatementSchema).min(1).max(RECAP_LIMITS.steps),
+  /** How many of the storyline's entries it was written from: the newest ones. */
+  entriesRead: countSchema,
+  /** How many entries the storyline had. */
+  entriesTotal: countSchema,
+  /** The last day it covers: where the newest entry it was written from ends. */
+  through: dateSchema,
+  writtenAt: dateTimeSchema,
+});
+export type BranchRecap = z.infer<typeof branchRecapSchema>;
+
+/**
+ * The answer to asking for a recap. Writing one takes a while, so the first
+ * answer is usually `writing`: ask again every few seconds until it is not.
+ */
+export const recapStateSchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('ready'), recap: branchRecapSchema }),
+  z.object({ status: z.literal('writing') }),
+  /** It could not be written. `message` says why, in words for the reader. */
+  z.object({ status: z.literal('failed'), message: z.string() }),
+]);
+export type RecapState = z.infer<typeof recapStateSchema>;
+
+/** How a reader's device waits for a recap that is being written. */
+export const RECAP_WAIT = {
+  /** How long it leaves between asking. */
+  everyMs: 2500,
+  /** When it gives up. The recap goes on being written, and is there the next time. */
+  forMs: 150_000,
+} as const;
+
+/**
+ * Asks for a recap, and goes on asking while the answer is that it is being
+ * written. Resolves to the recap, or to why there is none; never to
+ * `writing`. Resolves to null once `stopped` says nobody is waiting any more.
+ */
+export async function awaitRecap(
+  ask: () => Promise<RecapState>,
+  stopped: () => boolean = () => false,
+  pause: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+): Promise<Exclude<RecapState, { status: 'writing' }> | null> {
+  for (let waited = 0; ; waited += RECAP_WAIT.everyMs) {
+    const state = await ask();
+    if (stopped()) return null;
+    if (state.status !== 'writing') return state;
+    if (waited >= RECAP_WAIT.forMs) {
+      return {
+        status: 'failed',
+        message: 'The recap is taking longer than usual. Try again in a moment.',
+      };
+    }
+    await pause(RECAP_WAIT.everyMs);
+    if (stopped()) return null;
+  }
+}
+
+/**
+ * What the sources of one statement are called: each by the name of its site,
+ * and by a number too from the second source of one site on, so that no two
+ * links under a statement read the same.
+ */
+export function sourceNames(urls: readonly string[]): string[] {
+  const seen = new Map<string, number>();
+  return urls.map((url) => {
+    const site = (/^[a-z]+:\/\/([^/:?#]+)/i.exec(url)?.[1] ?? url).replace(/^www\./, '');
+    const nth = (seen.get(site) ?? 0) + 1;
+    seen.set(site, nth);
+    return nth === 1 ? site : `${site} (${nth})`;
+  });
+}
 
 /**
  * The tags a drafted storyline may use, and their display names. A fixed list:
@@ -393,7 +640,10 @@ const draftTagSchema = z.enum(Object.keys(DRAFT_TAGS) as [DraftTag, ...DraftTag[
 const httpUrlSchema = z.url({ protocol: /^https?$/ });
 
 /** A drafted point must say where it comes from; a published point may predate that rule. */
-const draftPointSchema = pointSchema.extend({ sourceUrl: httpUrlSchema });
+const draftPointSchema = pointSchema.extend({
+  sourceUrl: httpUrlSchema,
+  otherSourceUrls: z.array(httpUrlSchema).min(1).max(NODE_LIMITS.otherSources).optional(),
+});
 
 /**
  * A person's sign-off on one drafted node: they read every point against its
@@ -438,7 +688,13 @@ export function draftNodeFingerprint(node: Omit<DraftNode, 'review'>): string {
     node.occurredOn,
     node.occurredUntil,
     node.tags,
-    node.points.map((p) => [p.date, p.text, p.sourceUrl]),
+    // A point with one source reads as it did before points could have more,
+    // so reviews done then still stand.
+    node.points.map((p) =>
+      p.otherSourceUrls?.length
+        ? [p.date, p.text, p.sourceUrl, p.otherSourceUrls]
+        : [p.date, p.text, p.sourceUrl],
+    ),
     node.media.map((m) => [m.kind, m.url, m.title]),
   ]);
   // Two 32-bit FNV-1a passes with different offsets: no crypto library, so it

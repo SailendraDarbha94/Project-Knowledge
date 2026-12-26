@@ -16,4 +16,12 @@ export abstract class SignInDirectory {
    * one that is not there is not an error.
    */
   abstract remove(uid: string): Promise<void>;
+
+  /**
+   * The email address of a sign-in, once its holder has confirmed it. Null
+   * until then, and for a sign-in that is gone. For writing to somebody who
+   * is not here to hand over a token: this server keeps no copy of anybody's
+   * address, so it asks each time.
+   */
+  abstract confirmedEmail(uid: string): Promise<string | null>;
 }

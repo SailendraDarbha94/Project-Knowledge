@@ -3,6 +3,8 @@
 import type { Realm } from '@yggdrasil/shared';
 import Link from 'next/link';
 import { useEffect, useRef, type CSSProperties } from 'react';
+import { FollowingLink } from '@/components/follows/FollowingLink';
+import { useFollows } from '@/components/follows/FollowsProvider';
 import { SharedTreesButton } from '@/components/trees/SharedTrees';
 import { MyTreesButton } from '@/components/trees/TreesDialog';
 import { communityHref, personalTreeHref, treeHref } from '@/lib/links';
@@ -13,9 +15,13 @@ import { useListing, useTree } from './TreeProvider';
  * realm, the ones people published, the reader's own, and the ones shared
  * with them. Marks the tree on screen, which is not always the one the
  * address names: a storyline opened from the Now tree stays on the Now tree.
+ * Somebody who follows storylines finds the list of them here too.
  */
 export function RealmNav({ realms }: { realms: Realm[] }) {
   const listing = useListing();
+  const { listing: following, follows } = useFollows();
+  // The link to what they follow is only there once the browser knows that they follow something.
+  const linked = Boolean(follows?.items.length);
   const onScreen = useTree();
   const nav = useRef<HTMLElement>(null);
   // On a phone the row is wider than the screen; the one that is marked should be in view.
@@ -25,10 +31,10 @@ export function RealmNav({ realms }: { realms: Realm[] }) {
     if (row && marked) {
       row.scrollLeft = marked.offsetLeft - (row.clientWidth - marked.offsetWidth) / 2;
     }
-  }, [listing, onScreen]);
+  }, [listing, following, linked, onScreen]);
   if (realms.length === 0) return null;
-  // The list of published trees is about none of them.
-  const tree = listing ? null : onScreen;
+  // The list of published trees is about none of them, and neither is what the reader follows.
+  const tree = listing || following ? null : onScreen;
   const personal = tree?.personal ?? null;
 
   return (
@@ -57,6 +63,7 @@ export function RealmNav({ realms }: { realms: Realm[] }) {
       >
         Community
       </Link>
+      <FollowingLink />
       <MyTreesButton current={personal !== null && personal.sharedBy === null} />
       <SharedTreesButton
         current={personal !== null && personal.sharedBy !== null && !personal.published}

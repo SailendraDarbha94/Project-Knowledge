@@ -82,6 +82,13 @@ describe('drafted content', () => {
         expect(nodeIds.has(crossing.nodeId)).toBe(true);
         expect(crossing.realm).not.toBe(realm.slug);
       }
+      // A link that leaves the tree starts on it and ends in another realm, off it.
+      for (const link of tree.crossLinks) {
+        expect(nodeIds.has(link.nodeId)).toBe(true);
+        expect(nodeIds.has(link.node.id)).toBe(false);
+        expect(link.realm).not.toBe(realm.slug);
+        expect(link.branch.realm).toBe(link.realm);
+      }
       // A root tells storylines apart, so none is carried by all of a realm big enough to compare.
       for (const tag of tree.tags) {
         const carriers = tree.branches.filter((b) => b.tags.includes(tag.slug));

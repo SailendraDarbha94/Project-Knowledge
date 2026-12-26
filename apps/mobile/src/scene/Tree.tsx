@@ -5,6 +5,7 @@ import {
   GOLD,
   TreeModel,
   type Focus,
+  type Growth,
   type Lighting,
   type TreeDetail,
   type TreeLayout,
@@ -30,12 +31,15 @@ const DETAIL: TreeDetail = {
  */
 export function Tree({
   layout,
+  growth,
   focus,
   light,
   reducedMotion,
   groupRef,
 }: {
   layout: TreeLayout;
+  /** What of the tree there was on the day being replayed. Null while it is shown as it stands. */
+  growth: Growth | null;
   focus: Focus;
   light: Lighting;
   reducedMotion: boolean;
@@ -47,8 +51,8 @@ export function Tree({
 
   const model = useMemo(() => new TreeModel(DETAIL), []);
   useLayoutEffect(
-    () => model.show(layout, { focus, light, hover: null }),
-    [model, layout, focus, light],
+    () => model.show(layout, { focus, light, hover: null, growth }),
+    [model, layout, focus, light, growth],
   );
   useEffect(() => () => model.dispose(), [model]);
 

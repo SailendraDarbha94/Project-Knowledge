@@ -40,6 +40,17 @@ export class FirebaseSignInDirectory extends SignInDirectory {
     }
   }
 
+  async confirmedEmail(uid: string): Promise<string | null> {
+    if (!this.auth) return null;
+    try {
+      const user = await this.auth.getUser(uid);
+      return user.emailVerified && user.email ? user.email.toLowerCase() : null;
+    } catch (error) {
+      if (isGone(error)) return null;
+      throw error;
+    }
+  }
+
   async remove(uid: string): Promise<void> {
     if (!this.auth) throw new Error('Sign-in is not set up on this server');
     try {

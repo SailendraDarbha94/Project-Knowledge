@@ -2,13 +2,15 @@
 
 Status: December 2026. Sections 1–2 describe what is built. Sections 3–8 and 10 are
 recommendations and designs that are **not built yet**, except where they say so.
+Section 11 is built.
 
 ## 1. What is built
 
 | Piece | State |
 | --- | --- |
 | World tree landing scene (space backdrop, trunk, branches, twigs, roots with tags) | Built |
-| Realms: every storyline lives in one realm, each realm has its own tree, and the landing page is a "Now" tree of the most recently active storylines of every realm | Built (5 December 2026), 9 tests, and tried in a browser against the drafted storylines. Three realms: War and conflict (6 storylines), Technology (6), Economy (1). A header switcher moves between trees. A node with a link into a realm its tree does not show carries a ring in that realm's colour. Section 10 has the design and what comes next. The storage tests pass against the Firestore emulator with the new field. **The real project's Firestore has not been seeded again**: the storylines stored there have no realm until `db:seed` is run, and until then they show only on the Now tree |
+| Realms: every storyline lives in one realm, each realm has its own tree, and the landing page is a "Now" tree of the most recently active storylines of every realm | Built (5 December 2026), 9 tests, and tried in a browser against the drafted storylines. Three realms: War and conflict (6 storylines), Technology (6), Economy (1). A header switcher moves between trees. A node with a link into a realm its tree does not show carries a ring in that realm's colour, and since 26 December 2026 a thread runs from it to that realm's tree (next row). Section 10 has the design and what comes next. The storage tests pass against the Firestore emulator with the new field. **The real project's Firestore has not been seeded again**: the storylines stored there have no realm until `db:seed` is run, and until then they show only on the Now tree |
+| Links between realms, drawn as threads between trees | Built (26 December 2026) in the API, the website and the mobile app. 1 API test and more in 3 others, 13 for the layout and the scene, 5 for touches in the app. Looked at in a browser on the War, Technology, Economy and Now trees against the drafted storylines, on a wide screen and at phone size, with the pointer on both ends of a thread, and in the app's browser preview with a tap on an event over there. **Not on a phone.** Section 10 has the detail |
 | Camera that follows the URL: tree → storyline → node → tag | Built |
 | Node overlay, 75% × 75%, with heading, chronology, questions, media | Built |
 | Split overlay when another storyline flows in (50/50, 60/40, 75/25) | Built |
@@ -36,9 +38,11 @@ recommendations and designs that are **not built yet**, except where they say so
 | Personal trees, step 3: inviting somebody by email address, and telling people what was shared with them | Built (25 December 2026) in the API, the website and the mobile app. 21 API tests, and storage tests that also pass against the Firestore emulator. Walked through with several accounts, on the website and in the app at phone size, against the Auth emulator with data in memory and a stand-in mail server: inviting, the email, accepting, turning down, taking back, and the notices. **Not tried against the real Firestore, a real mail server or on a phone.** Section 10 has the detail |
 | Deleting an account | Built (25 December 2026) in the API, the website and the mobile app. 6 API tests, and storage tests that also pass against the Firestore emulator. Walked through in a browser on the website and in the app at phone size, against the Auth and Firestore emulators: a wrong password, the deletion, what is left in the database, a second tab and a second device that were still signed in, and signing up again with the same address. **Not tried against the real Firebase project or on a phone.** Section 6 has the design |
 | Search: type a person, place or topic and the camera goes to it | Built (26 December 2026) in the API, the website and the mobile app. 14 API tests and 1 app test. Tried in a browser on the website and in the app at phone size with the 13 drafted storylines: results while typing, the keyboard alone, a storyline, a tag and an entry as the result, a result on another realm's tree, and an entry too old to be drawn on the tree. **Not tried on a real phone.** It searches the public storylines, tags and entries held in the API's memory; storylines people wrote and the community tab are not searched. Section 5 says how it matches and when it stops being enough |
-| Reviewing and merging proposals, asking and answering, votes, watchers, bookmarks, trust changes, AI checks | **Not built.** Proposals pile up as `open` until review exists |
+| Reviewing and merging proposals, asking and answering, votes, bookmarks, trust changes, AI checks | **Not built.** Proposals pile up as `open` until review exists |
 | Rate limits, reports with a page for moderators, takedowns, suspending an account, blocking a person | Built (25 December 2026) in the API, the website and, except for the moderators' page, the mobile app. 22 API tests, and storage tests that also pass against the Firestore emulator. Walked through with three accounts against the Auth and Firestore emulators, on the website and in the app at phone size: reporting a tree, reading and taking it down, what its owner and its readers then see, suspending and reinstating, putting it back, blocking and unblocking. **Not tried against the real Firebase project or on a phone**, and the limits have not met real traffic. Signing in is limited by Firebase, not by this code. Section 10 has the detail |
 | Community tab: publishing a copy of a personal tree, browsing, likes and comments | Built (25 December 2026) in the API, the website and the mobile app. 15 API tests, and 11 storage tests that also pass against the Firestore emulator. Walked through with five accounts, on the website and in the app at phone size, against the Auth emulator with data in memory: publishing, publishing again, taking it back, browsing in both orders and by realm, reading a written storyline and its entries, liking, commenting, deleting a comment, reporting, blocking, a moderator taking down a tree and a comment, and what the author then sees. **Not tried against the real Firebase project or on a phone, and no legal advice has been taken yet.** Section 10 has the detail |
+| Following a storyline: a notice when it grows, and a daily or weekly digest by email | Built (26 December 2026) in the API, the website and the mobile app. 26 API tests, 5 in the app, and 8 storage tests that also pass against the Firestore emulator. Walked through with an account on the Auth and Firestore emulators, on the website and in the app at phone size: following and unfollowing, storylines grown by a script, the card, the list, the digest as it reached a stand-in mail server, and its stop link. **Not tried against the real Firebase project, a real mail server or on a phone. And nothing on the site grows a public storyline yet**: that takes `db:seed`, or merging proposals, which is not built. Section 10 has the detail |
+| "Catch me up": a recap of a storyline, written by Claude, each statement with the entries and sources it rests on | Built (26 December 2026) in the API, the website and the mobile app. 18 API tests, 6 on the website and 3 in the app, and storage tests that also pass against the Firestore emulator. Walked through on the website and in the app at phone size **against a stand-in for the Claude API** that answered with recaps written by hand. **No recap has been written by Claude through the real API yet**, so their quality, the wait and the cost are not known. Off until the API has a key for the Claude API. Section 11 has the detail |
 | Storage: in memory, or in Firestore (`DATABASE`) | Built. In memory: 20 tests. Firestore: 16 tests that run against its local emulator (`pnpm test:firestore`, which needs Java). On 4 December 2026 the tree and account tests also passed with the whole API on the emulator, and a storyline changed in the emulator showed on the running site about a minute later with no restart. The same day the 13 storylines were written to the real project's Firestore and the site was served from it. An account made by signing in was stored there and was still there after the API restarted. **Renaming a handle has not been tried on the real database.** Postgres, which this replaced that day, is gone |
 
 ### How a request flows
@@ -104,11 +108,49 @@ Rules the loader enforces (`toContent`) or the service assumes:
   takes the most used tags of all content.
 - A tree draws a link only when both its ends are on it. A link whose other end lives
   in another realm and is not on the tree is reported as a crossing on the node that
-  is, so the scene can mark it.
+  is, so the scene can mark it. When the storyline at the other end is not on the tree
+  at all, the link is also reported with the event there (`crossLinks`), so the scene
+  can draw a thread out to it: at most 12 a tree, the strongest first
+  (`TREE_CROSS_LINKS`).
 - Counters that depend on what other people do (`watcherCount`, `updates7d`,
   `upvotes`) are stored, never counted at read time. Counts of what the content itself
   holds (a storyline's nodes, the storylines under a tag) are worked out once, when the
   content is loaded.
+
+### Sources and outlets (built 26 December 2026)
+
+A point names the page it rests on (`sourceUrl`) and may name up to four more that say
+the same (`otherSourceUrls`). Everything a reader is shown about sourcing is worked out
+from those addresses by `packages/shared/src/sources.ts`, which the API, the website and
+the app all use, so the three cannot disagree:
+
+- **An outlet is a publisher, not a website.** A list there maps sites to outlets, each
+  with a name and one of eight kinds. A site covers everything under it and the longest
+  match wins, so `news.un.org` and `treaties.un.org` are one outlet, while
+  `history.state.gov` is its own. An address on no list is still an outlet, named by its
+  site; what its address says (`.gov`, `.mil`, `.int`, `.edu`, `.ac.uk`) sets its kind.
+- **An entry's count is of separate outlets** across its points. The meter has three
+  steps: one outlet, two or three, four or more. Media links are not counted: they are
+  further reading, not what a point rests on.
+- **A point's agreement is the number of separate outlets among its own sources.** Two
+  pages of one outlet are one voice. `check.mjs` refuses a second source from an outlet
+  the point already cites.
+- **Cautions are facts, not scores**: points without a source, everything from one
+  outlet, everything from Wikipedia, every outlet a company speaking for itself.
+
+An entry's detail carries its points, so the website and the app work the sourcing out
+themselves. Lists cannot, so every node summary of a public storyline carries
+`outletCount`, counted by the API once for each stored node. Summaries of entries a
+person wrote on their own tree carry none: their sources are private to the tree and
+are read with the entry.
+
+What this does not do. It never opens a page, so it cannot tell that a page supports a
+point, or that two outlets are independent rather than one repeating the other: the
+brief asks agents not to list a syndicated copy, and review is where a person checks.
+The names and kinds are a hand-kept list. Forms for people ("Add new info", "Suggest
+edit", written entries) still take one source for each point. A reviewed node's
+fingerprint includes its other sources, so adding one voids the review; a point with
+one source fingerprints as it always did.
 
 ### How it is stored
 
@@ -119,7 +161,7 @@ idea in both:
 | --- | --- |
 | `meta/content` | Every storyline's revision (a fingerprint of its content), the tag names and all the influences. The one document that says whether anything changed |
 | `storylines/{slug}` | A storyline's own fields, its realm among them. One stored before realms existed has none and is read as living in no realm |
-| `storylines/{slug}/nodes/{0001}` | One node: headline, dates, points with their sources, media, tags, provenance |
+| `storylines/{slug}/nodes/{0001}` | One node: headline, dates, points with their sources (`otherSourceUrls` only on a point that has more than one), media, tags, provenance |
 | `users/{firebase uid}` | An account: handle, trust points, "email confirmed", branch order and sparkles preferences, the account ids it blocked, and since when and why it is suspended, if it is |
 | `handles/{handle}` | Who holds a handle. Firestore has no "must be unique" rule; a handle is unique because claiming it means creating this document, in a transaction that first checks it is not there |
 | `deletedSignIns/{firebase uid}` | When that sign-in's account was deleted, and nothing else. Cleared by a later deletion once it is a day old |
@@ -132,7 +174,10 @@ idea in both:
 | `communityLikes/{id}_{account id}` | One like |
 | `communityComments/{id}` | One comment: the published tree it is on, its writer's account id, the text, when, and since when and why it was taken down, if it was |
 | `decisions/{id}` | What a moderator decided, about what, why and when. Never changed, only added to |
+| `follows/{account id}` | The storylines one account follows: for each, since when, and how many points each of its entries had when the reader last looked and when the last digest went out. Also how often they want a digest, their time zone, when the next one is due, and the key of the link that stops them. One document per account, so the list costs one read |
+| `meta/followers` | How many accounts follow each storyline. Changed in the same transaction as a follow, and read by the API at start and every five minutes |
 | `limits/{account id}_{name}` | How much of one rate limit an account has used, for the limits that must survive a restart: so far inviting by email address |
+| `recaps/{slug}` | The "Catch me up" recap of one public storyline as readers get it, the model that wrote it, and a fingerprint of what it was written from. Written over when the storyline has changed and somebody asks again |
 | `proposals/{id}` | A suggested change from "Add new info": author, storyline, the head node and its `updatedAt` at the time, the change itself, status. Read directly, never put in the content |
 
 The API reads all content into memory when it starts and answers every public read
@@ -186,7 +231,7 @@ for it; the rest still needs that thought before it is built.
 | `users`, `handles` (built) | One document per account, named by its Firebase uid. Holds the handle, the trust balance and a copy of "email confirmed". Firebase Authentication holds identities and sessions, so nothing is stored for them |
 | `questions`, `answers` | Questions on a node and the replies to them. Today the demo fixture carries a few questions inside its nodes; real ones must not live there |
 | `votes` | One document per user per subject, named from both (`{uid}_{subject}`), so voting twice overwrites the first vote. Counters updated asynchronously |
-| `watches` | Watch list, capped per user. One document per user per storyline, named from both |
+| `watches` (built, as `follows`) | The storylines a reader follows, capped at 50. One document per account and not one per storyline, so that listing them is one read (section 10) |
 | `bookmarks` | Saved nodes, named the same way |
 | `node_revisions` | Immutable snapshot of a node's content after every accepted change. The node's own document holds the current one and a `revision` number |
 | `proposals` | A suggested change: edit node, add node, split node, merge nodes, add or reweight an influence, retag. Carries `base_revision` and a JSON patch |
@@ -264,8 +309,9 @@ into proposals once those exist.
 ### Watching
 
 The landing page stays one cached document for everyone. After it paints, the browser
-asks `/v1/me` (built, without a watch list yet) for the watch list and flies the camera to the first watched storyline's
-head. Personal data is never rendered into shared HTML.
+asks for what the reader follows (`/v1/me/follows`, built on 26 December 2026: section 10).
+Personal data is never rendered into shared HTML. Flying the camera to the first followed
+storyline's head, as first planned here, is not built: a card says what grew instead.
 
 ## 5. Scale and reliability
 
@@ -373,7 +419,8 @@ to wait in words a person can read, and carries `Retry-After`.
 published with their likes and comments, the person's own likes and comments, their trees
 with the entries written on them, their name from the trees others share with them, the
 invitations to their confirmed address, the reports they made and the ones about their
-trees, the decisions about them, their proposals, their kept rate limits, their place on
+trees, the decisions about them, their proposals, the list of what they follow (which takes
+them out of the follower counts), their kept rate limits, their place on
 other people's lists of blocked people, the account together with its handle, and the
 sign-in at Firebase.
 
@@ -564,7 +611,12 @@ day, because reaching 1914 from today takes many swipes.
 ### Not built yet
 
 - A page for moderators. They decide on the website, which works at phone size.
-- Deep links, so that a shared address opens the app at a storyline or entry.
+- Links to the website opening the app. The app reads a shared address in its own form
+  and in Expo Go's (section 12), but an `https://` link opens the phone's browser until
+  the site has a domain that names the app (universal links on an iPhone, app links on
+  Android), which waits for store builds.
+- Push notifications. What grew on a followed storyline is on a card when the app is
+  opened, and in the digest email.
 - Store builds. Nothing is set up for them: no bundle identifiers, no EAS project, no
   icons beyond Expo's placeholders. A store build also needs the API hosted somewhere
   public (section 7), and its own `EXPO_PUBLIC_FIREBASE_*` values.
@@ -647,6 +699,41 @@ Not built in phase 1: the History filter on concluded storylines; more Economy
 storylines; a scene that shows all realms at once; `meta/content` split per realm, which
 is needed when influences approach the 3,000 one document holds.
 
+### Links between realms (built)
+
+A realm's tree shows one realm, so a link into another had nowhere to go and ended in a
+ring. Since 26 December 2026 it is a thread to the other realm's tree.
+
+- **What the API adds.** A tree's snapshot carries `crossLinks`: every link with one end
+  on the tree and the other on a storyline that lives in a different realm and is not on
+  the tree. Each names the node here, which way the influence went, its weight and
+  summary, and the event and storyline at the far end, so nothing more has to be fetched
+  to draw or name it. On a personal tree an entry's cause that lives on a public
+  storyline off the tree counts the same way. A link to an older entry of a storyline
+  that *is* on the tree stays a ring only: there is no other tree to lead to.
+- **The neighbours** (`neighbours.ts` in `packages/tree`). Each realm with such links is
+  drawn as a small tree in its own colour. It has one strand per linked storyline, in
+  that storyline's colour, with only the linked events on it, and a few strands that
+  carry nothing and make it read as a tree. It stands where the view has room to spare:
+  beside the crown on a wide screen, above it on an upright one, which is the one thing
+  about a layout that depends on the screen (`shapeOf`). The tree itself does not move
+  by a hair for it. A neighbour takes the side most of its links come from.
+- **The threads** run from the cause to what it shaped, turn from the colour of one
+  storyline to the colour of the other, and are thicker than a link inside a tree. A
+  link between two realms whose ends are both on the Now tree is drawn the same way.
+- **No draw call more.** The neighbours' strands and the threads go into the same shape
+  as the tree's own threads, and the events over there are orbs among the tree's own.
+- **The camera** looks at the middle of the tree and its neighbours together, and stands
+  further back only if they would not fit. On a wide screen they do.
+- **Opening.** An event over there opens as the entry it is, and its own realm's tree
+  takes over; the small tree's name goes to that realm. On the website the pointer on
+  the event shows its date, headline, storyline and the link's summary, and both ends of
+  the thread swell. The same events are links the keyboard can reach, and the tree's
+  plain-text index lists every such link in words. The app has no pointer: a tap opens.
+
+Not built: pointing at a thread itself; choosing which realms' links to show; anything
+for more links than twelve a tree, which the strongest-first cut hides without saying so.
+
 ### What the scene can carry
 
 Until 25 December 2026 every thread was its own mesh and every node two or more, each
@@ -685,6 +772,60 @@ The website's sparkles are drawn by its own component since the same day. The li
 divided by zero whenever a mote's middle fell exactly on a pixel, and the bloom pass
 spread that one pixel over the whole picture as a white frame. With the software renderer
 in the cloud container that was one frame in four.
+
+### Replaying a tree (built, 26 December 2026)
+
+A slider plays a tree growing day by day, on the website and in the app. The rules are in
+`packages/tree/src/replay.ts`, as functions of the layout and a day, so both apps show the
+same thing and the tests need no screen:
+
+- `replayDays` lists the days on which something on the tree happened, oldest first. Those
+  are the slider's stops. Calendar days would not do: the Now tree spans 93 years.
+- `growthOn(layout, day)` says what there was by that day: which entries, which threads and
+  how far each reaches, which links (both ends must be there) and which roots (a root is
+  there once a storyline that carries its tag has begun). A neighbouring realm's small tree
+  is drawn only for the links that lead to it, so a link out is there once the entry here
+  and the event over there have both happened, and that event, its strand and its tree show
+  with their first link.
+- `grownTree` cuts the layout down to that, for the names and for what the pointer or a
+  finger can hit. The camera and `TreeModel` keep the whole layout, so nothing jumps.
+- `replayStep` is the state of the bar (open, seek, play, pause, tick, close), and
+  `replayPace` how long a day stays: 24 seconds shared out over the tree's days, held
+  between 0.26 and 0.8 seconds a day.
+
+**The tree is laid out once, as it stands today.** Growing a layout day by day would move
+every thread each time a storyline joined, and a reader could not follow one. So a replay
+only hides. A storyline begins on `startedOn`, which the API now sends with every branch
+(`branchSummarySchema`; optional, so an older API or fixture still parses, and the oldest
+entry on the tree stands in). It is needed because a tree carries only the newest entries
+of a long storyline.
+
+**No shape is rebuilt while it plays.** `TreeModel.show` takes the growth with the rest of
+the view. The list of numbers each thread's brightness is looked up in (above) became a
+list of pairs: brightness, and how far along the thread is drawn. Every point of a thread
+carries how far along it lies, and the shader drops what lies past the reach, with a soft
+end. An orb shrinks to nothing as its brightness goes to zero. So a day's step costs the
+same few numbers as pointing at a thread does. Entries that arrived on the day swell and
+burn half again as bright, and the storyline they belong to is named.
+
+Where the newest entries sit decides how growth looks. At the trunk (the default), a thread
+stands whole from its first day, because its far tip is its past, and entries fill in from
+the tip. At the tip, the thread ends just past its newest entry and grows outward.
+
+The website's bar (`Replay.tsx`) is an ordinary range input, put beside the pages with a
+portal: a personal tree's own bar runs along the whole foot of the page and would lie over
+it. The app's (`replay/ReplayBar.tsx`) draws its own slider with a `PanResponder`, since
+React Native has none, and tells screen readers it is adjustable. The app's camera fits the
+tree into what the bar leaves free, once, when the replay opens: the room it keeps is the
+bar at its tallest so far, so that a day with more to say does not move the tree.
+
+Tested: 37 unit tests of the rules and of `TreeModel` with a growth
+(`apps/web/test/replay.spec.ts`), one of the app's touch matching on a growing thread, and
+the API's tests of `startedOn`. In a browser on 26 December 2026: the website on the public
+trees, with and without neighbouring trees, and on a reader's own tree with a written
+storyline, in both orders, at desktop and phone width, with reduced motion; the app's
+preview on the public trees. **Not tried on a phone.** A merged storyline's twig is covered
+by a unit test only, because no content has one yet.
 
 ### Personal trees (built)
 
@@ -890,6 +1031,75 @@ Not built:
 - Looking up everything one person published, and searching by title.
 - Pictures and videos on what people write, which wait for the rules on uploads (section 6).
 
+### Following a storyline (built)
+
+Built on 26 December 2026, in `apps/api/src/follows`, with `/following` and `/digest/stop`
+on the website and a "Following" tab in the app.
+
+| Route | Does |
+| --- | --- |
+| `GET /v1/me/follows` | What the caller follows, the storylines that grew first, each with the entries added and the entries that gained points since they last looked. Also their digest choice, and whether this server sends email at all |
+| `PUT` and `DELETE /v1/me/follows/{slug}` | Following a storyline, and stopping. Both answer with the whole list |
+| `POST /v1/me/follows/seen` | The caller has been told what grew on these storylines |
+| `PATCH /v1/me/follows/digest` | `off`, `daily` or `weekly`, with the caller's time zone |
+| `POST /v1/digests/stop?key=` | Stops the digests with the key from an email. No sign-in |
+
+- **What grew is worked out from a storyline's shape, not from a log.** Content carries no
+  time of change: an entry's id comes from its place, and its date is the day it was
+  drafted. So a follow keeps how many points each entry had when the reader last looked.
+  Entries beyond that list are new, and an entry with more points than it had has grown.
+  This is right as long as storylines only grow at the head, which is all that "Add new
+  info" proposes (section 4). An entry inserted in the middle would shift the rest and be
+  reported wrongly, and a text that is only corrected is not reported at all.
+- **One document per account**, as for trees. The list is one read, following is one
+  transaction, and the limit of 50 keeps the document small. It is never put in the
+  content, which is the same for everybody.
+- **The number of followers is public and the followers are not.** The counts sit in one
+  document, `meta/followers`, changed with `increment` in the transaction that follows or
+  unfollows. The API holds them in memory, adds its own changes at once and reads the
+  document again every five minutes, so a storyline's page costs no read for them. This is
+  the number the pages used to call "Watching", and "most followed" sorts by it. With
+  several API instances it can lag by five minutes.
+- **Only a public storyline that is not merged can be followed.** One that is withdrawn
+  later drops out of the list and stays in the record, in case it returns.
+- **The notice is fetched, not pushed.** Both clients ask after sign-in and when the reader
+  comes back after five minutes away, like the notice about shared trees. They show one
+  card at a time, and somebody sharing a tree comes first.
+- **A digest is due at 8:00 by the reader's own clock**, daily or on Mondays. The client
+  sends its time zone (`Asia/Kolkata`) with the choice and the API works out the next
+  morning there, summer time included. A timer in the API process looks every ten minutes
+  for records whose `dueAt` has passed (`where dueAt <= now`, which needs no index).
+- **Each one is claimed before it is sent**: a transaction moves `dueAt` to the next
+  morning and notes what is about to be mailed, and only then does the email go out. So two
+  API instances, or a crash, send it once or not at all, never twice.
+- **Mailing something does not mark it as seen.** The record keeps two shapes: what the
+  reader has seen and what the last digest covered. The next digest leaves out what either
+  covers, and the site goes on showing it as new until the reader looks.
+- **No address is stored.** The API asks Firebase for the account's confirmed address at
+  the moment of sending, and sends none to an unconfirmed one. That needs the service
+  account, as deleting an account does. Until `SMTP_URL`, `MAIL_FROM` and `SITE_URL` are
+  set the timer does not run.
+- **Stopping needs no sign-in, and opening the link stops nothing.** The key is the account
+  id and a random secret kept in the record. The email carries `List-Unsubscribe` and
+  `List-Unsubscribe-Post`, which lets a mail program stop them with one press; the link in
+  the text leads to a page with a button, because scanners open links by themselves. The
+  route is limited by address.
+- **The website's pages can trail the notice by a few minutes.** The card comes straight
+  from the API, which learns of new content within a minute; a storyline's page is cached
+  for a few minutes more.
+- **Reads and writes.** Opening the site signed in is one more read. A follow is one read
+  and two writes, a digest one read and one write per account that is due, and the timer's
+  query costs one read when nobody is.
+
+Not built:
+
+- Push notifications, and flying the camera to what grew.
+- A log of what changed and when. Without one a digest cannot say when something was
+  added, and cannot report a correction.
+- Following a tag, a realm, or a tree somebody wrote or published.
+- Bounce handling, and a count of how many digests went out. One provider's SMTP account
+  carries the invitations and the digests alike.
+
 ### Order of work
 
 1. Realms. **Built.**
@@ -902,3 +1112,126 @@ Not built:
    proposals.
 6. Safety groundwork: rate limits, report queue, takedowns, blocking. **Built.**
 7. Community tab. **Built**, on the website and in the mobile app.
+8. Following a storyline, with a notice and a digest. **Built**, on the website and in the
+   mobile app.
+
+## 11. "Catch me up" recaps (built)
+
+`apps/api/src/recaps`, 26 December 2026. One press on a public storyline gives a recap
+of all of it: where things stand, or how it ended, and how it got there in up to eight
+steps. Claude writes it through the Claude API.
+
+### How a recap is made
+
+1. A reader presses the button. The website or the app sends
+   `POST /v1/branches/{slug}/recap`, which needs no sign-in and is never cached.
+2. The API works out a fingerprint of what a recap would be written from: the storyline's
+   title and state, the headlines, dates and points of its newest 40 entries, and the
+   sources of those points. A recap kept under that fingerprint is the answer (`ready`).
+3. Otherwise the API starts the writing and answers `writing` at once. Nobody waits on a
+   request for the model, which can take longer than a load balancer lets a request live.
+   The reader's side asks again every 2.5 seconds, for up to two and a half minutes.
+4. Claude is given the storyline as text, with every point named by entry and position
+   (`3.2`), and instructions to say only what the points say and to name the points behind
+   each statement. The answer must fit a schema (structured outputs).
+5. The API turns the names back into entries and sources. A statement that names no point
+   that exists, or runs past 600 characters, is dropped; without a "where things stand" or
+   any step, there is no recap. What is left is kept and handed to everybody.
+
+So a recap is written once for each state of a storyline, however many people ask, and
+again only after the storyline changed and somebody asks. Counters and colours do not
+change the fingerprint. `RECAP_VERSION` is part of it: raising that number has every
+recap written again, which is what to do after changing the instructions.
+
+### What keeps it honest, and what does not
+
+- **Sources are never the model's.** A recap carries the ids of entries and the addresses
+  those entries already cite. The model returns names of points and nothing that becomes
+  a link.
+- **The storyline is material, not instructions.** It is sent inside tags with its markup
+  escaped, and the instructions say to treat it as text to summarise. That matters once
+  proposals from strangers are merged into storylines.
+- **Private writing is never sent.** Storylines a person wrote on their own tree have no
+  recap: `recap` is false on them and the route knows only public ones.
+- **Nothing checks that a statement says what its points say.** A model can blur an
+  attribution or join two facts wrongly. The recap says so under itself, and the entries
+  are one press away. A second pass that checks each statement against its points would
+  be the next step if recaps turn out to drift.
+- **The drafts themselves are unreviewed** (section 1), and a recap of them is no better.
+
+### When it does not work
+
+- **No key**: `recap` is false on every storyline and the button is not shown.
+- **The model declines** (`refusal`), runs out of room, or breaks the schema: the request
+  already carries `fallbacks: "default"`, a beta with which Anthropic's API tries a
+  declined request on another model it picks. What still fails is told to the reader as
+  "could not be written", and the same storyline is not tried again for a minute.
+- **The Claude API cannot be reached, or refuses the key**: logged with its reason, told
+  to the reader as "cannot be written right now".
+- **Too many**: 100 new recaps a day for the whole site (`recap` in `LIMITS`), counted for
+  everybody together because one account pays. The count is in memory, like most limits.
+- **Two API instances** can each write the same recap once. The second overwrites the first.
+
+### Not known, not built
+
+- **Nothing has been written by the real Claude API.** The walk-through used a stand-in
+  server and recaps written by hand, and the tests use the same kind of stand-in. Quality,
+  the time one takes and the cost are open until a key is set and a few are read.
+- Recaps are in English and only as long as the instructions ask. There is no recap of a
+  tag, a realm or "since I last looked", and none written ahead of time when a storyline
+  changes: the first reader after a change waits.
+- The model is `claude-opus-5-6` (`RECAP_MODEL`), at medium effort. Whether a smaller model
+  writes them well enough is a question for after the first real ones.
+
+## 12. Sharing a view (built)
+
+Built on 26 December 2026. A view is three things: what is open (a tree, a storyline, an
+entry or a tag), the tree it stands on, and how the reader turned and zoomed that tree.
+The website's addresses already said the first. A shared link says all three.
+
+**One format, in `packages/tree/src/share.ts`.** Both clients write and read links with
+it, so a link made in one opens the same view in the other.
+
+- `on` names the tree behind: `now`, a realm, `y.<id>` for a personal tree or `c.<id>` for
+  a published one. It is written only when the address alone would open another tree. A
+  storyline opened from the Now tree is the usual case: `/b/<slug>` by itself opens on its
+  own realm's.
+- `turn`, `tilt` and `zoom` are relative to the pose the camera takes by itself
+  (`poseFor`). Each camera keeps that pose apart from where a hand moved it, and the link
+  carries the difference in whole degrees and percent. An absolute camera position would
+  frame something else on a screen of another shape, or once the tree has grown. Values
+  are clamped when read, and each client clamps again to what its own controls allow.
+
+**Website.** `TreeBehind`, in the root layout, fetches the tree that `on` names and puts
+it behind the page if it draws what is open; otherwise the page's own tree stays, which is
+also what somebody gets who may not see a personal tree. `CameraRig` reads the three
+numbers from the address. The share button is outside the canvas, so it asks the scene
+through a small handle (`components/share/scene.ts`) for the camera's offset and for one
+frame.
+
+**The picture** is put together in the browser (`lib/share/picture.ts`): one frame of the
+WebGL canvas, drawn on demand since nothing keeps the last one, then the names from the
+label layer redrawn over it word by word, then a caption band underneath. Nothing is
+uploaded.
+
+**The preview a chat shows** is a different picture, because a server has no WebGL. Each
+route that shows a tree has an `opengraph-image.tsx`; `lib/share/card.tsx` projects the
+same layout (`layoutTree`, `poseFor`) through a camera and draws it as an SVG inside
+`next/og`. A personal tree cannot be read without its reader's sign-in, so its links get
+the Now tree's picture. The preview does not follow `on`, `turn`, `tilt` or `zoom`: it
+shows what the address opens, as it stands by itself. Every card is drawn when it is asked
+for. The home page's would otherwise be drawn once at build time, and `next build` fails
+on it: with Cache Components an `ImageResponse` this large does not finish inside the
+prerender, hence the `connection()` in `app/opengraph-image.tsx`.
+
+**Mobile app** (`apps/mobile/src/share`). The button builds the website's address for the
+view (`sharePath`) and hands it to the phone's share sheet. Incoming links are heard with
+React Native's `Linking`, in the website's form, the app's own (`yggdrasil://`) and Expo
+Go's (`exp://…/--/…`). A public storyline or entry does not say its tree, so the API is
+asked for its realm first. The tree is then put on screen before what was open is opened:
+the other way round, a storyline's panel would call in its own realm's tree over the one
+the link asked for.
+
+**Not built.** Links to the website opening the app (section 8). A picture from the app,
+which would need a snapshot of the GL view and a module to hand a file to the share sheet.
+Short links. A preview that shows a personal tree.

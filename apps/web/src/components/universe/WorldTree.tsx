@@ -3,13 +3,15 @@
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { AdditiveBlending, Color, MathUtils, type Group } from 'three';
-import { entryHref, storylineHref, tagHref } from '@/lib/links';
+import type { RealmSlug } from '@yggdrasil/shared';
+import { entryHref, storylineHref, tagHref, treeHref } from '@/lib/links';
 import {
   ambientLevel,
   glowTexture,
   GOLD,
   TreeModel,
   type Focus,
+  type Growth,
   type Hover,
   type Lighting,
   type TreeDetail,
@@ -29,6 +31,10 @@ const CLICK_SLOP_PX = 4;
 
 function hrefOf({ kind, key }: Target, layout: TreeLayout): string {
   if (kind === 'root') return tagHref(key, layout.realm);
+  // A neighbouring tree leads to its realm, and an event on it to that event,
+  // which its own realm's tree then takes over to show.
+  if (kind === 'realm') return treeHref(key as RealmSlug);
+  if (kind === 'far') return entryHref(key, layout.farById.get(key)!.branch);
   if (kind === 'branch') {
     return storylineHref(layout.branchBySlug.get(key)!.branch, layout.personal);
   }
@@ -37,6 +43,10 @@ function hrefOf({ kind, key }: Target, layout: TreeLayout): string {
 
 interface WorldTreeProps {
   layout: TreeLayout;
+  /** What of the tree can be pointed at: all of it, or what there was on the day being replayed. */
+  shown: TreeLayout;
+  /** What there was on that day. Null while the tree is shown as it stands. */
+  growth: Growth | null;
   focus: Focus;
   light: Lighting;
   hover: Hover;
@@ -50,6 +60,8 @@ interface WorldTreeProps {
 
 export function WorldTree({
   layout,
+  shown,
+  growth,
   focus,
   light,
   hover,
@@ -67,11 +79,12 @@ export function WorldTree({
 
   const model = useMemo(() => new TreeModel(DETAIL), []);
   useLayoutEffect(
-    () => model.show(layout, { focus, light, hover }),
-    [model, layout, focus, light, hover],
+    () => model.show(layout, { focus, light, hover, growth }),
+    [model, layout, focus, light, hover, growth],
   );
   useEffect(() => () => model.dispose(), [model]);
   const targets = useMemo(() => new TreeTargets(layout), [layout]);
+  useLayoutEffect(() => targets.show(shown), [targets, shown]);
 
   useFrame((state, delta) => {
     model.update(state.clock.elapsedTime, delta);

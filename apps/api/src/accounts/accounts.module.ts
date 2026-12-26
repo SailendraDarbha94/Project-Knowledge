@@ -22,6 +22,6 @@ import { TokenVerifier } from './token-verifier.js';
     { provide: TokenVerifier, useClass: FirebaseTokenVerifier },
     { provide: SignInDirectory, useClass: FirebaseSignInDirectory },
   ],
-  exports: [AccountsService, AuthGuard, TokenVerifier],
+  exports: [AccountsService, AuthGuard, TokenVerifier, SignInDirectory],
 })
 export class AccountsModule {}

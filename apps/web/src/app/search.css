@@ -3,12 +3,6 @@
  * opens over the tree. The palette and the fonts come from globals.css.
  */
 
-.hud__buttons {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .search-button {
   display: inline-flex;
   align-items: center;

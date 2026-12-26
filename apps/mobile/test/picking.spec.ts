@@ -24,6 +24,7 @@ function layout(heights: number[] = [2]): TreeLayout {
     branch,
     curve: line([0, 0], [0, 1], [0, 2], [0, 3]),
     uStart: 0.2,
+    reach: 1,
     labelAt: new Vector3(0, 3.3, 0),
     nodes,
   };
@@ -31,6 +32,8 @@ function layout(heights: number[] = [2]): TreeLayout {
     nodeById: new Map(nodes.map((node) => [node.node.id, node])),
     branchBySlug: new Map([['apple', placed]]),
     branches: [placed],
+    neighbours: [],
+    farById: new Map(),
     roots: [
       {
         tag: { slug: 'ai' },
@@ -82,6 +85,17 @@ describe('what a finger lands on', () => {
     expect(pick(crowded, THREAD_REACH + 2, -200, project)).toEqual({ kind: 'node', id: 'n2' });
   });
 
+  it('finds a thread only as far as it has grown, on a tree being replayed', () => {
+    const tree = layout([]);
+    const [placed] = tree.branches;
+    // The thread runs from 0 to 3 units up; half of it is there, and it is named at that end.
+    placed.reach = 0.5;
+    placed.labelAt = new Vector3(0, 1.8, 0);
+    expect(pick(tree, 5, -120, project)).toEqual({ kind: 'branch', slug: 'apple' });
+    expect(pick(tree, 5, -175, project)).toEqual({ kind: 'branch', slug: 'apple' });
+    expect(pick(tree, 5, -260, project)).toBeNull();
+  });
+
   it('finds nothing in empty sky', () => {
     expect(pick(layout(), 250, -250, project)).toBeNull();
   });
@@ -91,5 +105,49 @@ describe('what a finger lands on', () => {
     tree.nodeById.get('n1')!.position.z = 10;
     // The node is gone, but the thread it sat on is still there to be touched.
     expect(pick(tree, 0, -200, project)).toEqual({ kind: 'branch', slug: 'apple' });
+  });
+});
+
+describe('what a finger lands on beside the tree', () => {
+  /** The tree above, with Economy's small tree to its right: one strand, two events, its name underneath. */
+  function withNeighbour(): TreeLayout {
+    const far = [3.2, 2.6].map((y, i) => ({
+      node: { id: `far${i + 1}` },
+      position: new Vector3(5, y, 0),
+    }));
+    return {
+      ...layout(),
+      farById: new Map(far.map((placed) => [placed.node.id, placed])),
+      neighbours: [
+        {
+          realm: 'economy',
+          base: new Vector3(5, 1.5, 0),
+          labelAt: new Vector3(5, 0.8, 0),
+          labelSide: 'below',
+          branches: [{ curve: line([5, 1.5], [5, 2], [5, 3], [5, 3.6]), nodes: far }],
+        },
+      ],
+    } as unknown as TreeLayout;
+  }
+
+  it('finds an event on a neighbouring tree', () => {
+    expect(pick(withNeighbour(), 504, -322, project)).toEqual({ kind: 'far', id: 'far1' });
+    expect(pick(withNeighbour(), 498, -255, project)).toEqual({ kind: 'far', id: 'far2' });
+  });
+
+  it('finds the neighbouring realm on a strand of its tree, away from any event', () => {
+    expect(pick(withNeighbour(), 500 + THREAD_REACH - 4, -200, project)).toEqual({
+      kind: 'realm',
+      slug: 'economy',
+    });
+  });
+
+  it('counts a touch on the realm’s name, which is written past the point it hangs from', () => {
+    expect(pick(withNeighbour(), 505, -40, project)).toEqual({ kind: 'realm', slug: 'economy' });
+  });
+
+  it('still finds the tree’s own nodes and threads', () => {
+    expect(pick(withNeighbour(), 0, -200, project)).toEqual({ kind: 'node', id: 'n1' });
+    expect(pick(withNeighbour(), 250, -250, project)).toBeNull();
   });
 });

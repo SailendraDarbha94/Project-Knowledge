@@ -8,8 +8,11 @@
  * or a phone: it needs three.js and nothing else.
  */
 export * from './layout.js';
+export * from './neighbours.js';
 export * from './focus.js';
 export * from './lighting.js';
 export * from './frameRate.js';
 export * from './halo.js';
 export * from './model.js';
+export * from './replay.js';
+export * from './share.js';

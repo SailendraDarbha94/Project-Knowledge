@@ -9,7 +9,21 @@ import {
   type TreeSnapshot,
   type WrittenStoryline,
 } from '@yggdrasil/shared';
-import type { TreeRef } from '@yggdrasil/tree';
+import {
+  replayDays,
+  replayPace,
+  replayStep,
+  sameTree,
+  sharePath,
+  treeAt,
+  wasThere,
+  type ByHand,
+  type Replay,
+  type ReplayAction,
+  type SharedView,
+  type TreeAt,
+  type TreeRef,
+} from '@yggdrasil/tree';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
@@ -27,10 +41,15 @@ import { getTree } from './api';
 import { fetchCommunityTree } from './community/api';
 import { CommunityScreen, type Browsing } from './community/CommunityScreen';
 import { PublishedFoot, type CountChange } from './community/PublishedFoot';
+import { FollowingScreen } from './follows/FollowingScreen';
+import { FollowScreen } from './follows/FollowScreen';
+import { FollowsProvider } from './follows/FollowsProvider';
+import { GrowthNotice } from './follows/GrowthNotice';
 import { Foot, FootButton, FootButtons, FootText, FootTitle } from './Foot';
 import { formatDay } from './format';
 import { Screen } from './forms';
 import { Header } from './Header';
+import { useReducedMotion } from './motion';
 import { branchFocus, currentFocus, focusOn, navigate, nodeFocus, writtenOn } from './nav';
 import { BranchSheet } from './panels/BranchSheet';
 import { NodeSheet } from './panels/NodeSheet';
@@ -39,8 +58,11 @@ import { Pending } from './panels/ui';
 import { NewInfoScreen } from './proposals/NewInfoScreen';
 import { SearchScreen } from './search/SearchScreen';
 import { SuggestEditScreen } from './proposals/SuggestEditScreen';
+import { ReplayBar, ReplayButton } from './replay/ReplayBar';
 import type { Hit } from './scene/picking';
 import { TreeScene } from './scene/TreeScene';
+import { useSharedLinks } from './share/incoming';
+import { ShareViewButton } from './share/ShareViewButton';
 import { colors } from './theme';
 import { fetchTree } from './trees/api';
 import { BlockForm } from './trees/BlockForm';
@@ -60,9 +82,9 @@ const SHEET_SHARE = { branch: 0.46, tag: 0.46, node: 0.64 } as const;
 
 /** A screen that slides up over the tree to be typed into. One at a time. */
 type Over =
-  | { kind: 'account' | 'community' | 'search' }
+  | { kind: 'account' | 'community' | 'following' | 'search' }
   | { kind: 'trees'; open: TreesView }
-  | { kind: 'pin'; slug: string; title: string }
+  | { kind: 'pin' | 'follow'; slug: string; title: string }
   | { kind: 'new-info' | 'edit'; node: NodeDetail }
   /** What an owner writes on their tree. */
   | { kind: 'add-entry' | 'edit-storyline'; treeId: string; storyline: WrittenStoryline }
@@ -87,7 +109,10 @@ export default function App() {
       <AccountProvider>
         {/* Their own trees are the same ones too. */}
         <TreesProvider>
-          <World />
+          {/* And so are the storylines they follow. */}
+          <FollowsProvider>
+            <World />
+          </FollowsProvider>
         </TreesProvider>
       </AccountProvider>
     </SafeAreaProvider>
@@ -118,8 +143,11 @@ function World() {
   const [personalAt, setPersonalAt] = useState<TreeRef | null>(null);
   /** Counts the times a personal tree was asked for. */
   const [visit, setVisit] = useState(0);
-  /** The tree last asked for that could not be shown: it is gone, or no longer there for the reader. */
-  const [lost, setLost] = useState<TreeRef | null>(null);
+  /**
+   * The tree last asked for that could not be shown: it is gone, or no longer there for the reader.
+   * `signIn` when a link asked for it and nobody is signed in.
+   */
+  const [lost, setLost] = useState<(TreeRef & { signIn?: boolean }) | null>(null);
   /** What the list of published trees was last set to, for coming back to it. */
   const [browsing, setBrowsing] = useState<Browsing>({ sort: 'newest', realm: null });
   // What somebody published is there for anybody.
@@ -196,13 +224,57 @@ function World() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readId]);
 
+  // The time slider. A replay belongs to the tree it was started on: any other is shown as it stands.
+  const reducedMotion = useReducedMotion();
+  const days = useMemo(() => (tree ? replayDays(tree) : []), [tree]);
+  const [started, setStarted] = useState<{ on: TreeSnapshot; replay: Replay } | null>(null);
+  const replay = tree && started?.on === tree ? started.replay : null;
+  const replaying = useCallback(
+    (action: ReplayAction) =>
+      setStarted((current) => {
+        if (!tree) return null;
+        const next = replayStep(current?.on === tree ? current.replay : null, action, days.length);
+        return next && { on: tree, replay: next };
+      }),
+    [tree, days.length],
+  );
+  const day = replay ? days[replay.index].day : null;
+  // It plays over the whole tree. A day stays in view while the reader opens something from it, and waits there.
+  const onTree = focus.kind === 'tree' && over === null;
+  const playing = replay?.playing ?? false;
+  useEffect(() => {
+    if (!playing) return;
+    if (!onTree) return replaying({ type: 'pause' });
+    const timer = setInterval(() => replaying({ type: 'tick' }), replayPace(days.length));
+    return () => clearInterval(timer);
+  }, [playing, onTree, replaying, days.length]);
+  // Opening what had not happened yet on that day ends the replay: it could not be shown.
+  useEffect(() => {
+    if (tree && day && !wasThere(tree, focus, day)) replaying({ type: 'close' });
+  }, [tree, focus, day, replaying]);
+
   const [headerHeight, setHeaderHeight] = useState(insets.top + 84);
   const [footHeight, setFootHeight] = useState(0);
+  const [hintHeight, setHintHeight] = useState(34);
+  // The slider at its tallest so far: a day with more to say must not move the tree.
+  const [barHeight, setBarHeight] = useState(170);
   const sheetHeight = focus.kind === 'tree' ? 0 : Math.round(height * SHEET_SHARE[focus.kind]);
-  // On the whole of a personal tree, its name and its buttons stand along the foot.
+  // On the whole of a tree being replayed, the slider stands along the foot;
+  // on the whole of a personal tree, its name and its buttons.
   const foot =
-    focus.kind === 'tree' && tree?.personal ? footHeight + insets.bottom + 26 : sheetHeight;
+    focus.kind !== 'tree'
+      ? sheetHeight
+      : replay
+        ? barHeight + insets.bottom + 12
+        : tree?.personal
+          ? footHeight + insets.bottom + 26
+          : 0;
   const covered = useMemo(() => ({ top: headerHeight, bottom: foot }), [headerHeight, foot]);
+  // What runs along the foot of the whole tree: a personal tree's own lines, or the hint.
+  const footLine = insets.bottom + 14 + (tree?.personal ? footHeight : hintHeight);
+  const canReplay = focus.kind === 'tree' && days.length > 1;
+  /** The names on the tree keep out of this much at its foot. */
+  const footRoom = replay ? barHeight + insets.bottom + 20 : footLine + (canReplay ? 56 : 12);
 
   const chooseRealm = useCallback((next: RealmSlug | null) => {
     go({ type: 'home' });
@@ -227,8 +299,12 @@ function World() {
     [],
   );
   const openHit = useCallback(
-    (hit: Hit) => go({ type: 'open', focus: focusOn(hit, last.current?.shown.tree) }),
-    [],
+    (hit: Hit) => {
+      // A touch on a neighbouring realm's small tree goes to that realm's own.
+      if (hit.kind === 'realm') chooseRealm(hit.slug);
+      else go({ type: 'open', focus: focusOn(hit, last.current?.shown.tree) });
+    },
+    [chooseRealm],
   );
 
   /**
@@ -247,6 +323,84 @@ function World() {
     },
     [],
   );
+
+  /**
+   * A shared link opens the tree as its sender had it (`share.ts` in
+   * `packages/tree`): first the tree it names, then, once that tree is on
+   * screen, what was open on it. In that order, or the panel of a storyline
+   * would call in the storyline's own realm (`showTreeOf`) over the tree the
+   * link asked for.
+   */
+  const [incoming, setIncoming] = useState<SharedView | null>(null);
+  /** How the link's sender had turned and zoomed the tree, and the view that holds for. */
+  const [turned, setTurned] = useState<{ at: string; byHand: ByHand } | null>(null);
+  useSharedLinks(
+    useCallback((view: SharedView) => {
+      setOver(null);
+      setLost(null);
+      setTurned(null);
+      go({ type: 'home' });
+      const at = view.tree;
+      if (!at) {
+        // Nothing says which tree: the panel of what is opened finds it.
+        setIncoming(null);
+        go({ type: 'open', focus: view.focus });
+        return;
+      }
+      if (at.kind === 'personal') {
+        setPersonalAt({ id: at.id, ...(at.published ? { published: true } : {}) });
+        setVisit((count) => count + 1);
+      } else {
+        setPersonalAt(null);
+        setRealm(at.kind === 'realm' ? at.realm : null);
+      }
+      setIncoming(view);
+    }, []),
+  );
+  const asking: TreeAt = personalAt
+    ? { kind: 'personal', id: personalAt.id, published: personalAt.published === true }
+    : realm
+      ? { kind: 'realm', realm }
+      : { kind: 'now' };
+  const arrivedOn = resource.data?.tree;
+  const accountKnown = account.status !== 'loading';
+  useEffect(() => {
+    const at = incoming?.tree;
+    if (!incoming || !at) return;
+    // What is public can be read without the tree the link had it on.
+    const anyway = () => {
+      if (!writtenOn(incoming.focus)) go({ type: 'open', focus: incoming.focus });
+    };
+    if (at.kind === 'personal' && !at.published && !signedIn) {
+      // Somebody's own tree is shown to nobody who is not signed in.
+      if (!accountKnown) return;
+      setIncoming(null);
+      setPersonalAt(null);
+      setLost({ id: at.id, signIn: account.status === 'signedOut' });
+      anyway();
+      return;
+    }
+    if (!sameTree(asking, at)) {
+      // The tree is gone, or the reader has turned to another one meanwhile.
+      setIncoming(null);
+      if (at.kind === 'personal' && lost?.id === at.id) anyway();
+      return;
+    }
+    if (!arrivedOn || !sameTree(treeAt(arrivedOn), at)) return;
+    setIncoming(null);
+    go({ type: 'open', focus: incoming.focus });
+    if (incoming.byHand) {
+      setTurned({ at: sharePath(incoming.focus, arrivedOn, null), byHand: incoming.byHand });
+    }
+    // `asking` is a new object on every render; what it is made of says which tree it is.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incoming, arrivedOn, personalAt, realm, lost, signedIn, accountKnown]);
+  // The turn belongs to the view the link opened: it goes when the reader moves on.
+  const here = useMemo(() => (tree ? sharePath(focus, tree, null) : null), [focus, tree]);
+  useEffect(() => {
+    if (turned && here !== null && !incoming && turned.at !== here) setTurned(null);
+  }, [turned, here, incoming]);
+  const byHand = turned && turned.at === here ? turned.byHand : null;
 
   /**
    * What the reader did to the counts of the published tree on screen, until
@@ -288,7 +442,9 @@ function World() {
   const notice = lost
     ? lost.published
       ? 'That tree is not in the community tab. Whoever published it may have taken it back.'
-      : 'That tree could not be found. It may have been deleted, or is no longer shared with you.'
+      : lost.signIn
+        ? 'That link opens somebody’s own tree. Sign in, then open the link again.'
+        : 'That tree could not be found. It may have been deleted, or is no longer shared with you.'
     : askedAt && resource.error && !resource.data
       ? askedAt.published
         ? 'That tree could not be loaded.'
@@ -300,7 +456,16 @@ function World() {
   return (
     <View style={styles.world}>
       {tree && (
-        <TreeScene tree={tree} order={nodeOrder} focus={focus} covered={covered} onOpen={openHit} />
+        <TreeScene
+          tree={tree}
+          order={nodeOrder}
+          focus={focus}
+          day={day}
+          covered={covered}
+          byHand={byHand}
+          footRoom={footRoom}
+          onOpen={openHit}
+        />
       )}
       {!tree && (
         <View style={styles.waiting}>
@@ -310,11 +475,13 @@ function World() {
 
       <Header
         tree={tree}
+        share={tree && <ShareViewButton tree={tree} focus={focus} />}
         onRealm={chooseRealm}
         onSearch={() => setOver({ kind: 'search' })}
         onAccount={() => setOver({ kind: 'account' })}
         onTrees={() => setOver({ kind: 'trees', open: { view: 'list' } })}
         onCommunity={() => setOver({ kind: 'community' })}
+        onFollowing={() => setOver({ kind: 'following' })}
         onLayout={(event) => setHeaderHeight(Math.round(event.nativeEvent.layout.height))}
       />
 
@@ -326,7 +493,14 @@ function World() {
           onList={() => setOver({ kind: 'trees', open: { view: 'list' } })}
         />
       )}
-      {tree && focus.kind === 'tree' && mark && (
+      {tree && focus.kind === 'tree' && (
+        <GrowthNotice
+          top={headerHeight}
+          onOpen={openBranch}
+          onList={() => setOver({ kind: 'following' })}
+        />
+      )}
+      {tree && focus.kind === 'tree' && mark && !replay && (
         <Foot onHeight={setFootHeight}>
           {card ? (
             <PublishedFoot
@@ -402,10 +576,11 @@ function World() {
           )}
         </Foot>
       )}
-      {tree && focus.kind === 'tree' && !tree.personal && (
+      {tree && focus.kind === 'tree' && !tree.personal && !replay && (
         <Text
           style={[styles.hint, { bottom: insets.bottom + 14 }]}
           accessibilityRole={notice ? 'alert' : undefined}
+          onLayout={(event) => setHintHeight(Math.round(event.nativeEvent.layout.height))}
         >
           {notice ? (
             <>
@@ -420,12 +595,32 @@ function World() {
             <>
               <Text style={styles.hintStrong}>{REALMS[tree.realm].name}</Text> ·{' '}
               {REALMS[tree.realm].about}
-              {tree.crossings.length > 0 ? ' · a ring marks a link into another realm' : ''}
+              {tree.crossLinks.length > 0
+                ? ' · a thread that leaves the tree leads to a linked event in another realm'
+                : tree.crossings.length > 0
+                  ? ' · a ring marks a link into another realm'
+                  : ''}
             </>
           ) : (
             'Every thread is a story unfolding · every light a moment · every root a tag · tap one to open it'
           )}
         </Text>
+      )}
+
+      {tree && canReplay && !replay && (
+        <ReplayButton
+          bottom={footLine + 12}
+          onPress={() => replaying({ type: 'open', play: !reducedMotion })}
+        />
+      )}
+      {tree && focus.kind === 'tree' && replay && (
+        <ReplayBar
+          days={days}
+          replay={replay}
+          dispatch={replaying}
+          onOpen={(node) => openHit({ kind: 'node', id: node.id })}
+          onHeight={(height) => setBarHeight((tallest) => Math.max(tallest, height))}
+        />
       )}
 
       {focus.kind === 'branch' && readAt && (
@@ -482,6 +677,7 @@ function World() {
           onOpenTag={openTag}
           onShown={showTreeOf}
           onPin={(slug, title) => setOver({ kind: 'pin', slug, title })}
+          onFollow={(slug, title) => setOver({ kind: 'follow', slug, title })}
         />
       )}
       {focus.kind === 'node' && !readAt && (
@@ -551,6 +747,22 @@ function World() {
       )}
       {over?.kind === 'pin' && (
         <PinScreen slug={over.slug} title={over.title} onClose={() => setOver(null)} />
+      )}
+      {over?.kind === 'follow' && (
+        <FollowScreen slug={over.slug} title={over.title} onClose={() => setOver(null)} />
+      )}
+      {over?.kind === 'following' && (
+        <FollowingScreen
+          onOpen={(slug) => {
+            setOver(null);
+            openBranch(slug);
+          }}
+          onOpenNode={(id) => {
+            setOver(null);
+            openNode(id);
+          }}
+          onClose={() => setOver(null)}
+        />
       )}
       {over?.kind === 'new-info' && (
         <NewInfoScreen node={over.node} onClose={() => setOver(null)} />

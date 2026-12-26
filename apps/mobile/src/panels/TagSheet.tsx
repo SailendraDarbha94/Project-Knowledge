@@ -16,7 +16,7 @@ import { Eyebrow, Pending, Sheet, SheetBar, Stats } from './ui';
 const SORT_LABELS: Record<BranchSort, string> = {
   activity: 'Most active',
   entries: 'Most entries',
-  watchers: 'Most watched',
+  watchers: 'Most followed',
 };
 
 function StoryCard({ branch, onPress }: { branch: TagBranch; onPress: () => void }) {
@@ -41,7 +41,7 @@ function StoryCard({ branch, onPress }: { branch: TagBranch; onPress: () => void
       </View>
       <Stats
         entries={branch.nodeCount}
-        watching={branch.watcherCount}
+        following={branch.watcherCount}
         updates={branch.updates7d}
         style={styles.stats}
       />
