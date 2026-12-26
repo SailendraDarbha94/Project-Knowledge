@@ -13,14 +13,22 @@ import {
   replayDays,
   replayPace,
   replayStep,
+  shapeOf,
   wasThere,
   type Hover,
   type Replay,
   type ReplayAction,
-  type TreeLayout,
+  type TreeShape,
 } from '@yggdrasil/tree';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { createPortal } from 'react-dom';
 import type { Group } from 'three';
 import { useNodeOrder, useSparkles } from '@/components/account/AccountProvider';
@@ -36,6 +44,20 @@ import { WorldTree } from './WorldTree';
 /** The pages that show a tree and nothing over it: the Now tree, a realm's, a reader's own, a published one. */
 const TREE_PAGE = /^\/((r|y|c)\/[^/]+\/?)?$/;
 
+function onResize(changed: () => void) {
+  window.addEventListener('resize', changed);
+  return () => window.removeEventListener('resize', changed);
+}
+
+/** Whether the window is wider than it is high, which decides where neighbouring trees stand. */
+function useTreeShape(): TreeShape {
+  return useSyncExternalStore(
+    onResize,
+    () => shapeOf(window.innerWidth, window.innerHeight),
+    () => 'wide',
+  );
+}
+
 /**
  * The persistent 3D world. It lives in the root layout, so it stays mounted
  * across navigations and simply follows the URL: each route is a camera pose.
@@ -47,22 +69,24 @@ export default function Scene({ tree }: { tree: TreeSnapshot }) {
   const order = useNodeOrder();
   const sparkles = useSparkles();
   const power = useLowPower();
-  const layout = useMemo(() => layoutTree(tree, order), [tree, order]);
+  const shape = useTreeShape();
+  const layout = useMemo(() => layoutTree(tree, order, shape), [tree, order, shape]);
   const light = useMemo(() => lighting(layout, focus), [layout, focus]);
   const navigate = useCallback((href: string) => router.push(href), [router]);
 
-  // The time slider. A replay belongs to the tree it was started on, drawn
-  // the way it was: any other tree is shown as it stands.
+  // The time slider. A replay belongs to the tree it was started on: any
+  // other tree is shown as it stands. It outlives a new layout of the same
+  // tree, as when the window turns from wide to upright.
   const days = useMemo(() => replayDays(tree), [tree]);
-  const [started, setStarted] = useState<{ on: TreeLayout; replay: Replay } | null>(null);
-  const replay = started?.on === layout ? started.replay : null;
+  const [started, setStarted] = useState<{ on: TreeSnapshot; replay: Replay } | null>(null);
+  const replay = started?.on === tree ? started.replay : null;
   const replaying = useCallback(
     (action: ReplayAction) =>
       setStarted((current) => {
-        const next = replayStep(current?.on === layout ? current.replay : null, action, days.length);
-        return next && { on: layout, replay: next };
+        const next = replayStep(current?.on === tree ? current.replay : null, action, days.length);
+        return next && { on: tree, replay: next };
       }),
-    [layout, days.length],
+    [tree, days.length],
   );
   const day = replay ? days[replay.index].day : null;
   const growth = useMemo(() => (day ? growthOn(layout, day) : null), [layout, day]);

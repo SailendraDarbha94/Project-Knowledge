@@ -1,4 +1,4 @@
-import type { BranchSummary, NodeOrder, TreeSnapshot } from '@yggdrasil/shared';
+import type { BranchSummary, CrossLink, NodeOrder, TreeSnapshot } from '@yggdrasil/shared';
 import {
   growthOn,
   grownTree,
@@ -52,6 +52,7 @@ const snapshot = (branches: BranchSummary[], more: Partial<TreeSnapshot> = {}): 
   branches,
   influences: [],
   crossings: [],
+  crossLinks: [],
   tags: [],
   ...more,
 });
@@ -72,6 +73,34 @@ const tree = snapshot(
 );
 
 const grow = (order: NodeOrder = 'newest_at_trunk') => layoutTree(tree, order);
+
+/** A link from an entry of the tree to the one event of a storyline in the Economy realm. */
+const crossing = (id: string, nodeId: string, far: string, day: string): CrossLink => ({
+  id,
+  nodeId,
+  direction: 'out',
+  weight: 0.5,
+  summary: '',
+  realm: 'economy',
+  branch: { id: far, slug: far, title: far, color: '#5bd6a0', realm: 'economy', written: false },
+  node: { id: `${far}-1`, seq: 1, headline: far, occurredOn: day },
+});
+
+/**
+ * The same tree with two links out to Economy's: one to an event older than
+ * the entry it leaves from, one to an event later than its entry.
+ */
+const growLinked = () =>
+  layoutTree(
+    snapshot(tree.branches, {
+      influences: tree.influences,
+      tags: tree.tags,
+      crossLinks: [
+        crossing('early', 'a-2', 'oil', '2000-01-01'),
+        crossing('late', 'a-1', 'banks', '2004-06-01'),
+      ],
+    }),
+  );
 const sorted = (values: Iterable<string>) => [...values].sort();
 
 describe('the days of a replay', () => {
@@ -181,6 +210,42 @@ describe('what there was of a tree on a day', () => {
     // As far as the entry the older one hangs from, which is not there yet itself.
     expect(growth.branches.get('a')).toBeGreaterThan(layout.nodeById.get('a-2')!.u);
     expect(growthOn(layout, '1999-01-01').branches.size).toBe(0);
+  });
+});
+
+describe('what there was of the neighbouring trees on a day', () => {
+  it('is nothing before a link leads to them', () => {
+    const growth = growthOn(growLinked(), '2002-06-01');
+    expect([...growth.crossLinks, ...growth.far, ...growth.strands, ...growth.realms]).toEqual([]);
+  });
+
+  it('is a link once the entry it leaves from and the event it leads to have both happened', () => {
+    const layout = growLinked();
+    // The event over there is the older one: the link waits for the entry here.
+    const first = growthOn(layout, '2003-01-01');
+    expect([...first.crossLinks]).toEqual(['early']);
+    expect([...first.far]).toEqual(['oil-1']);
+    expect([...first.strands]).toEqual(['oil']);
+    expect([...first.realms]).toEqual(['economy']);
+    // The entry here is the older one: the link waits for the event over there.
+    expect(sorted(growthOn(layout, '2004-01-01').crossLinks)).toEqual(['early']);
+    expect(sorted(growthOn(layout, '2005-01-01').crossLinks)).toEqual(['early', 'late']);
+  });
+
+  it('is what names and touches are given', () => {
+    const layout = growLinked();
+    expect(grownTree(layout, growthOn(layout, '2002-06-01'))).toMatchObject({
+      neighbours: [],
+      crossLinks: [],
+    });
+    const shown = grownTree(layout, growthOn(layout, '2003-01-01'));
+    expect(shown.neighbours).toHaveLength(1);
+    expect(shown.neighbours[0].linkCount).toBe(1);
+    expect(shown.neighbours[0].branches.map((placed) => placed.branch.slug)).toEqual(['oil']);
+    expect(shown.neighbours[0].labelAt).toBe(layout.neighbours[0].labelAt);
+    expect([...shown.farById.keys()]).toEqual(['oil-1']);
+    expect(shown.farById.get('oil-1')).toBe(layout.farById.get('oil-1'));
+    expect(shown.crossLinks.map((cross) => cross.link.id)).toEqual(['early']);
   });
 });
 
@@ -376,6 +441,63 @@ describe('the tree as it is drawn on a day', () => {
   });
 });
 
+describe('the neighbouring trees as they are drawn on a day', () => {
+  /** How much the shader draws of each thread beyond the tree, by what it is. */
+  function beyond(model: TreeModel, layout: TreeLayout): Record<string, number> {
+    const threads = meshes(model).find((mesh) => mesh.geometry.attributes.thread)!;
+    const state = (threads.material as ShaderMaterial).uniforms.uThreads.value as Float32Array;
+    // After the tree's own threads: each neighbour's bare strands and its storylines, then the links out.
+    let at = layout.filaments.length + layout.branches.length + layout.links.length + layout.roots.length;
+    const reach: Record<string, number> = {};
+    for (const neighbour of layout.neighbours) {
+      reach[neighbour.realm] = state[at * 2 + 1];
+      at += neighbour.filaments.length;
+      for (const placed of neighbour.branches) reach[placed.branch.slug] = state[at++ * 2 + 1];
+    }
+    for (const cross of layout.crossLinks) reach[cross.link.id] = state[at++ * 2 + 1];
+    return reach;
+  }
+
+  /** How brightly the events over there burn, by id. Their orbs follow the tree's own. */
+  function farBrightness(model: TreeModel, layout: TreeLayout): Record<string, number> {
+    const { lit } = meshes(model).find((mesh) => mesh.geometry.attributes.lit)!.geometry.attributes;
+    return Object.fromEntries(
+      [...layout.farById.keys()].map((id, i) => [id, lit.getX(layout.nodeById.size + i)]),
+    );
+  }
+
+  it('shows none of them before a link leads there', () => {
+    const layout = growLinked();
+    const model = new TreeModel(DETAIL);
+    shownOn(model, layout, growthOn(layout, '2002-06-01'));
+    expect(beyond(model, layout)).toEqual({ economy: 0, oil: 0, banks: 0, early: 0, late: 0 });
+    expect(farBrightness(model, layout)).toEqual({ 'oil-1': 0, 'banks-1': 0 });
+  });
+
+  it('shows a small tree with the strands and events its links have reached', () => {
+    const layout = growLinked();
+    const model = new TreeModel(DETAIL);
+    shownOn(model, layout, growthOn(layout, '2003-01-01'));
+    const reach = beyond(model, layout);
+    expect(reach.economy).toBeGreaterThan(1);
+    expect(reach.oil).toBeGreaterThan(1);
+    expect(reach.early).toBeGreaterThan(1);
+    expect(reach).toMatchObject({ banks: 0, late: 0 });
+    const lit = farBrightness(model, layout);
+    expect(lit['oil-1']).toBeGreaterThan(0);
+    expect(lit['banks-1']).toBe(0);
+  });
+
+  it('shows all of them once the replay is over', () => {
+    const layout = growLinked();
+    const model = new TreeModel(DETAIL);
+    shownOn(model, layout, growthOn(layout, '2002-06-01'));
+    shownOn(model, layout, null);
+    expect(Object.values(beyond(model, layout)).every((reach) => reach > 1)).toBe(true);
+    expect(Object.values(farBrightness(model, layout)).every((lit) => lit > 0)).toBe(true);
+  });
+});
+
 describe('what the pointer is over on a day', () => {
   const layout = grow('newest_at_tip');
   const targets = new TreeTargets(layout);
@@ -402,5 +524,39 @@ describe('what the pointer is over on a day', () => {
     targets.show(layout);
     expect(over(newest.position)).toEqual([{ kind: 'node', key: 'a-3' }]);
     expect(over(other.position)).toEqual([{ kind: 'node', key: 'b-2' }]);
+  });
+});
+
+describe('what the pointer is over beside the tree on a day', () => {
+  const layout = growLinked();
+  const targets = new TreeTargets(layout);
+  const sway = new Group().add(targets);
+  sway.updateMatrixWorld();
+
+  function over(point: Vector3) {
+    const eye = point.clone().add(new Vector3(0, 0, 20));
+    const hits = new Raycaster(eye, new Vector3(0, 0, -1)).intersectObject(sway);
+    return hits.map((hit) => targets.at(hit));
+  }
+
+  it('is an event over there, or its strand, only once a link has reached it', () => {
+    const oil = layout.farById.get('oil-1')!;
+    const banks = layout.farById.get('banks-1')!;
+    const strandOf = (slug: string) =>
+      layout.neighbours[0].branches.find((placed) => placed.branch.slug === slug)!.curve.getPointAt(0.97);
+
+    targets.show(grownTree(layout, growthOn(layout, '2002-06-01')));
+    expect(over(oil.position)).toEqual([]);
+    expect(over(strandOf('oil'))).toEqual([]);
+
+    targets.show(grownTree(layout, growthOn(layout, '2003-01-01')));
+    expect(over(oil.position)).toEqual([{ kind: 'far', key: 'oil-1' }]);
+    expect(over(strandOf('oil'))).toEqual([{ kind: 'realm', key: 'economy' }]);
+    expect(over(banks.position)).toEqual([]);
+    expect(over(strandOf('banks'))).toEqual([]);
+
+    targets.show(layout);
+    expect(over(banks.position)).toEqual([{ kind: 'far', key: 'banks-1' }]);
+    expect(over(strandOf('banks'))).toEqual([{ kind: 'realm', key: 'economy' }]);
   });
 });

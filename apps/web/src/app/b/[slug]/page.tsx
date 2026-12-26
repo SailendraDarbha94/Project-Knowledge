@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense, type CSSProperties } from 'react';
+import { CatchMeUp } from '@/components/recap/CatchMeUp';
 import { PinButton } from '@/components/trees/PinButton';
 import { TreeBackLink } from '@/components/universe/RealmNav';
 import { TreeAnchor } from '@/components/universe/TreeProvider';
@@ -52,8 +53,14 @@ async function BranchPanel({ params }: Pick<Props, 'params'>) {
         </p>
         <h1>{branch.title}</h1>
       </div>
-      {/* A merged thread comes along with the storyline it flowed into; it is not pinned by itself. */}
-      {branch.status !== 'merged' && <PinButton slug={branch.slug} title={branch.title} />}
+      <div className="branch-panel__actions">
+        {/* A merged thread comes along with the storyline it flowed into; it is not pinned by itself. */}
+        {branch.status !== 'merged' && <PinButton slug={branch.slug} title={branch.title} />}
+        {/* Offered when this copy of the site can have recaps written. The recap opens under the buttons. */}
+        {branch.recap && (
+          <CatchMeUp slug={branch.slug} status={branch.status} entries={branch.nodeCount} />
+        )}
+      </div>
       <dl className="stats">
         <div>
           <dt>Entries</dt>

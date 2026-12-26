@@ -19,6 +19,8 @@ export type Target = NonNullable<Hover>;
 const THREAD_REACH = 0.1;
 const NODE_REACH = 0.14;
 const TWIG_NODE_REACH = 0.1;
+/** An event on a neighbouring tree. More than a thread's reach, so it wins over the strand it sits on. */
+const FAR_NODE_REACH = 0.13;
 
 /** How many straight pieces a thread is measured against. */
 const PIECES = 24;
@@ -32,6 +34,8 @@ interface Area {
   from: number;
   /** How many of the points count. None for what is not on the tree for now. */
   live: number;
+  /** For a strand of a neighbouring realm's tree, which leads to the realm: the storyline it is. */
+  strand?: string;
 }
 
 function along(curve: Curve<Vector3>, from: number): Vector3[] {
@@ -68,6 +72,18 @@ function areasOf(layout: TreeLayout): Area[] {
     ]),
     ...layout.roots.map((placed) =>
       area({ kind: 'root', key: placed.tag.slug }, along(placed.curve, 0), THREAD_REACH),
+    ),
+    // A neighbouring realm's tree: its events open themselves, its strands the realm.
+    ...layout.neighbours.flatMap((neighbour) =>
+      neighbour.branches.flatMap((placed) => [
+        ...placed.nodes.map((far) =>
+          area({ kind: 'far', key: far.node.id }, [far.position], FAR_NODE_REACH),
+        ),
+        {
+          ...area({ kind: 'realm', key: neighbour.realm }, along(placed.curve, 0), THREAD_REACH),
+          strand: placed.branch.slug,
+        },
+      ]),
     ),
   ];
 }
@@ -120,6 +136,15 @@ export class TreeTargets extends Object3D {
         each.live = shown.nodeById.has(key) ? 1 : 0;
       } else if (kind === 'root') {
         each.live = shown.rootBySlug.has(key) ? each.points.length : 0;
+      } else if (kind === 'far') {
+        each.live = shown.farById.has(key) ? 1 : 0;
+      } else if (kind === 'realm') {
+        const there = shown.neighbours.some(
+          (neighbour) =>
+            neighbour.realm === key &&
+            neighbour.branches.some((placed) => placed.branch.slug === each.strand),
+        );
+        each.live = there ? each.points.length : 0;
       } else {
         const placed = shown.branchBySlug.get(key);
         // A thread that is still growing is there as far as it has grown.

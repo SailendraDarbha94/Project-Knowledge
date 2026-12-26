@@ -31,7 +31,7 @@ const MIN_ELEVATION = Math.PI / 2 - 1.9;
 const MAX_ELEVATION = Math.PI / 2 - 0.95;
 
 /** Room left around the tree and around a storyline; see `poseFor`. */
-const ROOM = { tree: [1.5, 1.6], branch: [0.9, 0.9] } as const;
+const ROOM = { tree: [1.5, 1.6], branch: [0.9, 0.9], neighbours: [0.9, 2.2] } as const;
 
 /**
  * How far the camera stands from an entry being read. Further than on the

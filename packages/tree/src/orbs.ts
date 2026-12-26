@@ -1,6 +1,7 @@
 /**
- * Draws every node of a tree at once: one shape for all the orbs, one for
- * their halos and one for the rings around some of them. The graphics chip is
+ * Draws every node of a tree at once, with the events at the far ends of the
+ * links that leave it: one shape for all the orbs, one for their halos and
+ * one for the rings around some of them. The graphics chip is
  * handed a single orb and a list saying where each copy goes, how big it is
  * and what colour. The beat of each is worked out there too, so from one
  * frame to the next nothing is sent but the time, except while some of them
@@ -26,6 +27,7 @@ import {
 import { Fade } from './fade.js';
 import { glowTexture } from './halo.js';
 import type { PlacedNode } from './layout.js';
+import type { PlacedFarNode } from './neighbours.js';
 
 /** How quickly an orb brightens or dims, and how quickly it swells. */
 const BRIGHTNESS_RATE = 5;
@@ -35,6 +37,61 @@ const SWELL_RATE = 10;
 const SWOLLEN = { orb: 1.45, halo: 1.3 };
 
 const WHITE = new Color('#ffffff');
+
+/** One orb: where it is, and what it looks like at rest. */
+export interface OrbSpec {
+  /** Names the orb. One that is also on the next tree keeps its brightness. */
+  key: string;
+  position: PlacedNode['position'];
+  color: string;
+  radius: number;
+  /** The live edge of a storyline: it shines wider and beats harder than the past. */
+  live: boolean;
+  /** Rings around it, each from `inner` to `outer` in orb radii. */
+  rings: { inner: number; outer: number; color: Color; opacity: number }[];
+}
+
+/** A node of the tree as an orb. */
+export function orbOf(placed: PlacedNode): OrbSpec {
+  const { node, branch, position, isHead } = placed;
+  const color = new Color(branch.color);
+  const rings: OrbSpec['rings'] = [];
+  // A ring marks a node that another branch flows into.
+  if (placed.isMerge) {
+    rings.push({ inner: 2.1, outer: 2.4, color: color.clone().lerp(WHITE, 0.55), opacity: 0.75 });
+  }
+  // A wider ring in another realm's colour: this node links to a storyline
+  // that lives there. Where that realm's tree stands beside this one, the
+  // thread to it leaves from here.
+  if (placed.crossesTo) {
+    rings.push({
+      inner: 3.1,
+      outer: 3.45,
+      color: new Color(REALMS[placed.crossesTo].color),
+      opacity: 0.9,
+    });
+  }
+  return {
+    key: node.id,
+    position,
+    color: branch.color,
+    radius: isHead ? 0.06 : branch.attachToNodeId !== null ? 0.034 : 0.044,
+    live: isHead,
+    rings,
+  };
+}
+
+/** An event on a neighbouring tree as an orb: small, like everything over there. */
+export function farOrbOf(far: PlacedFarNode): OrbSpec {
+  return {
+    key: `far:${far.node.id}`,
+    position: far.position,
+    color: far.branch.color,
+    radius: 0.036,
+    live: false,
+    rings: [],
+  };
+}
 
 /** What the orbs and halos both need to know: where, how big, how bright. */
 const orbHead = /* glsl */ `
@@ -226,12 +283,12 @@ export class Orbs {
     }
   }
 
-  /** Changes which nodes there are. Ones that stay keep their brightness; new ones start dark. */
-  set(nodes: readonly PlacedNode[]): void {
+  /** Changes which orbs there are. Ones that stay keep their brightness; new ones start dark. */
+  set(nodes: readonly OrbSpec[]): void {
     const held = new Map(
       this.keys.map((key, i) => [key, [this.brightness.values[i], this.swell.values[i]]]),
     );
-    this.keys = nodes.map((placed) => placed.node.id);
+    this.keys = nodes.map((orb) => orb.key);
     this.brightness = new Fade(nodes.length, BRIGHTNESS_RATE);
     this.swell = new Fade(nodes.length, SWELL_RATE);
     this.keys.forEach((key, i) => {
@@ -253,24 +310,15 @@ export class Orbs {
       ring.tint.push(...color.toArray(), opacity);
     };
 
-    nodes.forEach((placed, i) => {
-      const { node, branch, position, isHead } = placed;
-      const radius = isHead ? 0.06 : branch.attachToNodeId !== null ? 0.034 : 0.044;
-      const color = new Color(branch.color);
+    nodes.forEach(({ key, position, radius, live, color, rings }, i) => {
       centre.push(...position.toArray());
-      shape.push(radius, radius * (isHead ? 10 : 7.5), isHead ? 0.8 : 0.55);
+      shape.push(radius, radius * (live ? 10 : 7.5), live ? 0.8 : 0.55);
       // The head of a branch is its live edge, so it beats harder than the past.
-      const phase = [...node.id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 6.28;
-      beat.push(phase, isHead ? 0.16 : 0.05, isHead ? 2.2 : 1.3);
-      tint.push(...color.toArray());
-      // A ring marks a node that another branch flows into.
-      if (placed.isMerge) {
-        addRing(i, radius * 2.1, radius * 2.4, color.clone().lerp(WHITE, 0.55), 0.75);
-      }
-      // A wider ring in another realm's colour: this node links to a
-      // storyline that lives there, which this tree has no thread for.
-      if (placed.crossesTo) {
-        addRing(i, radius * 3.1, radius * 3.45, new Color(REALMS[placed.crossesTo].color), 0.9);
+      const phase = [...key].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 6.28;
+      beat.push(phase, live ? 0.16 : 0.05, live ? 2.2 : 1.3);
+      tint.push(...new Color(color).toArray());
+      for (const ring of rings) {
+        addRing(i, radius * ring.inner, radius * ring.outer, ring.color, ring.opacity);
       }
     });
 

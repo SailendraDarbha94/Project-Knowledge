@@ -4,17 +4,20 @@
  * A tree is laid out once, as it stands today, and a replay moves nothing on
  * it. It only decides what shows. An entry shows from the day it happened and
  * a thread from the day its storyline began; a link needs both its ends, and
- * a root needs one storyline that carries its tag. So a reader who drags the
- * day back and forth sees every entry come and go in the one place it has,
- * and the camera has no reason to move.
+ * a root needs one storyline that carries its tag. The small trees of the
+ * neighbouring realms are there for the links that lead to them, so each
+ * shows from its first link. So a reader who drags the day back and forth
+ * sees every entry come and go in the one place it has, and the camera has no
+ * reason to move.
  *
  * The days are not the calendar's. A tree can reach back a century and have
  * most of its entries in the last year, so a replay steps through the days on
  * which something happened, one at a time.
  */
-import type { BranchSummary, NodeSummary, TreeSnapshot } from '@yggdrasil/shared';
+import type { BranchSummary, NodeSummary, RealmSlug, TreeSnapshot } from '@yggdrasil/shared';
 import type { Focus } from './focus.js';
 import type { PlacedBranch, TreeLayout } from './layout.js';
+import type { PlacedNeighbour } from './neighbours.js';
 
 /** One step of a replay: a day on which something on the tree happened, and what. */
 export interface ReplayDay {
@@ -90,6 +93,14 @@ export interface Growth {
   roots: ReadonlySet<string>;
   /** Ids of the links between entries. */
   links: ReadonlySet<string>;
+  /** Ids of the links that run out to a neighbouring realm's tree. */
+  crossLinks: ReadonlySet<string>;
+  /** Ids of the events over there that one of those links ends on. */
+  far: ReadonlySet<string>;
+  /** Slugs of the storylines those events belong to: the strands of the small trees. */
+  strands: ReadonlySet<string>;
+  /** The neighbouring realms whose tree has a strand. */
+  realms: ReadonlySet<RealmSlug>;
 }
 
 /**
@@ -158,7 +169,25 @@ export function growthOn(layout: TreeLayout, day: string): Growth {
       .filter(({ influence }) => nodes.has(influence.fromNodeId) && nodes.has(influence.toNodeId))
       .map(({ influence }) => influence.id),
   );
-  return { day, nodes, arrived, branches, roots, links };
+
+  // A neighbouring tree is drawn for the links that lead to it and carries
+  // nothing else, so an event over there shows with its first link, and its
+  // strand and its tree with their first event.
+  const crossing = layout.crossLinks.filter(
+    ({ near, far }) => nodes.has(near.node.id) && far.node.occurredOn <= day,
+  );
+  return {
+    day,
+    nodes,
+    arrived,
+    branches,
+    roots,
+    links,
+    crossLinks: new Set(crossing.map(({ link }) => link.id)),
+    far: new Set(crossing.map(({ far }) => far.node.id)),
+    strands: new Set(crossing.map(({ far }) => far.branch.slug)),
+    realms: new Set(crossing.map(({ far }) => far.realm)),
+  };
 }
 
 /**
@@ -189,11 +218,30 @@ export function grownTree(layout: TreeLayout, growth: Growth): TreeLayout {
     ];
   });
   const roots = layout.roots.filter((root) => growth.roots.has(root.tag.slug));
+  const crossLinks = layout.crossLinks.filter((cross) => growth.crossLinks.has(cross.link.id));
+  const neighbours = layout.neighbours.flatMap((neighbour): PlacedNeighbour[] => {
+    if (!growth.realms.has(neighbour.realm)) return [];
+    return [
+      {
+        ...neighbour,
+        branches: neighbour.branches
+          .filter((placed) => growth.strands.has(placed.branch.slug))
+          .map((placed) => ({
+            ...placed,
+            nodes: placed.nodes.filter((far) => growth.far.has(far.node.id)),
+          })),
+        linkCount: crossLinks.filter((cross) => cross.far.realm === neighbour.realm).length,
+      },
+    ];
+  });
   return {
     ...layout,
     branches,
     roots,
     links: layout.links.filter((link) => growth.links.has(link.influence.id)),
+    neighbours,
+    crossLinks,
+    farById: new Map([...layout.farById].filter(([id]) => growth.far.has(id))),
     nodeById: new Map(
       branches.flatMap((placed) => placed.nodes.map((node) => [node.node.id, node] as const)),
     ),

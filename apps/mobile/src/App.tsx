@@ -235,11 +235,19 @@ function World() {
   const [headerHeight, setHeaderHeight] = useState(insets.top + 84);
   const [footHeight, setFootHeight] = useState(0);
   const [hintHeight, setHintHeight] = useState(34);
+  // The slider at its tallest so far: a day with more to say must not move the tree.
   const [barHeight, setBarHeight] = useState(170);
   const sheetHeight = focus.kind === 'tree' ? 0 : Math.round(height * SHEET_SHARE[focus.kind]);
-  // On the whole of a personal tree, its name and its buttons stand along the foot.
+  // On the whole of a tree being replayed, the slider stands along the foot;
+  // on the whole of a personal tree, its name and its buttons.
   const foot =
-    focus.kind === 'tree' && tree?.personal ? footHeight + insets.bottom + 26 : sheetHeight;
+    focus.kind !== 'tree'
+      ? sheetHeight
+      : replay
+        ? barHeight + insets.bottom + 12
+        : tree?.personal
+          ? footHeight + insets.bottom + 26
+          : 0;
   const covered = useMemo(() => ({ top: headerHeight, bottom: foot }), [headerHeight, foot]);
   // What runs along the foot of the whole tree: a personal tree's own lines, or the hint.
   const footLine = insets.bottom + 14 + (tree?.personal ? footHeight : hintHeight);
@@ -270,8 +278,12 @@ function World() {
     [],
   );
   const openHit = useCallback(
-    (hit: Hit) => go({ type: 'open', focus: focusOn(hit, last.current?.shown.tree) }),
-    [],
+    (hit: Hit) => {
+      // A touch on a neighbouring realm's small tree goes to that realm's own.
+      if (hit.kind === 'realm') chooseRealm(hit.slug);
+      else go({ type: 'open', focus: focusOn(hit, last.current?.shown.tree) });
+    },
+    [chooseRealm],
   );
 
   /**
@@ -471,7 +483,11 @@ function World() {
             <>
               <Text style={styles.hintStrong}>{REALMS[tree.realm].name}</Text> ·{' '}
               {REALMS[tree.realm].about}
-              {tree.crossings.length > 0 ? ' · a ring marks a link into another realm' : ''}
+              {tree.crossLinks.length > 0
+                ? ' · a thread that leaves the tree leads to a linked event in another realm'
+                : tree.crossings.length > 0
+                  ? ' · a ring marks a link into another realm'
+                  : ''}
             </>
           ) : (
             'Every thread is a story unfolding · every light a moment · every root a tag · tap one to open it'
@@ -491,7 +507,7 @@ function World() {
           replay={replay}
           dispatch={replaying}
           onOpen={(node) => openHit({ kind: 'node', id: node.id })}
-          onHeight={setBarHeight}
+          onHeight={(height) => setBarHeight((tallest) => Math.max(tallest, height))}
         />
       )}
 

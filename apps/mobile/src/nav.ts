@@ -60,6 +60,11 @@ export function focusOn(
   tree: Pick<TreeSnapshot, 'personal' | 'branches'> | undefined,
 ): Focus {
   if (hit.kind === 'root') return { kind: 'tag', slug: hit.slug };
+  // An event on a neighbouring tree is a public entry. Its own realm's tree
+  // takes over once the entry is on show.
+  if (hit.kind === 'far') return { kind: 'node', id: hit.id };
+  // A neighbouring tree is not something to open over this one: the app goes there.
+  if (hit.kind === 'realm') return TREE;
   if (!tree?.personal) return hit;
   const branch = tree.branches.find((candidate) =>
     hit.kind === 'branch'

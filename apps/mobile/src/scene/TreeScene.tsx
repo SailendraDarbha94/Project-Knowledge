@@ -6,6 +6,7 @@ import {
   grownTree,
   layoutTree,
   lighting,
+  shapeOf,
   type Focus,
   type TreeLayout,
 } from '@yggdrasil/tree';
@@ -17,7 +18,14 @@ import {
   type ComponentRef,
   type RefObject,
 } from 'react';
-import { AppState, PanResponder, Platform, StyleSheet, View } from 'react-native';
+import {
+  AppState,
+  PanResponder,
+  Platform,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import type { Group } from 'three';
 import { useReducedMotion } from '../motion';
 import { Backdrop } from './Backdrop';
@@ -103,7 +111,11 @@ export function TreeScene({
   footRoom?: number;
   onOpen: (hit: Hit) => void;
 }) {
-  const layout = useMemo(() => layoutTree(tree, order), [tree, order]);
+  // The screen's own shape, not what a panel leaves of it: the neighbouring
+  // trees must not move when a panel comes up.
+  const screen = useWindowDimensions();
+  const shape = shapeOf(screen.width, screen.height);
+  const layout = useMemo(() => layoutTree(tree, order, shape), [tree, order, shape]);
   const light = useMemo(() => lighting(layout, focus), [layout, focus]);
   // The tree is drawn whole and told what to show; names and touches go by what there was that day.
   const growth = useMemo(() => (day ? growthOn(layout, day) : null), [layout, day]);

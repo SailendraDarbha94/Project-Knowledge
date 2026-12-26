@@ -147,6 +147,8 @@ export interface ThreadSpec {
   /** The radius at the far end, as a share of `radius`. */
   tipScale: number;
   color: string;
+  /** The colour it has turned by its far end, when that is not the one it starts with. */
+  colorEnd?: string;
   /** Sets its ripples apart from its neighbours'. */
   seed: number;
   /** 1 flows from the start of the curve to its end, -1 the other way. */
@@ -214,11 +216,15 @@ export function joinTubes(tubes: readonly Tube[], sides: number, normals: boolea
   const across = new Vector3();
   const up = new Vector3();
   const color = new Color();
+  const start = new Color();
+  const end = new Color();
   let vertex = 0;
   let corner = 0;
 
   for (const { spec, slot, from, segments, radius, tipScale } of tubes) {
     color.set(spec.color);
+    start.set(spec.color);
+    end.set(spec.colorEnd ?? spec.color);
     spec.curve.getPointAt(from, here);
     before.copy(here);
     for (let ring = 0; ring <= segments; ring++) {
@@ -233,6 +239,7 @@ export function joinTubes(tubes: readonly Tube[], sides: number, normals: boolea
       up.crossVectors(tangent, across);
 
       const width = radius * MathUtils.lerp(1, tipScale, t);
+      if (spec.colorEnd) color.lerpColors(start, end, t);
       for (let side = 0; side < sides; side++) {
         const [cos, sin] = around[side];
         const x = across.x * cos + up.x * sin;
