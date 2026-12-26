@@ -3,13 +3,18 @@
  * fingertip is not, so this does not ask which object lies exactly under the
  * touch: it finds the node or thread nearest to it on screen, within reach.
  */
+import type { RealmSlug } from '@yggdrasil/shared';
 import type { PlacedNode, TreeLayout } from '@yggdrasil/tree';
 import { MathUtils, Vector3 } from 'three';
 
 export type Hit =
   | { kind: 'node'; id: string }
   | { kind: 'branch'; slug: string }
-  | { kind: 'root'; slug: string };
+  | { kind: 'root'; slug: string }
+  /** An event on a neighbouring realm's tree, at the far end of a link that leaves this one. */
+  | { kind: 'far'; id: string }
+  /** A neighbouring realm's tree itself. */
+  | { kind: 'realm'; slug: RealmSlug };
 
 /** Where a point of the tree falls on screen, in the same units as the touch. Null when it is behind the camera. */
 export type Project = (point: Vector3) => { x: number; y: number } | null;
@@ -18,12 +23,16 @@ export type Project = (point: Vector3) => { x: number; y: number } | null;
 export const NODE_REACH = 26;
 /** How far from a thread or root. Less than a node's, so a node on a thread is easy to hit. */
 export const THREAD_REACH = 22;
+/** About how tall a neighbouring realm's name stands on the tree, in the tree's own units. */
+const NAME_HEIGHT = 0.7;
 /** Nodes nearer each other than this on screen cannot be told apart by a fingertip. */
 export const NODE_GAP = 34;
 
 interface PickLines {
   branches: { slug: string; points: Vector3[] }[];
   roots: { slug: string; points: Vector3[] }[];
+  /** The strands of each neighbouring tree, one after another, and its name. */
+  realms: { slug: RealmSlug; points: Vector3[] }[];
 }
 
 const sampled = new WeakMap<TreeLayout, PickLines>();
@@ -54,6 +63,24 @@ function linesOf(layout: TreeLayout): PickLines {
           placed.labelAt,
         ],
       })),
+      realms: layout.neighbours.flatMap((neighbour) => [
+        ...neighbour.branches.map((placed) => ({
+          slug: neighbour.realm,
+          points: Array.from({ length: 9 }, (_, i) => placed.curve.getPointAt(i / 8)),
+        })),
+        // From the foot of the small tree to the far side of its name, which
+        // is written beyond the point it is pinned to: a touch on either counts.
+        {
+          slug: neighbour.realm,
+          points: [
+            neighbour.base,
+            neighbour.labelAt,
+            neighbour.labelAt
+              .clone()
+              .add(new Vector3(0, neighbour.labelSide === 'above' ? NAME_HEIGHT : -NAME_HEIGHT, 0)),
+          ],
+        },
+      ]),
     };
     sampled.set(layout, lines);
   }
@@ -118,6 +145,19 @@ export function pick(layout: TreeLayout, x: number, y: number, project: Project)
       node = placed;
     }
   }
+  // An event on a neighbouring tree is the only thing where it is: it carries
+  // nothing but the events that are linked, so the nearest one is the one meant.
+  let far: string | null = null;
+  for (const placed of layout.farById.values()) {
+    const at = project(placed.position);
+    if (!at) continue;
+    const distance = Math.hypot(x - at.x, y - at.y);
+    if (distance < nearest) {
+      nearest = distance;
+      far = placed.node.id;
+    }
+  }
+  if (far) return { kind: 'far', id: far };
   if (node && standsApart(layout, node, project)) return { kind: 'node', id: node.node.id };
 
   let hit: Hit | null = null;
@@ -135,6 +175,13 @@ export function pick(layout: TreeLayout, x: number, y: number, project: Project)
     if (distance < nearest) {
       nearest = distance;
       hit = { kind: 'root', slug: line.slug };
+    }
+  }
+  for (const line of lines.realms) {
+    const distance = distanceToLine(x, y, line.points, project);
+    if (distance < nearest) {
+      nearest = distance;
+      hit = { kind: 'realm', slug: line.slug };
     }
   }
   // Nothing else is near: a crowded node is still better than a miss.

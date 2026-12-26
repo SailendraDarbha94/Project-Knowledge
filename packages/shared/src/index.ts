@@ -187,6 +187,33 @@ export const crossingSchema = z.object({
 });
 export type Crossing = z.infer<typeof crossingSchema>;
 
+/** How many links one tree may send out to other realms' trees: the strongest are kept. */
+export const TREE_CROSS_LINKS = 12;
+
+/**
+ * A link that leaves a tree: one of its nodes shaped, or was shaped by, an
+ * event of a storyline that lives in another realm and is not on the tree.
+ * The scene draws it as a thread to that realm's tree, standing small beside
+ * this one, and the event at its far end can be opened from there.
+ */
+export const crossLinkSchema = z.object({
+  /** The influence's own id. */
+  id: idSchema,
+  /** The node on this tree. */
+  nodeId: idSchema,
+  /** `out`: the node on this tree is the cause. `in`: it is what was shaped. */
+  direction: z.enum(['out', 'in']),
+  weight: z.number().gt(0).max(1),
+  /** Empty for a link a person drew on their own tree: their note is read with the entry. */
+  summary: z.string(),
+  /** The realm at the far end. Never the realm the node on this tree lives in. */
+  realm: realmSlugSchema,
+  /** The storyline at the far end, and the event in it. */
+  branch: branchRefSchema,
+  node: nodeSummarySchema,
+});
+export type CrossLink = z.infer<typeof crossLinkSchema>;
+
 /**
  * What a personal tree may hold. The numbers keep the project inside
  * Firestore's free allowance, and a tree inside what the scene can draw.
@@ -247,6 +274,8 @@ export const treeSnapshotSchema = z.object({
   branches: z.array(branchSummarySchema),
   influences: z.array(influenceSchema),
   crossings: z.array(crossingSchema),
+  /** The links that leave this tree for another realm's, strongest first. */
+  crossLinks: z.array(crossLinkSchema).default([]),
   /** The roots. On a realm's tree: the tags that tell its storylines apart. */
   tags: z.array(tagSchema),
   /** Every kind of content in the tree, so the site can say what readers are looking at. */

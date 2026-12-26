@@ -139,4 +139,10 @@ describe('what a tap on the scene opens', () => {
     expect(focusOn({ kind: 'node', id: 'n1' }, undefined)).toEqual(node('n1'));
     expect(focusOn({ kind: 'root', slug: 'ai' }, tree)).toEqual({ kind: 'tag', slug: 'ai' });
   });
+
+  it('opens an event on a neighbouring realm’s tree as the public entry it is', () => {
+    expect(focusOn({ kind: 'far', id: 'n9' }, undefined)).toEqual(node('n9'));
+    // Also from a personal tree: the event is not written on it.
+    expect(focusOn({ kind: 'far', id: 'n9' }, tree)).toEqual(node('n9'));
+  });
 });

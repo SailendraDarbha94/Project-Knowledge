@@ -35,7 +35,9 @@ async function RealmTree({ params }: Pick<Props, 'params'>) {
       <TreeAnchor tree={tree} />
       <p className="hint">
         <strong>{name}</strong> · {about}
-        {tree.crossings.length > 0 && ' · a ring marks a link into another realm'}
+        {tree.crossLinks.length > 0
+          ? ' · a thread that leaves the tree leads to a linked event in another realm'
+          : tree.crossings.length > 0 && ' · a ring marks a link into another realm'}
       </p>
       <TreeIndex tree={tree} heading={`${name} — ${about}`} />
     </>

@@ -8,7 +8,8 @@ recommendations and designs that are **not built yet**, except where they say so
 | Piece | State |
 | --- | --- |
 | World tree landing scene (space backdrop, trunk, branches, twigs, roots with tags) | Built |
-| Realms: every storyline lives in one realm, each realm has its own tree, and the landing page is a "Now" tree of the most recently active storylines of every realm | Built (5 December 2026), 9 tests, and tried in a browser against the drafted storylines. Three realms: War and conflict (6 storylines), Technology (6), Economy (1). A header switcher moves between trees. A node with a link into a realm its tree does not show carries a ring in that realm's colour. Section 10 has the design and what comes next. The storage tests pass against the Firestore emulator with the new field. **The real project's Firestore has not been seeded again**: the storylines stored there have no realm until `db:seed` is run, and until then they show only on the Now tree |
+| Realms: every storyline lives in one realm, each realm has its own tree, and the landing page is a "Now" tree of the most recently active storylines of every realm | Built (5 December 2026), 9 tests, and tried in a browser against the drafted storylines. Three realms: War and conflict (6 storylines), Technology (6), Economy (1). A header switcher moves between trees. A node with a link into a realm its tree does not show carries a ring in that realm's colour, and since 26 December 2026 a thread runs from it to that realm's tree (next row). Section 10 has the design and what comes next. The storage tests pass against the Firestore emulator with the new field. **The real project's Firestore has not been seeded again**: the storylines stored there have no realm until `db:seed` is run, and until then they show only on the Now tree |
+| Links between realms, drawn as threads between trees | Built (26 December 2026) in the API, the website and the mobile app. 1 API test and more in 3 others, 13 for the layout and the scene, 5 for touches in the app. Looked at in a browser on the War, Technology, Economy and Now trees against the drafted storylines, on a wide screen and at phone size, with the pointer on both ends of a thread, and in the app's browser preview with a tap on an event over there. **Not on a phone.** Section 10 has the detail |
 | Camera that follows the URL: tree → storyline → node → tag | Built |
 | Node overlay, 75% × 75%, with heading, chronology, questions, media | Built |
 | Split overlay when another storyline flows in (50/50, 60/40, 75/25) | Built |
@@ -99,7 +100,10 @@ Rules the loader enforces (`toContent`) or the service assumes:
   takes the most used tags of all content.
 - A tree draws a link only when both its ends are on it. A link whose other end lives
   in another realm and is not on the tree is reported as a crossing on the node that
-  is, so the scene can mark it.
+  is, so the scene can mark it. When the storyline at the other end is not on the tree
+  at all, the link is also reported with the event there (`crossLinks`), so the scene
+  can draw a thread out to it: at most 12 a tree, the strongest first
+  (`TREE_CROSS_LINKS`).
 - Counters that depend on what other people do (`watcherCount`, `updates7d`,
   `upvotes`) are stored, never counted at read time. Counts of what the content itself
   holds (a storyline's nodes, the storylines under a tag) are worked out once, when the
@@ -658,6 +662,41 @@ the end of this section says what is built.
 Not built in phase 1: the History filter on concluded storylines; more Economy
 storylines; a scene that shows all realms at once; `meta/content` split per realm, which
 is needed when influences approach the 3,000 one document holds.
+
+### Links between realms (built)
+
+A realm's tree shows one realm, so a link into another had nowhere to go and ended in a
+ring. Since 26 December 2026 it is a thread to the other realm's tree.
+
+- **What the API adds.** A tree's snapshot carries `crossLinks`: every link with one end
+  on the tree and the other on a storyline that lives in a different realm and is not on
+  the tree. Each names the node here, which way the influence went, its weight and
+  summary, and the event and storyline at the far end, so nothing more has to be fetched
+  to draw or name it. On a personal tree an entry's cause that lives on a public
+  storyline off the tree counts the same way. A link to an older entry of a storyline
+  that *is* on the tree stays a ring only: there is no other tree to lead to.
+- **The neighbours** (`neighbours.ts` in `packages/tree`). Each realm with such links is
+  drawn as a small tree in its own colour. It has one strand per linked storyline, in
+  that storyline's colour, with only the linked events on it, and a few strands that
+  carry nothing and make it read as a tree. It stands where the view has room to spare:
+  beside the crown on a wide screen, above it on an upright one, which is the one thing
+  about a layout that depends on the screen (`shapeOf`). The tree itself does not move
+  by a hair for it. A neighbour takes the side most of its links come from.
+- **The threads** run from the cause to what it shaped, turn from the colour of one
+  storyline to the colour of the other, and are thicker than a link inside a tree. A
+  link between two realms whose ends are both on the Now tree is drawn the same way.
+- **No draw call more.** The neighbours' strands and the threads go into the same shape
+  as the tree's own threads, and the events over there are orbs among the tree's own.
+- **The camera** looks at the middle of the tree and its neighbours together, and stands
+  further back only if they would not fit. On a wide screen they do.
+- **Opening.** An event over there opens as the entry it is, and its own realm's tree
+  takes over; the small tree's name goes to that realm. On the website the pointer on
+  the event shows its date, headline, storyline and the link's summary, and both ends of
+  the thread swell. The same events are links the keyboard can reach, and the tree's
+  plain-text index lists every such link in words. The app has no pointer: a tap opens.
+
+Not built: pointing at a thread itself; choosing which realms' links to show; anything
+for more links than twelve a tree, which the strongest-first cut hides without saying so.
 
 ### What the scene can carry
 
