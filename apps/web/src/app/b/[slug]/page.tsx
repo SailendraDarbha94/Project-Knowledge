@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense, type CSSProperties } from 'react';
+import { SourceMeter } from '@/components/overlay/Sources';
 import { CatchMeUp } from '@/components/recap/CatchMeUp';
 import { PinButton } from '@/components/trees/PinButton';
 import { TreeBackLink } from '@/components/universe/RealmNav';
@@ -87,10 +88,14 @@ async function BranchPanel({ params }: Pick<Props, 'params'>) {
       <ol className="timeline">
         {branch.nodes.map((node) => (
           <li key={node.id}>
-            <time dateTime={node.occurredOn}>
-              {branch.status === 'active' && node.id === branch.headNodeId ? 'Now · ' : ''}
-              {formatDay(node.occurredOn)}
-            </time>
+            <span className="timeline__when">
+              <time dateTime={node.occurredOn}>
+                {branch.status === 'active' && node.id === branch.headNodeId ? 'Now · ' : ''}
+                {formatDay(node.occurredOn)}
+              </time>
+              {/* How many outlets the entry draws on, so a thinly sourced one shows before it is opened. */}
+              {node.outletCount !== undefined && <SourceMeter count={node.outletCount} />}
+            </span>
             <Link href={`/n/${node.id}`}>{node.headline}</Link>
           </li>
         ))}

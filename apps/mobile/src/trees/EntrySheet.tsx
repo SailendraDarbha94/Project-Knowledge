@@ -1,9 +1,10 @@
-import type { NodeDetail, PersonalTreeSummary } from '@yggdrasil/shared';
+import { outletCountOf, type NodeDetail, type PersonalTreeSummary } from '@yggdrasil/shared';
 import type { TreeRef } from '@yggdrasil/tree';
 import { StyleSheet, Text } from 'react-native';
 import { useAccount } from '../account/AccountProvider';
 import { formatPeriod } from '../format';
 import { Incoming, PointItem, Section, Shaped, Steps } from '../panels/entry';
+import { Sources } from '../panels/sources';
 import { Pending, Sheet, SheetBar, SheetBody, SheetButton } from '../panels/ui';
 import { colors, fonts } from '../theme';
 import { useResource } from '../useResource';
@@ -94,6 +95,13 @@ export function EntrySheet({
               onOpen={({ toNode, toBranch }) => onOpenNode(toNode.id, toBranch)}
             />
           </Section>
+
+          {/* An entry that is only a headline has nothing to source. */}
+          {node.points.length > 0 && (
+            <Section title="Sources" count={outletCountOf(node.points)}>
+              <Sources node={node} writer={mine ? undefined : sharedBy} />
+            </Section>
+          )}
 
           {node.incoming.length > 0 && (
             <Section title="What led here">

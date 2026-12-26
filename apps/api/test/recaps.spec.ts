@@ -179,7 +179,11 @@ describe('"Catch me up" recaps', () => {
     if (state.status !== 'ready') throw new Error(`Expected a recap, got "${state.status}"`);
     const { recap } = state;
     const war = (await branch(WAR)).nodes;
-    const entry = (seq: number) => war.find((node) => node.seq === seq)!;
+    // What a recap keeps of an entry is enough to name it and lead to it, not all its storyline lists.
+    const entry = (seq: number) => {
+      const { id, headline, occurredOn } = war.find((node) => node.seq === seq)!;
+      return { id, seq, headline, occurredOn };
+    };
 
     // Tidied, and with the entries and sources of the points it named, in the storyline's order.
     expect(recap.now).toEqual({

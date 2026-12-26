@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { TREE_CROSS_LINKS } from '@yggdrasil/shared';
+import { TREE_CROSS_LINKS, outletCountOf } from '@yggdrasil/shared';
 import type {
   BranchDetail,
   BranchList,
@@ -74,11 +74,24 @@ export interface WrittenBranch {
 
 const head = (storyline: Storyline) => storyline.nodes.at(-1)!;
 
+/** Stored nodes are never changed in place, so each one's outlets are counted once. */
+const outletCounts = new WeakMap<ContentNode, number>();
+
+function outletCount(node: ContentNode): number {
+  let count = outletCounts.get(node);
+  if (count === undefined) {
+    count = outletCountOf(node.points);
+    outletCounts.set(node, count);
+  }
+  return count;
+}
+
 const summary = (node: ContentNode): NodeSummary => ({
   id: node.id,
   seq: node.seq,
   headline: node.headline,
   occurredOn: node.occurredOn,
+  outletCount: outletCount(node),
 });
 
 const ref = (index: ContentIndex, storyline: Storyline): BranchRef => ({
