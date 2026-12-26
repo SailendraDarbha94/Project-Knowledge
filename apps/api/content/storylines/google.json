@@ -58,7 +58,10 @@
         {
           "date": "2004-08-19",
           "text": "Shares began trading on 19 August 2004 and rose about 18 percent on the first day, closing at $100.34.",
-          "sourceUrl": "https://www.foxnews.com/story/google-rises-on-first-day-of-trading"
+          "sourceUrl": "https://www.foxnews.com/story/google-rises-on-first-day-of-trading",
+          "otherSourceUrls": [
+            "https://money.cnn.com/2004/08/19/technology/goog/index.htm"
+          ]
         }
       ],
       "media": []
@@ -178,7 +181,10 @@
         {
           "date": "2019-12-03",
           "text": "Page and Brin stepped down from their executive roles at Alphabet. Pichai became chief executive of Alphabet while remaining chief executive of Google.",
-          "sourceUrl": "https://abc.xyz/investor/news/news-details/2019/Alphabet-management-change-12-03-2019/default.aspx"
+          "sourceUrl": "https://abc.xyz/investor/news/news-details/2019/Alphabet-management-change-12-03-2019/default.aspx",
+          "otherSourceUrls": [
+            "https://www.pbs.org/newshour/nation/google-co-founders-step-down-as-executives-from-parent-company-alphabet"
+          ]
         }
       ],
       "media": [

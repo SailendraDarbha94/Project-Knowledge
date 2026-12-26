@@ -182,7 +182,10 @@
         {
           "date": "2023-12-13",
           "text": "Delegates approved the COP28 outcome on 13 December 2023. For the first time at a UN climate conference it called for transitioning away from fossil fuels, but it did not say phase out.",
-          "sourceUrl": "https://news.un.org/en/story/2023/12/1144742"
+          "sourceUrl": "https://news.un.org/en/story/2023/12/1144742",
+          "otherSourceUrls": [
+            "https://www.npr.org/2023/12/13/1218125835/climate-talks-end-on-a-first-ever-call-for-the-world-to-move-away-from-fossil-fu"
+          ]
         },
         {
           "date": "2023-12-13",
