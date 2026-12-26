@@ -2,6 +2,7 @@ import type { BranchDetail } from '@yggdrasil/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatDay } from '../format';
 import { colors, fonts } from '../theme';
+import { SourceMeter } from './sources';
 
 /** A storyline's entries from the newest back, each opening on a tap. */
 export function Timeline({
@@ -34,10 +35,16 @@ export function Timeline({
               {index < branch.nodes.length - 1 && <View style={styles.line} />}
             </View>
             <View style={styles.entryText}>
-              <Text style={[styles.date, { color: branch.color }]}>
-                {isNow ? 'Now · ' : ''}
-                {formatDay(node.occurredOn)}
-              </Text>
+              <View style={styles.when}>
+                <Text style={[styles.date, { color: branch.color }]}>
+                  {isNow ? 'Now · ' : ''}
+                  {formatDay(node.occurredOn)}
+                </Text>
+                {/* How many outlets the entry draws on, so a thinly sourced one shows before it is opened. */}
+                {node.outletCount !== undefined && (
+                  <SourceMeter count={node.outletCount} color={branch.color} />
+                )}
+              </View>
               <Text style={styles.headline}>{node.headline}</Text>
             </View>
           </Pressable>
@@ -75,6 +82,13 @@ const styles = StyleSheet.create({
   entryText: {
     flex: 1,
     paddingBottom: 18,
+  },
+  when: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 12,
+    rowGap: 2,
   },
   date: {
     fontSize: 11,

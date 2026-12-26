@@ -147,12 +147,9 @@ describe('graph API', () => {
     expect(strongest.weight).toBe(0.5);
     expect(strongest.summary.length).toBeGreaterThan(0);
     expect(strongest.branch).toMatchObject({ slug: 'energy-transition', realm: 'economy' });
-    expect(strongest.node).toEqual({
-      id: seq(energy, 2).id,
-      seq: 2,
-      headline: seq(energy, 2).headline,
-      occurredOn: seq(energy, 2).occurredOn,
-    });
+    // The same summary its own storyline lists it by, the count of its outlets included.
+    expect(strongest.node).toEqual(seq(energy, 2));
+    expect(strongest.node).toMatchObject({ seq: 2, headline: seq(energy, 2).headline });
     // Nothing at a far end is on the tree itself, and every near end is.
     const onTree = new Set(war.branches.flatMap((b) => b.nodes.map((n) => n.id)));
     for (const link of war.crossLinks) {

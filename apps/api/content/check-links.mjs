@@ -42,7 +42,10 @@ for (const slug of slugs) {
       list.push(`${slug}#${n + 1} ${what}`);
       uses.set(url, list);
     };
-    node.points.forEach((point, p) => note(point.sourceUrl, `point ${p + 1}`));
+    node.points.forEach((point, p) => {
+      note(point.sourceUrl, `point ${p + 1}`);
+      (point.otherSourceUrls ?? []).forEach((url) => note(url, `point ${p + 1}, another source`));
+    });
     node.media.forEach((item, m) => note(item.url, `media ${m + 1}`));
   });
 }

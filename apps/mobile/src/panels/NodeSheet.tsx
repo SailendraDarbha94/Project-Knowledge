@@ -1,4 +1,4 @@
-import type { Media, NodeDetail, RealmSlug } from '@yggdrasil/shared';
+import { outletCountOf, type Media, type NodeDetail, type RealmSlug } from '@yggdrasil/shared';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getNode } from '../api';
@@ -6,6 +6,7 @@ import { formatCount, formatDay, formatPeriod, hostOf } from '../format';
 import { colors, fonts } from '../theme';
 import { useResource } from '../useResource';
 import { Incoming, openLink, PointItem, Section, Shaped, Steps } from './entry';
+import { SourceMeter, Sources } from './sources';
 import { Chip, Chips, Pending, Sheet, SheetBar, SheetBody } from './ui';
 
 /** Asks for the form that proposes a change to an entry: more on it, or a correction. */
@@ -51,6 +52,7 @@ function Detail({
   onPropose: Propose;
 }) {
   const { branch } = node;
+  const outletCount = outletCountOf(node.points);
   return (
     <SheetBody>
       <Text style={styles.entryLine}>
@@ -69,6 +71,8 @@ function Detail({
             : formatPeriod(node.occurredOn, node.occurredUntil)}
         </Text>
         <Text style={styles.votes}>▲ {formatCount(node.upvotes)}</Text>
+        {/* How widely it is sourced, at a glance; "Sources" below says by whom. */}
+        <SourceMeter count={outletCount} color={branch.color} />
       </View>
       {node.tags.length > 0 && (
         <Chips>
@@ -104,6 +108,10 @@ function Detail({
           <PointItem key={index} point={point} color={branch.color} />
         ))}
         <Shaped node={node} onOpen={(influence) => onOpenNode(influence.toNode.id)} />
+      </Section>
+
+      <Section title="Sources" count={outletCount}>
+        <Sources node={node} />
       </Section>
 
       {node.incoming.length > 0 && (

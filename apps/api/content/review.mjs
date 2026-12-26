@@ -106,6 +106,7 @@ function show(draft, index) {
   node.points.forEach((point, p) => {
     console.log(`\n  ${p + 1}. [${point.date ?? 'no exact day'}] ${point.text}`);
     console.log(`     source: ${point.sourceUrl}`);
+    for (const url of point.otherSourceUrls ?? []) console.log(`     also:   ${url}`);
   });
   for (const media of node.media) console.log(`\n  media (${media.kind}): ${media.title}\n     ${media.url}`);
   if (node.review) console.log(`\n  Last reviewed by ${node.review.by} on ${node.review.on}${node.review.note ? `: ${node.review.note}` : ''}`);
