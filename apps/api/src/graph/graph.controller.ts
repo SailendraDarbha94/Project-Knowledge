@@ -2,6 +2,7 @@ import { Controller, Get, Header, Param, Query } from '@nestjs/common';
 import {
   branchNodesQuerySchema,
   realmSlugSchema,
+  searchQuerySchema,
   slugSchema,
   tagBranchesQuerySchema,
   type BranchDetail,
@@ -10,6 +11,8 @@ import {
   type NodeDetail,
   type Realm,
   type RealmSlug,
+  type SearchQuery,
+  type SearchResults,
   type Tag,
   type TagBranches,
   type TagBranchesQuery,
@@ -69,6 +72,13 @@ export class GraphController {
   @Header('Cache-Control', PUBLIC_READ)
   getNode(@Param('id', { schema: z.uuid() }) id: string): Promise<NodeDetail> {
     return this.graph.getNode(id);
+  }
+
+  /** Storylines, tags and entries that say what was typed. The same for every visitor, like the rest. */
+  @Get('search')
+  @Header('Cache-Control', PUBLIC_READ)
+  search(@Query({ schema: searchQuerySchema }) query: SearchQuery): Promise<SearchResults> {
+    return this.graph.search(query.q);
   }
 
   @Get('tags')

@@ -4,6 +4,9 @@
  * them, so contract drift fails loudly instead of rendering garbage.
  */
 import { z } from 'zod';
+import { SEARCH_LIMITS } from './search.js';
+
+export * from './search.js';
 
 /**
  * Hard caps on what one node — one overlay — may hold. Past these a node has
@@ -322,6 +325,38 @@ export const branchNodesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 export type BranchNodesQuery = z.infer<typeof branchNodesQuerySchema>;
+
+/** Query string of `GET /v1/search`. */
+export const searchQuerySchema = z.object({
+  q: z.string().trim().min(SEARCH_LIMITS.queryMin).max(SEARCH_LIMITS.queryChars),
+});
+export type SearchQuery = z.infer<typeof searchQuerySchema>;
+
+/** An entry that a search found, with the storyline it is in. */
+export const searchNodeSchema = nodeSummarySchema.extend({
+  branch: branchRefSchema,
+  /**
+   * The part of one of its points that was found, when the headline alone
+   * does not show why the entry is listed. Null when the headline does.
+   */
+  excerpt: z.string().nullable(),
+});
+export type SearchNode = z.infer<typeof searchNodeSchema>;
+
+/**
+ * What a search found in the public storylines, best first within each kind.
+ * Nothing a person wrote on a tree of their own is ever in it.
+ */
+export const searchResultsSchema = z.object({
+  /** The words that were looked for, as `searchTerms` read them. */
+  terms: z.array(z.string()),
+  branches: z.array(branchStatsSchema),
+  tags: z.array(tagSchema),
+  nodes: z.array(searchNodeSchema),
+  /** How many entries were found in all. `nodes` lists the best of them. */
+  nodeCount: countSchema,
+});
+export type SearchResults = z.infer<typeof searchResultsSchema>;
 
 /**
  * The tags a drafted storyline may use, and their display names. A fixed list:

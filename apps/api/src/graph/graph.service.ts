@@ -14,6 +14,7 @@ import type {
   Point,
   Realm,
   RealmSlug,
+  SearchResults,
   Tag,
   TagBranches,
   TagBranchesQuery,
@@ -25,6 +26,7 @@ import { z } from 'zod';
 import { ascending, descending, type ContentIndex } from '../db/content-index.js';
 import type { ContentNode, Storyline } from '../db/content.js';
 import { ContentService } from '../db/content.service.js';
+import { SearchIndex } from './search.js';
 
 /**
  * Every tree is capped so its payload and draw calls stay bounded however
@@ -156,6 +158,9 @@ export function writtenStats(storyline: WrittenBranch): BranchStats {
  */
 @Injectable()
 export class GraphService {
+  /** The words of the content, listed once for each state of it; see `search.ts`. */
+  private readonly searchable = new WeakMap<ContentIndex, SearchIndex>();
+
   constructor(private readonly content: ContentService) {}
 
   /** Every realm that has storylines. */
@@ -450,6 +455,31 @@ export class GraphService {
 
   async listTags(): Promise<Tag[]> {
     return this.content.current().topTags(TREE_TAGS);
+  }
+
+  /**
+   * Storylines, tags and entries that say what was typed, in every realm.
+   * Only the public content: nothing written on a personal tree is in it.
+   */
+  async search(query: string): Promise<SearchResults> {
+    const index = this.content.current();
+    let searchable = this.searchable.get(index);
+    if (!searchable) {
+      searchable = new SearchIndex(index);
+      this.searchable.set(index, searchable);
+    }
+    const found = searchable.search(query);
+    return {
+      terms: found.terms,
+      branches: found.branches.map((storyline) => stats(index, storyline)),
+      tags: found.tags,
+      nodes: found.nodes.map(({ storyline, node, excerpt }) => ({
+        ...summary(node),
+        branch: ref(index, storyline),
+        excerpt,
+      })),
+      nodeCount: found.nodeCount,
+    };
   }
 
   /**
