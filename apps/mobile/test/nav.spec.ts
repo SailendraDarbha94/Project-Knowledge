@@ -42,6 +42,17 @@ describe('the trail of what the reader has opened', () => {
     expect(trail).toEqual([branch('apple')]);
   });
 
+  it('opens an entry that search found with its storyline, as the same entry it is without', () => {
+    // Search knows the storyline, so the camera has a thread to look at when the tree does not draw the entry.
+    const found = { kind: 'node', id: 'n1', slug: 'apple' } as const;
+    let trail = navigate([branch('google')], { type: 'open', focus: found });
+    expect(currentFocus(trail)).toEqual(found);
+    // Reached again from the storyline's own list, it is not stacked a second time.
+    trail = navigate(trail, { type: 'open', focus: node('n1') });
+    expect(trail).toEqual([branch('google'), found]);
+    expect(navigate(trail, { type: 'close-node', branchSlug: 'apple' })).toEqual([branch('apple')]);
+  });
+
   it('goes home from anywhere', () => {
     expect(navigate([branch('apple'), node('n1')], { type: 'home' })).toEqual([]);
     expect(navigate([branch('apple')], { type: 'open', focus: { kind: 'tree' } })).toEqual([]);

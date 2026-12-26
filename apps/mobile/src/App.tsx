@@ -37,6 +37,7 @@ import { NodeSheet } from './panels/NodeSheet';
 import { TagSheet } from './panels/TagSheet';
 import { Pending } from './panels/ui';
 import { NewInfoScreen } from './proposals/NewInfoScreen';
+import { SearchScreen } from './search/SearchScreen';
 import { SuggestEditScreen } from './proposals/SuggestEditScreen';
 import type { Hit } from './scene/picking';
 import { TreeScene } from './scene/TreeScene';
@@ -59,7 +60,7 @@ const SHEET_SHARE = { branch: 0.46, tag: 0.46, node: 0.64 } as const;
 
 /** A screen that slides up over the tree to be typed into. One at a time. */
 type Over =
-  | { kind: 'account' | 'community' }
+  | { kind: 'account' | 'community' | 'search' }
   | { kind: 'trees'; open: TreesView }
   | { kind: 'pin'; slug: string; title: string }
   | { kind: 'new-info' | 'edit'; node: NodeDetail }
@@ -107,6 +108,8 @@ function World() {
   const { account, nodeOrder, idToken } = useAccount();
   const { trees, shared, markSeen } = useTrees();
   const [over, setOver] = useState<Over>(null);
+  /** What was last typed into search, for the next time it is opened. */
+  const [searched, setSearched] = useState('');
   const signedIn = account.status === 'signedIn';
   const who = signedIn ? account.email : null;
 
@@ -308,6 +311,7 @@ function World() {
       <Header
         tree={tree}
         onRealm={chooseRealm}
+        onSearch={() => setOver({ kind: 'search' })}
         onAccount={() => setOver({ kind: 'account' })}
         onTrees={() => setOver({ kind: 'trees', open: { view: 'list' } })}
         onCommunity={() => setOver({ kind: 'community' })}
@@ -507,6 +511,20 @@ function World() {
         />
       )}
 
+      {over?.kind === 'search' && (
+        <SearchScreen
+          query={searched}
+          onQuery={setSearched}
+          onOpen={({ focus: found, branch }) => {
+            setOver(null);
+            // The tree that shows it comes on screen now, and the camera sets off as the screen
+            // slides away, without waiting for the panel to load and say where it belongs.
+            if (branch) showTreeOf(branch.slug, branch.realm);
+            go({ type: 'open', focus: found });
+          }}
+          onClose={() => setOver(null)}
+        />
+      )}
       {over?.kind === 'account' && <AccountScreen onClose={() => setOver(null)} />}
       {over?.kind === 'trees' && (
         <TreesScreen

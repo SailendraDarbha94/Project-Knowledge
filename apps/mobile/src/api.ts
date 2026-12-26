@@ -6,6 +6,7 @@ import {
   branchDetailSchema,
   branchListSchema,
   nodeDetailSchema,
+  searchResultsSchema,
   tagBranchesSchema,
   treeSnapshotSchema,
   type BranchDetail,
@@ -13,6 +14,7 @@ import {
   type BranchStats,
   type NodeDetail,
   type RealmSlug,
+  type SearchResults,
   type TagBranches,
   type TreeSnapshot,
 } from '@yggdrasil/shared';
@@ -95,4 +97,10 @@ export async function getTagBranches(
 export async function getBranches(): Promise<BranchStats[]> {
   const body = await read('/branches');
   return body === null ? [] : branchListSchema.parse(body).items;
+}
+
+/** Storylines, tags and entries that say what was typed. Null when it was too little to search for. */
+export async function search(query: string): Promise<SearchResults | null> {
+  const body = await read(`/search?q=${encodeURIComponent(query.trim())}`);
+  return body === null ? null : searchResultsSchema.parse(body);
 }

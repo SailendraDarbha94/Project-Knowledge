@@ -47,14 +47,33 @@ function AccountButton({ onPress }: { onPress: () => void }) {
   );
 }
 
+/** The way into search. A magnifying glass drawn from two shapes: the app ships no icons. */
+function SearchButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel="Search"
+      style={styles.search}
+    >
+      <View style={styles.glass}>
+        <View style={styles.glassRing} />
+        <View style={styles.glassHandle} />
+      </View>
+    </Pressable>
+  );
+}
+
 /**
- * The name of the app, what the content is, the way into the account, and
- * the trees to choose from: "Now", which draws on every realm, one tree per
- * realm, the reader's own, and the ones people published.
+ * The name of the app, what the content is, the ways into search and the
+ * account, and the trees to choose from: "Now", which draws on every realm,
+ * one tree per realm, the reader's own, and the ones people published.
  */
 export function Header({
   tree,
   onRealm,
+  onSearch,
   onAccount,
   onTrees,
   onCommunity,
@@ -62,6 +81,7 @@ export function Header({
 }: {
   tree: TreeSnapshot | undefined;
   onRealm: (realm: RealmSlug | null) => void;
+  onSearch: () => void;
   onAccount: () => void;
   /** Opens the reader's own trees. */
   onTrees: () => void;
@@ -82,7 +102,10 @@ export function Header({
         <Pressable onPress={() => onRealm(null)} accessibilityRole="button" hitSlop={6}>
           <Text style={styles.wordmark}>Yggdrasil</Text>
         </Pressable>
-        <AccountButton onPress={onAccount} />
+        <View style={styles.buttons}>
+          <SearchButton onPress={onSearch} />
+          <AccountButton onPress={onAccount} />
+        </View>
       </View>
       {notice && <Text style={styles.notice}>{notice}</Text>}
       {tree && tree.realms.length > 0 && (
@@ -193,10 +216,49 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
     color: colors.mute,
   },
+  buttons: {
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  search: {
+    width: 30,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 15,
+    backgroundColor: 'rgba(2, 3, 10, 0.5)',
+  },
+  glass: {
+    width: 14,
+    height: 14,
+  },
+  glassRing: {
+    width: 10.5,
+    height: 10.5,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    borderRadius: 6,
+  },
+  // From the ring's lower right edge outward.
+  glassHandle: {
+    position: 'absolute',
+    left: 8.2,
+    top: 10.2,
+    width: 5.5,
+    height: 1.5,
+    borderRadius: 1,
+    backgroundColor: colors.ink,
+    transform: [{ rotate: '45deg' }],
+  },
   account: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flexShrink: 1,
     maxWidth: 170,
     minHeight: 30,
     paddingHorizontal: 12,
