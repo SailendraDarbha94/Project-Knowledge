@@ -64,6 +64,7 @@ const KNOWN: readonly (readonly [string, OutletKind, ...string[]])[] = [
   ['CNET', 'news', 'cnet.com'],
   ['CNN', 'news', 'cnn.com'],
   ['Computerworld', 'news', 'computerworld.com'],
+  ['Cult of Mac', 'news', 'cultofmac.com'],
   ['Dawn', 'news', 'dawn.com'],
   ['Deutsche Welle', 'news', 'dw.com'],
   ['El País', 'news', 'elpais.com'],
@@ -79,6 +80,7 @@ const KNOWN: readonly (readonly [string, OutletKind, ...string[]])[] = [
   ['Gulf News', 'news', 'gulfnews.com'],
   ['Haaretz', 'news', 'haaretz.com'],
   ['Hindustan Times', 'news', 'hindustantimes.com'],
+  ['IPWatchdog', 'news', 'ipwatchdog.com'],
   ['Iran International', 'news', 'iranintl.com'],
   ['JAMnews', 'news', 'jam-news.net'],
   ['Kyodo News', 'news', 'kyodonews.net'],
@@ -90,6 +92,8 @@ const KNOWN: readonly (readonly [string, OutletKind, ...string[]])[] = [
   ['Meduza', 'news', 'meduza.io'],
   ['Middle East Eye', 'news', 'middleeasteye.net'],
   ['Military.com', 'news', 'military.com'],
+  ['MPR News', 'news', 'mprnews.org'],
+  ['National Geographic', 'news', 'nationalgeographic.com'],
   ['NBC Los Angeles', 'news', 'nbclosangeles.com'],
   ['NBC News', 'news', 'nbcnews.com'],
   ['NDTV', 'news', 'ndtv.com'],
@@ -129,9 +133,11 @@ const KNOWN: readonly (readonly [string, OutletKind, ...string[]])[] = [
   ['The Jerusalem Post', 'news', 'jpost.com'],
   ['The Kyiv Independent', 'news', 'kyivindependent.com'],
   ['The Moscow Times', 'news', 'themoscowtimes.com'],
+  ['The National (UAE)', 'news', 'thenationalnews.com'],
   ['The National Law Review', 'news', 'natlawreview.com'],
   ['The New York Times', 'news', 'nytimes.com'],
   ['The Next Web', 'news', 'thenextweb.com'],
+  ['ThePrint', 'news', 'theprint.in'],
   ['The Star (Malaysia)', 'news', 'thestar.com.my'],
   ['The Straits Times', 'news', 'straitstimes.com'],
   ['The Sydney Morning Herald', 'news', 'smh.com.au'],
@@ -175,6 +181,7 @@ const KNOWN: readonly (readonly [string, OutletKind, ...string[]])[] = [
   ['NATO', 'official', 'nato.int'],
   ['OECD', 'official', 'oecd.org'],
   ['OPEC', 'official', 'opec.org'],
+  ['Parliament of Australia', 'official', 'aph.gov.au'],
   ['The White House', 'official', 'whitehouse.gov'],
   ['UK Government', 'official', 'gov.uk'],
   ['UN Climate Change', 'official', 'unfccc.int'],
@@ -201,8 +208,10 @@ const KNOWN: readonly (readonly [string, OutletKind, ...string[]])[] = [
   ['World Trade Organization', 'official', 'wto.org'],
 
   // Reference works, museums and archives.
+  ['1914-1918-online (International Encyclopedia of the First World War)', 'reference', '1914-1918-online.net'],
   ['American Presidency Project', 'reference', 'presidency.ucsb.edu'],
   ['Anne Frank House', 'reference', 'annefrank.org'],
+  ['Auschwitz-Birkenau State Museum', 'reference', 'auschwitz.org'],
   ['Australian War Memorial', 'reference', 'awm.gov.au'],
   ['Britannica', 'reference', 'britannica.com'],
   ['Columbia University Libraries', 'reference', 'library.columbia.edu'],
@@ -216,6 +225,7 @@ const KNOWN: readonly (readonly [string, OutletKind, ...string[]])[] = [
   ['National Army Museum', 'reference', 'nam.ac.uk'],
   ['National Security Archive', 'reference', 'nsarchive.gwu.edu', 'nsarchive2.gwu.edu'],
   ['National WWI Museum and Memorial', 'reference', 'theworldwar.org'],
+  ['NZHistory (New Zealand Ministry for Culture and Heritage)', 'reference', 'nzhistory.govt.nz'],
   ['Office of the Historian, US State Department', 'reference', 'history.state.gov'],
   ['PA-X Peace Agreements Database', 'reference', 'peaceagreements.org'],
   ['Smithsonian', 'reference', 'si.edu', 'smithsonianmag.com'],
@@ -226,6 +236,7 @@ const KNOWN: readonly (readonly [string, OutletKind, ...string[]])[] = [
   ['US Holocaust Memorial Museum', 'reference', 'ushmm.org'],
   ['US National Archives', 'reference', 'archives.gov'],
   ['Verdun Memorial', 'reference', 'memorial-verdun.fr'],
+  ['World History Encyclopedia', 'reference', 'worldhistory.org'],
 
   // Universities, research institutes and think tanks.
   ['Arms Control Association', 'research', 'armscontrol.org'],
@@ -249,6 +260,8 @@ const KNOWN: readonly (readonly [string, OutletKind, ...string[]])[] = [
   ['Security Council Report', 'research', 'securitycouncilreport.org'],
   ['SIPRI', 'research', 'sipri.org'],
   ['Tax Foundation', 'research', 'taxfoundation.org'],
+  ['The Open University', 'research', 'open.edu'],
+  ['US Institute of Peace', 'research', 'usip.org'],
 
   // Non-profits and campaign groups.
   ['Amnesty International', 'group', 'amnesty.org'],
@@ -276,6 +289,7 @@ const KNOWN: readonly (readonly [string, OutletKind, ...string[]])[] = [
   ['Gibson Dunn', 'other', 'gibsondunn.com'],
   ['Lewis Silkin', 'other', 'lewissilkin.com'],
   ['Renaissance Capital', 'other', 'renaissancecapital.com'],
+  ['Warfare History Network', 'other', 'warfarehistorynetwork.com'],
 ];
 
 const BY_SITE = new Map<string, Outlet>();

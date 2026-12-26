@@ -274,7 +274,10 @@
         {
           "date": "2026-03-11",
           "text": "IEA members agreed on 11 March 2026 to make 400 million barrels of emergency oil stocks available. The IEA called it the largest such release in its history.",
-          "sourceUrl": "https://www.iea.org/news/iea-member-countries-to-carry-out-largest-ever-oil-stock-release-amid-market-disruptions-from-middle-east-conflict"
+          "sourceUrl": "https://www.iea.org/news/iea-member-countries-to-carry-out-largest-ever-oil-stock-release-amid-market-disruptions-from-middle-east-conflict",
+          "otherSourceUrls": [
+            "https://www.al-monitor.com/originals/2026/03/iea-says-members-release-400-mn-barrels-oil-reserves"
+          ]
         },
         {
           "date": "2026-07-23",

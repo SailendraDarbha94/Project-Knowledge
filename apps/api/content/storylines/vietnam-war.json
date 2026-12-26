@@ -289,7 +289,10 @@
         {
           "date": "1973-03-29",
           "text": "The last US troops leave Vietnam.",
-          "sourceUrl": "https://visit.archives.gov/whats-on/explore-exhibits/episode-11-paris-peace-accords"
+          "sourceUrl": "https://visit.archives.gov/whats-on/explore-exhibits/episode-11-paris-peace-accords",
+          "otherSourceUrls": [
+            "https://www.history.com/this-day-in-history/march-29/u-s-withdraws-from-vietnam"
+          ]
         }
       ],
       "media": [

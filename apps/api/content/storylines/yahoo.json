@@ -201,7 +201,10 @@
         {
           "date": "2021-05-03",
           "text": "Verizon announced it would sell its media group, which included Yahoo and AOL, to the private equity firm Apollo Global Management for $5 billion.",
-          "sourceUrl": "https://www.cnbc.com/2021/05/03/verizon-sells-yahoo-and-aol-businesses-to-apollo-for-5-billion.html"
+          "sourceUrl": "https://www.cnbc.com/2021/05/03/verizon-sells-yahoo-and-aol-businesses-to-apollo-for-5-billion.html",
+          "otherSourceUrls": [
+            "https://www.pbs.org/newshour/nation/verizon-sells-yahoo-and-aol-for-5-billion"
+          ]
         },
         {
           "date": "2021-09-01",

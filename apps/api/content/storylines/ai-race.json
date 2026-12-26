@@ -72,7 +72,10 @@
         {
           "date": "2022-11-30",
           "text": "OpenAI released ChatGPT as a free research preview. It described the system as a model that talks in a conversational way, fine-tuned from its GPT-3.5 series.",
-          "sourceUrl": "https://openai.com/index/chatgpt/"
+          "sourceUrl": "https://openai.com/index/chatgpt/",
+          "otherSourceUrls": [
+            "https://www.history.com/this-day-in-history/november-30/chatgpt-released-openai"
+          ]
         },
         {
           "date": "2023-01-23",
