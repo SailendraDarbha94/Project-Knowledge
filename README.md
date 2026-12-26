@@ -298,6 +298,37 @@ day are.
 or with the website hosted somewhere else than the API, name those machines there. Until
 then all their visitors count as one address and share its 600 requests.
 
+## Sources and trust
+
+Every entry says where it comes from and how widely it is sourced, on the website and in
+the app.
+
+- **In an entry**, each point links to the pages it rests on, under the name of whoever
+  published them ("Al Jazeera", not `aljazeera.com`). A "Sources" panel lists every
+  outlet the entry draws on, what kind of place it is (news organisation, government or
+  international body, reference work, a company's own pages, and so on), how many of the
+  points lean on it, and its pages. The same panel says whether a person has checked the
+  entry against those pages.
+- **A three-bar meter** beside the entry's date, and beside each entry in a storyline's
+  list, says how many separate outlets it draws on: one bar for one outlet, two for two
+  or three, three for four or more. It shows a thinly sourced entry before it is opened.
+- **Outlets are counted, not pages.** Two pages from one publisher are one voice:
+  `about.fb.com` and `investor.atmeta.com` are both Meta. The panel warns when
+  everything rests on one outlet, on Wikipedia alone, or on companies speaking for
+  themselves.
+- **"3 outlets agree"** appears on a point that names more than one outlet for the same
+  fact. A point carries those in `otherSourceUrls`, beside the `sourceUrl` it rests on.
+  The storylines drafted so far have one source for each point, so today agreement
+  shows for an entry as a whole and not yet point by point; the brief for drafting and
+  fact-checking agents now asks for second sources.
+
+The meter counts and names. It does not say that a page is right, or that it says what
+the point claims: that is what review is for (below).
+
+The outlets known by name are a list in `packages/shared/src/sources.ts`. An address
+that is not on it still counts, under its site's name; add a line there to give it a
+name and a kind.
+
 ## Content
 
 The storylines are JSON files under `apps/api/content/storylines`, one per storyline,
@@ -306,7 +337,8 @@ AI research agents working from the brief in
 [apps/api/content/README.md](apps/api/content/README.md), which also describes the file
 format. The rules a draft must meet are checked by `check.mjs`: every point has a source,
 at least four different websites per storyline, at most a quarter of the points from
-Wikipedia, dates in order.
+Wikipedia, dates in order, and any second source of a point from a different outlet
+than its first.
 
 Each storyline file names the one realm it lives in (`realm`), from the list `REALMS` in
 `packages/shared`. Tags say what a node is about and never repeat a realm.

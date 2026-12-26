@@ -105,6 +105,41 @@ Rules the loader enforces (`toContent`) or the service assumes:
   holds (a storyline's nodes, the storylines under a tag) are worked out once, when the
   content is loaded.
 
+### Sources and outlets (built 26 December 2026)
+
+A point names the page it rests on (`sourceUrl`) and may name up to four more that say
+the same (`otherSourceUrls`). Everything a reader is shown about sourcing is worked out
+from those addresses by `packages/shared/src/sources.ts`, which the API, the website and
+the app all use, so the three cannot disagree:
+
+- **An outlet is a publisher, not a website.** A list there maps sites to outlets, each
+  with a name and one of eight kinds. A site covers everything under it and the longest
+  match wins, so `news.un.org` and `treaties.un.org` are one outlet, while
+  `history.state.gov` is its own. An address on no list is still an outlet, named by its
+  site; what its address says (`.gov`, `.mil`, `.int`, `.edu`, `.ac.uk`) sets its kind.
+- **An entry's count is of separate outlets** across its points. The meter has three
+  steps: one outlet, two or three, four or more. Media links are not counted: they are
+  further reading, not what a point rests on.
+- **A point's agreement is the number of separate outlets among its own sources.** Two
+  pages of one outlet are one voice. `check.mjs` refuses a second source from an outlet
+  the point already cites.
+- **Cautions are facts, not scores**: points without a source, everything from one
+  outlet, everything from Wikipedia, every outlet a company speaking for itself.
+
+An entry's detail carries its points, so the website and the app work the sourcing out
+themselves. Lists cannot, so every node summary of a public storyline carries
+`outletCount`, counted by the API once for each stored node. Summaries of entries a
+person wrote on their own tree carry none: their sources are private to the tree and
+are read with the entry.
+
+What this does not do. It never opens a page, so it cannot tell that a page supports a
+point, or that two outlets are independent rather than one repeating the other: the
+brief asks agents not to list a syndicated copy, and review is where a person checks.
+The names and kinds are a hand-kept list. Forms for people ("Add new info", "Suggest
+edit", written entries) still take one source for each point. A reviewed node's
+fingerprint includes its other sources, so adding one voids the review; a point with
+one source fingerprints as it always did.
+
 ### How it is stored
 
 In Firestore, or in memory during development (`DATABASE`). The layout is the same
@@ -114,7 +149,7 @@ idea in both:
 | --- | --- |
 | `meta/content` | Every storyline's revision (a fingerprint of its content), the tag names and all the influences. The one document that says whether anything changed |
 | `storylines/{slug}` | A storyline's own fields, its realm among them. One stored before realms existed has none and is read as living in no realm |
-| `storylines/{slug}/nodes/{0001}` | One node: headline, dates, points with their sources, media, tags, provenance |
+| `storylines/{slug}/nodes/{0001}` | One node: headline, dates, points with their sources (`otherSourceUrls` only on a point that has more than one), media, tags, provenance |
 | `users/{firebase uid}` | An account: handle, trust points, "email confirmed", branch order and sparkles preferences, the account ids it blocked, and since when and why it is suspended, if it is |
 | `handles/{handle}` | Who holds a handle. Firestore has no "must be unique" rule; a handle is unique because claiming it means creating this document, in a transaction that first checks it is not there |
 | `deletedSignIns/{firebase uid}` | When that sign-in's account was deleted, and nothing else. Cleared by a later deletion once it is a day old |
