@@ -8,6 +8,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Group } from 'three';
 import { useNodeOrder, useSparkles } from '@/components/account/AccountProvider';
+import { Snapshot } from '@/components/share/Snapshot';
 import { Backdrop } from './Backdrop';
 import { CameraRig } from './CameraRig';
 import { FramePacer } from './FramePacer';
@@ -72,6 +73,7 @@ export default function Scene({ tree }: { tree: TreeSnapshot }) {
         gl={{ antialias: false, powerPreference: 'high-performance' }}
       >
         <FramePacer low={power.low} setting={power.setting} />
+        <Snapshot />
         <Backdrop />
         <WorldTree
           layout={layout}

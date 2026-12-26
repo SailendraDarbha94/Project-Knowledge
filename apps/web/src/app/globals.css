@@ -1358,6 +1358,124 @@ button {
   background: rgba(255, 207, 122, 0.1);
 }
 
+/* The share button and the account button stay side by side, also where the header stacks. */
+.hud__buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Opens "Share this view". An icon; it spells itself out where the header has the room. */
+.share-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  min-width: 30px;
+  justify-content: center;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(4, 6, 16, 0.55);
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  color: var(--color-mute);
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.share-button:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+  color: var(--color-ink);
+}
+
+.share-button span {
+  display: none;
+}
+
+@media (min-width: 1440px) {
+  .share-button {
+    padding: 0 13px 0 11px;
+  }
+
+  .share-button span {
+    display: inline;
+  }
+}
+
+/* "Share this view": the link, and a picture of the tree as it stands. */
+.share-view__link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+
+.share-view__link label {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: var(--color-mute);
+}
+
+.share-view__link input {
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
+.share-view__link button,
+.share-view__actions button,
+.share-view__actions a {
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 207, 122, 0.45);
+  border-radius: 999px;
+  font-size: 13px;
+  color: #fff3d6;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+
+.share-view__link button:hover,
+.share-view__actions button:hover,
+.share-view__actions a:hover {
+  border-color: rgba(255, 207, 122, 0.85);
+  background: rgba(255, 207, 122, 0.1);
+}
+
+.share-view__picture {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--color-void);
+}
+
+.share-view__picture img {
+  display: block;
+  width: 100%;
+  /* A tall picture, as a phone takes, must leave the buttons under it in reach. */
+  max-height: 42vh;
+  object-fit: contain;
+}
+
+.share-view__picture figcaption {
+  padding: 34px 18px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-mute);
+}
+
+.share-view__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* Holds the button's place until the browser knows who is signed in. */
 .account-button[data-pending] {
   visibility: hidden;
