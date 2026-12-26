@@ -17,7 +17,11 @@
         {
           "date": "1976-04-01",
           "text": "Apple Computer Company is founded as a partnership. The Computer History Museum lists this as the founding date.",
-          "sourceUrl": "https://computerhistory.org/apple-timeline/"
+          "sourceUrl": "https://computerhistory.org/apple-timeline/",
+          "otherSourceUrls": [
+            "https://fortune.com/2016/04/01/a-look-back-at-40-years-of-apple/",
+            "https://www.mprnews.org/story/2011/08/24/chronology-steve-jobs-apple"
+          ]
         },
         {
           "date": "1977-04-16",
@@ -59,7 +63,10 @@
         {
           "date": "1996-12-20",
           "text": "Apple announces it will buy NeXT for $429 million and 1.5 million Apple shares, according to Wikipedia. The deal brings Jobs back to the company he left.",
-          "sourceUrl": "https://en.wikipedia.org/wiki/History_of_Apple"
+          "sourceUrl": "https://en.wikipedia.org/wiki/History_of_Apple",
+          "otherSourceUrls": [
+            "https://www.cultofmac.com/apple-history/apple-buys-next"
+          ]
         },
         {
           "date": null,
@@ -106,7 +113,11 @@
         {
           "date": "2001-10-23",
           "text": "Apple announces the iPod, a music player with a 5GB hard drive that holds about 1,000 songs. It costs $399 in the US and goes on sale on 10 November.",
-          "sourceUrl": "https://www.apple.com/newsroom/2001/10/23Apple-Presents-iPod/"
+          "sourceUrl": "https://www.apple.com/newsroom/2001/10/23Apple-Presents-iPod/",
+          "otherSourceUrls": [
+            "https://www.history.com/this-day-in-history/october-23/first-ipod",
+            "https://www.eweek.com/apple/apple-debuts-audio-player/"
+          ]
         },
         {
           "date": null,
@@ -133,12 +144,18 @@
         {
           "date": "2007-01-09",
           "text": "At Macworld in San Francisco, Apple introduces the iPhone, which combines a phone, a widescreen iPod and an internet device. Prices are announced at $499 for 4GB and $599 for 8GB.",
-          "sourceUrl": "https://apple.com/newsroom/2007/01/09Apple-Reinvents-the-Phone-with-iPhone/"
+          "sourceUrl": "https://apple.com/newsroom/2007/01/09Apple-Reinvents-the-Phone-with-iPhone/",
+          "otherSourceUrls": [
+            "https://www.history.com/this-day-in-history/january-9/steve-jobs-debuts-the-iphone"
+          ]
         },
         {
           "date": "2007-06-29",
           "text": "The iPhone goes on sale in the United States.",
-          "sourceUrl": "https://computerhistory.org/apple-timeline/"
+          "sourceUrl": "https://computerhistory.org/apple-timeline/",
+          "otherSourceUrls": [
+            "https://www.history.com/this-day-in-history/january-9/steve-jobs-debuts-the-iphone"
+          ]
         },
         {
           "date": "2008-07-10",
@@ -226,7 +243,10 @@
         {
           "date": "2025-04-30",
           "text": "In the Epic Games case, a US court finds Apple broke a 2021 order that let developers link to outside payment methods. It bars Apple from charging commission on purchases made outside an app.",
-          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0000320193/000032019326000026/aapl-20260926.htm"
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0000320193/000032019326000026/aapl-20260926.htm",
+          "otherSourceUrls": [
+            "https://ipwatchdog.com/2026/06/30/high-court-grants-cert-in-apples-challenge-to-ninth-circuit-contempt-ruling-in-app-store-dispute/"
+          ]
         },
         {
           "date": "2025-12-11",
@@ -241,7 +261,10 @@
         {
           "date": "2026-06-30",
           "text": "The Supreme Court agrees to review the legal standard for civil contempt in the Epic case, after Apple's petition of 21 May 2026.",
-          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0000320193/000032019326000026/aapl-20260926.htm"
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/0000320193/000032019326000026/aapl-20260926.htm",
+          "otherSourceUrls": [
+            "https://ipwatchdog.com/2026/06/30/high-court-grants-cert-in-apples-challenge-to-ninth-circuit-contempt-ruling-in-app-store-dispute/"
+          ]
         }
       ],
       "media": []
