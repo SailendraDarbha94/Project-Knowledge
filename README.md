@@ -155,8 +155,9 @@ Google Play, which asks for one.
 
 Removed at once: the account with its handle and settings, the person's own trees with
 what they wrote on them, the ones they published, their likes and comments, the suggestions
-they sent, the reports they made or that were made about them, and the sign-in at Firebase
-with its email address and password.
+they sent, the reports they made or that were made about them, the list of storylines they
+follow with their choice of a digest, and the sign-in at Firebase with its email address
+and password.
 The trees are then gone for the people they were shared with too.
 What stays is a note in Firestore (`deletedSignIns`) with the sign-in's id and the time.
 It keeps a phone or tab that is still signed in from bringing the account back, and is
@@ -244,6 +245,52 @@ needs setting up for it: the collections appear on first use, and no index is ne
 **Take legal advice before you let strangers publish.** Anybody could then write something
 about a real person on your site, and you would have to answer for how you deal with it.
 
+## Following a storyline
+
+A signed-in reader can follow up to 50 public storylines with "Follow" on a storyline's
+panel, on the website and in the app. Who follows what is private. A storyline shows only
+how many people follow it: the number that used to be labelled "Watching", which now counts
+something.
+
+- **A notice when it grows.** The next time they open the site or the app, or come back to
+  it after five minutes away, a card says which storylines grew and by how much: new
+  entries, and new points on older ones. Opening the storyline or the list counts as having
+  seen it. There is no push notification.
+- **Following** lists what they follow, the storylines that grew first, with each new entry
+  and each entry that gained points: `/following` on the website and a "Following" tab in
+  the app, both there once they follow something.
+- **A digest by email**, off until they choose it on that page: daily, or weekly on
+  Mondays, at 8:00 in the morning by the clock of the device they chose it on. It lists
+  what grew since the last one. None is sent when nothing grew, or when they already saw it
+  on the site. It goes only to a confirmed address, and each one ends with a link that
+  stops them without signing in (`/digest/stop`).
+
+**Digests are emailed only once the API has a mail server**, the same three settings as for
+invitations: `SMTP_URL`, `MAIL_FROM` and `SITE_URL` ([Your own trees](#your-own-trees)).
+Until then the choice is kept and the page says that nothing is sent. The API keeps no copy
+of anybody's address: it asks Firebase for it each time, so it needs the service-account
+key ([Database](#database), step 2), as deleting an account does.
+
+Two things to know before relying on it:
+
+- **A storyline has "grown" when it has more entries than at the reader's last look, or an
+  entry has more points.** A correction that only changes a text is not growth.
+- **Nothing on the site makes a public storyline grow yet.** Readers' suggestions are stored
+  and not merged, so a storyline changes only when you edit its file under
+  `apps/api/content` and run `db:seed`. The content rules allow 8 entries in a file, and
+  all 13 storylines have 8, so until those rules change or merging is built, what followers
+  hear about is new points.
+
+The API process sends the digests itself and looks every ten minutes. One that is not
+running at 8:00 sends when it next runs.
+
+Tried on 26 December 2026 with an account on the Auth and Firestore emulators, on the
+website and in the app's browser preview: following, the card, the list, the digest sent to
+a stand-in mail server on the same machine, and its stop link. The storylines were grown by
+a script, past the 8 entries the files allow. **Not tried against the real Firebase
+project, a real mail server or on a phone.** Nothing needs setting up in Firestore: the
+`follows` collection appears on first use and needs no index.
+
 ## Reports and moderators
 
 A moderator decides about what people report. Name yourself one: in the Firebase console,
@@ -286,8 +333,9 @@ The API limits how often things may be done, and answers 429 with how long to wa
 limit is in one table, `apps/api/src/limits/limits.ts`: 600 requests a minute from one
 network address, 240 a minute and 5,000 a day from one account, 60 changes a minute and
 1,000 a day, and tighter ones for sharing (30 an hour), inviting by email address (20 a day,
-3 of them to the same address), liking (120 an hour), commenting (20 an hour), and
-publishing, reporting and proposing (10 an hour each). Signing in happens at Firebase, which
+3 of them to the same address), liking and following (120 an hour each), commenting (20 an
+hour), publishing, reporting and proposing (10 an hour each), and the link that stops the
+digests (30 an hour from one address). Signing in happens at Firebase, which
 has its own.
 
 The counts are kept in the API's memory, so a restart forgets them and two servers count
@@ -370,8 +418,8 @@ mobile app reads `apps/mobile/.env`, and borrows the website's sign-in settings.
 | `CONTENT_SET` | api | `drafts` | What is held in memory, and what `db:seed` writes to Firestore: `drafts` for the AI-drafted storylines, `demo` for the invented fixture the tests use |
 | `PORT`, `HOST` | api | `4000`, `0.0.0.0` | Listen address |
 | `WEB_ORIGINS` | api | empty | Comma-separated origins allowed to call the API directly from a browser. Empty allows any localhost port in development and none in production. The website itself needs no entry |
-| `SITE_URL` | api | unset | Where the website is, such as `https://example.com`: for the link in an invitation |
-| `SMTP_URL` | api | unset | The mail server that invitations go out through, with its name and password: `smtps://name:password@smtp.example.com:465`. A secret. Special characters in the password must be percent-encoded. Needs `SITE_URL` and `MAIL_FROM`. Unset, no email is sent |
+| `SITE_URL` | api | unset | Where the website is, such as `https://example.com`: for the links in an invitation and in a digest |
+| `SMTP_URL` | api | unset | The mail server that invitations and digests go out through, with its name and password: `smtps://name:password@smtp.example.com:465`. A secret. Special characters in the password must be percent-encoded. Needs `SITE_URL` and `MAIL_FROM`. Unset, no email is sent |
 | `MAIL_FROM` | api | unset | Who that email comes from, such as `Yggdrasil <hello@example.com>`. Use an address your mail provider lets you send from |
 | `MODERATORS` | api | empty | Who decides about reports: comma-separated Firebase user ids, from the **User UID** column under Authentication in the Firebase console ([Reports and moderators](#reports-and-moderators)) |
 | `TRUSTED_PROXIES` | api | `loopback,linklocal,uniquelocal` | The machines whose word is taken for a visitor's address: load balancers and the website's own server, as addresses, networks or those three names for private networks. What these machines ask themselves is not limited by address ([Rate limits](#rate-limits)) |

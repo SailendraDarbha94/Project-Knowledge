@@ -96,8 +96,12 @@ function Digest({ follows }: { follows: FollowList }) {
   const { account } = useAccount();
   const { chooseDigest } = useFollows();
   const task = useTask();
-  const { frequency, nextAt } = follows.digest;
+  const { frequency, timeZone, nextAt } = follows.digest;
   const confirmed = account.status === 'signedIn' && account.emailVerified;
+  const due = nextAt ? new Date(nextAt) : null;
+  // Chosen on a device that keeps another clock: its morning is not this one's. Told by
+  // the hour and not by the zone's name, of which one place can have two.
+  const elsewhere = due !== null && (due.getHours() !== DIGEST_HOUR || due.getMinutes() !== 0);
 
   return (
     <>
@@ -135,10 +139,22 @@ function Digest({ follows }: { follows: FollowList }) {
           confirmation email sent again.
         </p>
       )}
-      {frequency !== 'off' && follows.mail && confirmed && nextAt && (
+      {frequency !== 'off' && follows.mail && confirmed && due && (
         <p className="desk__lead" role="status">
-          The next one is due on {dueFormat.format(new Date(nextAt))}, if something has grown by
-          then.
+          The next one is due on {dueFormat.format(due)}, if something has grown by then.
+        </p>
+      )}
+      {elsewhere && (
+        <p className="account__note" role="status">
+          It was chosen on a device that keeps another clock, so it goes by the morning in{' '}
+          {timeZone}.{' '}
+          <button
+            type="button"
+            disabled={task.busy}
+            onClick={() => void task.run(() => chooseDigest(frequency))}
+          >
+            Go by this device’s clock
+          </button>
         </p>
       )}
     </>

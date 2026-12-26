@@ -157,7 +157,7 @@ export function digestMail({
           ]
         : []),
       `You get this ${frequency === 'daily' ? 'every morning' : 'on Monday mornings'} when ` +
-        'something you follow has grown, because you chose it in your account.\n' +
+        'something you follow has grown, because you chose it on the Following page.\n' +
         `Change how often, or what you follow: ${site}/following\n` +
         `Stop these emails: ${site}/digest/stop?key=${key}`,
     ].join('\n\n'),

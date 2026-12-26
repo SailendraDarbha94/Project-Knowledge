@@ -35,9 +35,10 @@ recommendations and designs that are **not built yet**, except where they say so
 | Personal trees, step 2: storylines a person writes, and sharing a tree by handle | Built (25 December 2026) in the API, the website and the mobile app. 16 API tests, and storage tests that also pass against the Firestore emulator. Walked through with two accounts, on the website and in the app at phone size, against the Auth emulator with data in memory: writing, changing and deleting storylines and entries, linking what led to one, sharing, reading what is shared, reporting, leaving, and what is left on screen after signing out. **Not tried against the real Firestore or on a phone.** Section 10 has the detail |
 | Personal trees, step 3: inviting somebody by email address, and telling people what was shared with them | Built (25 December 2026) in the API, the website and the mobile app. 21 API tests, and storage tests that also pass against the Firestore emulator. Walked through with several accounts, on the website and in the app at phone size, against the Auth emulator with data in memory and a stand-in mail server: inviting, the email, accepting, turning down, taking back, and the notices. **Not tried against the real Firestore, a real mail server or on a phone.** Section 10 has the detail |
 | Deleting an account | Built (25 December 2026) in the API, the website and the mobile app. 6 API tests, and storage tests that also pass against the Firestore emulator. Walked through in a browser on the website and in the app at phone size, against the Auth and Firestore emulators: a wrong password, the deletion, what is left in the database, a second tab and a second device that were still signed in, and signing up again with the same address. **Not tried against the real Firebase project or on a phone.** Section 6 has the design |
-| Reviewing and merging proposals, asking and answering, votes, watchers, bookmarks, trust changes, AI checks | **Not built.** Proposals pile up as `open` until review exists |
+| Reviewing and merging proposals, asking and answering, votes, bookmarks, trust changes, AI checks | **Not built.** Proposals pile up as `open` until review exists |
 | Rate limits, reports with a page for moderators, takedowns, suspending an account, blocking a person | Built (25 December 2026) in the API, the website and, except for the moderators' page, the mobile app. 22 API tests, and storage tests that also pass against the Firestore emulator. Walked through with three accounts against the Auth and Firestore emulators, on the website and in the app at phone size: reporting a tree, reading and taking it down, what its owner and its readers then see, suspending and reinstating, putting it back, blocking and unblocking. **Not tried against the real Firebase project or on a phone**, and the limits have not met real traffic. Signing in is limited by Firebase, not by this code. Section 10 has the detail |
 | Community tab: publishing a copy of a personal tree, browsing, likes and comments | Built (25 December 2026) in the API, the website and the mobile app. 15 API tests, and 11 storage tests that also pass against the Firestore emulator. Walked through with five accounts, on the website and in the app at phone size, against the Auth emulator with data in memory: publishing, publishing again, taking it back, browsing in both orders and by realm, reading a written storyline and its entries, liking, commenting, deleting a comment, reporting, blocking, a moderator taking down a tree and a comment, and what the author then sees. **Not tried against the real Firebase project or on a phone, and no legal advice has been taken yet.** Section 10 has the detail |
+| Following a storyline: a notice when it grows, and a daily or weekly digest by email | Built (26 December 2026) in the API, the website and the mobile app. 26 API tests, 5 in the app, and 8 storage tests that also pass against the Firestore emulator. Walked through with an account on the Auth and Firestore emulators, on the website and in the app at phone size: following and unfollowing, storylines grown by a script, the card, the list, the digest as it reached a stand-in mail server, and its stop link. **Not tried against the real Firebase project, a real mail server or on a phone. And nothing on the site grows a public storyline yet**: that takes `db:seed`, or merging proposals, which is not built. Section 10 has the detail |
 | Storage: in memory, or in Firestore (`DATABASE`) | Built. In memory: 20 tests. Firestore: 16 tests that run against its local emulator (`pnpm test:firestore`, which needs Java). On 4 December 2026 the tree and account tests also passed with the whole API on the emulator, and a storyline changed in the emulator showed on the running site about a minute later with no restart. The same day the 13 storylines were written to the real project's Firestore and the site was served from it. An account made by signing in was stored there and was still there after the API restarted. **Renaming a handle has not been tried on the real database.** Postgres, which this replaced that day, is gone |
 
 ### How a request flows
@@ -127,6 +128,8 @@ idea in both:
 | `communityLikes/{id}_{account id}` | One like |
 | `communityComments/{id}` | One comment: the published tree it is on, its writer's account id, the text, when, and since when and why it was taken down, if it was |
 | `decisions/{id}` | What a moderator decided, about what, why and when. Never changed, only added to |
+| `follows/{account id}` | The storylines one account follows: for each, since when, and how many points each of its entries had when the reader last looked and when the last digest went out. Also how often they want a digest, their time zone, when the next one is due, and the key of the link that stops them. One document per account, so the list costs one read |
+| `meta/followers` | How many accounts follow each storyline. Changed in the same transaction as a follow, and read by the API at start and every five minutes |
 | `limits/{account id}_{name}` | How much of one rate limit an account has used, for the limits that must survive a restart: so far inviting by email address |
 | `proposals/{id}` | A suggested change from "Add new info": author, storyline, the head node and its `updatedAt` at the time, the change itself, status. Read directly, never put in the content |
 
@@ -180,7 +183,7 @@ for it; the rest still needs that thought before it is built.
 | `users`, `handles` (built) | One document per account, named by its Firebase uid. Holds the handle, the trust balance and a copy of "email confirmed". Firebase Authentication holds identities and sessions, so nothing is stored for them |
 | `questions`, `answers` | Questions on a node and the replies to them. Today the demo fixture carries a few questions inside its nodes; real ones must not live there |
 | `votes` | One document per user per subject, named from both (`{uid}_{subject}`), so voting twice overwrites the first vote. Counters updated asynchronously |
-| `watches` | Watch list, capped per user. One document per user per storyline, named from both |
+| `watches` (built, as `follows`) | The storylines a reader follows, capped at 50. One document per account and not one per storyline, so that listing them is one read (section 10) |
 | `bookmarks` | Saved nodes, named the same way |
 | `node_revisions` | Immutable snapshot of a node's content after every accepted change. The node's own document holds the current one and a `revision` number |
 | `proposals` | A suggested change: edit node, add node, split node, merge nodes, add or reweight an influence, retag. Carries `base_revision` and a JSON patch |
@@ -258,8 +261,9 @@ into proposals once those exist.
 ### Watching
 
 The landing page stays one cached document for everyone. After it paints, the browser
-asks `/v1/me` (built, without a watch list yet) for the watch list and flies the camera to the first watched storyline's
-head. Personal data is never rendered into shared HTML.
+asks for what the reader follows (`/v1/me/follows`, built on 26 December 2026: section 10).
+Personal data is never rendered into shared HTML. Flying the camera to the first followed
+storyline's head, as first planned here, is not built: a card says what grew instead.
 
 ## 5. Scale and reliability
 
@@ -355,7 +359,8 @@ to wait in words a person can read, and carries `Retry-After`.
 published with their likes and comments, the person's own likes and comments, their trees
 with the entries written on them, their name from the trees others share with them, the
 invitations to their confirmed address, the reports they made and the ones about their
-trees, the decisions about them, their proposals, their kept rate limits, their place on
+trees, the decisions about them, their proposals, the list of what they follow (which takes
+them out of the follower counts), their kept rate limits, their place on
 other people's lists of blocked people, the account together with its handle, and the
 sign-in at Firebase.
 
@@ -542,6 +547,8 @@ day, because reaching 1914 from today takes many swipes.
 
 - A page for moderators. They decide on the website, which works at phone size.
 - Deep links, so that a shared address opens the app at a storyline or entry.
+- Push notifications. What grew on a followed storyline is on a card when the app is
+  opened, and in the digest email.
 - Store builds. Nothing is set up for them: no bundle identifiers, no EAS project, no
   icons beyond Expo's placeholders. A store build also needs the API hosted somewhere
   public (section 7), and its own `EXPO_PUBLIC_FIREBASE_*` values.
@@ -867,6 +874,75 @@ Not built:
 - Looking up everything one person published, and searching by title.
 - Pictures and videos on what people write, which wait for the rules on uploads (section 6).
 
+### Following a storyline (built)
+
+Built on 26 December 2026, in `apps/api/src/follows`, with `/following` and `/digest/stop`
+on the website and a "Following" tab in the app.
+
+| Route | Does |
+| --- | --- |
+| `GET /v1/me/follows` | What the caller follows, the storylines that grew first, each with the entries added and the entries that gained points since they last looked. Also their digest choice, and whether this server sends email at all |
+| `PUT` and `DELETE /v1/me/follows/{slug}` | Following a storyline, and stopping. Both answer with the whole list |
+| `POST /v1/me/follows/seen` | The caller has been told what grew on these storylines |
+| `PATCH /v1/me/follows/digest` | `off`, `daily` or `weekly`, with the caller's time zone |
+| `POST /v1/digests/stop?key=` | Stops the digests with the key from an email. No sign-in |
+
+- **What grew is worked out from a storyline's shape, not from a log.** Content carries no
+  time of change: an entry's id comes from its place, and its date is the day it was
+  drafted. So a follow keeps how many points each entry had when the reader last looked.
+  Entries beyond that list are new, and an entry with more points than it had has grown.
+  This is right as long as storylines only grow at the head, which is all that "Add new
+  info" proposes (section 4). An entry inserted in the middle would shift the rest and be
+  reported wrongly, and a text that is only corrected is not reported at all.
+- **One document per account**, as for trees. The list is one read, following is one
+  transaction, and the limit of 50 keeps the document small. It is never put in the
+  content, which is the same for everybody.
+- **The number of followers is public and the followers are not.** The counts sit in one
+  document, `meta/followers`, changed with `increment` in the transaction that follows or
+  unfollows. The API holds them in memory, adds its own changes at once and reads the
+  document again every five minutes, so a storyline's page costs no read for them. This is
+  the number the pages used to call "Watching", and "most followed" sorts by it. With
+  several API instances it can lag by five minutes.
+- **Only a public storyline that is not merged can be followed.** One that is withdrawn
+  later drops out of the list and stays in the record, in case it returns.
+- **The notice is fetched, not pushed.** Both clients ask after sign-in and when the reader
+  comes back after five minutes away, like the notice about shared trees. They show one
+  card at a time, and somebody sharing a tree comes first.
+- **A digest is due at 8:00 by the reader's own clock**, daily or on Mondays. The client
+  sends its time zone (`Asia/Kolkata`) with the choice and the API works out the next
+  morning there, summer time included. A timer in the API process looks every ten minutes
+  for records whose `dueAt` has passed (`where dueAt <= now`, which needs no index).
+- **Each one is claimed before it is sent**: a transaction moves `dueAt` to the next
+  morning and notes what is about to be mailed, and only then does the email go out. So two
+  API instances, or a crash, send it once or not at all, never twice.
+- **Mailing something does not mark it as seen.** The record keeps two shapes: what the
+  reader has seen and what the last digest covered. The next digest leaves out what either
+  covers, and the site goes on showing it as new until the reader looks.
+- **No address is stored.** The API asks Firebase for the account's confirmed address at
+  the moment of sending, and sends none to an unconfirmed one. That needs the service
+  account, as deleting an account does. Until `SMTP_URL`, `MAIL_FROM` and `SITE_URL` are
+  set the timer does not run.
+- **Stopping needs no sign-in, and opening the link stops nothing.** The key is the account
+  id and a random secret kept in the record. The email carries `List-Unsubscribe` and
+  `List-Unsubscribe-Post`, which lets a mail program stop them with one press; the link in
+  the text leads to a page with a button, because scanners open links by themselves. The
+  route is limited by address.
+- **The website's pages can trail the notice by a few minutes.** The card comes straight
+  from the API, which learns of new content within a minute; a storyline's page is cached
+  for a few minutes more.
+- **Reads and writes.** Opening the site signed in is one more read. A follow is one read
+  and two writes, a digest one read and one write per account that is due, and the timer's
+  query costs one read when nobody is.
+
+Not built:
+
+- Push notifications, and flying the camera to what grew.
+- A log of what changed and when. Without one a digest cannot say when something was
+  added, and cannot report a correction.
+- Following a tag, a realm, or a tree somebody wrote or published.
+- Bounce handling, and a count of how many digests went out. One provider's SMTP account
+  carries the invitations and the digests alike.
+
 ### Order of work
 
 1. Realms. **Built.**
@@ -879,3 +955,5 @@ Not built:
    proposals.
 6. Safety groundwork: rate limits, report queue, takedowns, blocking. **Built.**
 7. Community tab. **Built**, on the website and in the mobile app.
+8. Following a storyline, with a notice and a digest. **Built**, on the website and in the
+   mobile app.

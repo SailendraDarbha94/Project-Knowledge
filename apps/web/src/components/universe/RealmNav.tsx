@@ -19,7 +19,9 @@ import { useListing, useTree } from './TreeProvider';
  */
 export function RealmNav({ realms }: { realms: Realm[] }) {
   const listing = useListing();
-  const following = useFollows().listing;
+  const { listing: following, follows } = useFollows();
+  // The link to what they follow is only there once the browser knows that they follow something.
+  const linked = Boolean(follows?.items.length);
   const onScreen = useTree();
   const nav = useRef<HTMLElement>(null);
   // On a phone the row is wider than the screen; the one that is marked should be in view.
@@ -29,7 +31,7 @@ export function RealmNav({ realms }: { realms: Realm[] }) {
     if (row && marked) {
       row.scrollLeft = marked.offsetLeft - (row.clientWidth - marked.offsetWidth) / 2;
     }
-  }, [listing, following, onScreen]);
+  }, [listing, following, linked, onScreen]);
   if (realms.length === 0) return null;
   // The list of published trees is about none of them, and neither is what the reader follows.
   const tree = listing || following ? null : onScreen;
