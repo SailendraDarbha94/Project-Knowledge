@@ -117,7 +117,9 @@ const orbVertex = /* glsl */ `
     vec3 toCamera = normalize(-at.xyz);
     vec3 right = normalize(vec3(toCamera.z, 0.0, -toCamera.x));
     vec3 up = cross(toCamera, right);
-    float radius = shape.x * mix(1.0, ${SWOLLEN.orb}, lit.y) * pulse();
+    // An orb with no light left in it is not there: it dwindles to nothing
+    // instead of standing dark in front of what is behind it.
+    float radius = shape.x * mix(1.0, ${SWOLLEN.orb}, lit.y) * pulse() * smoothstep(0.0, 0.12, lit.x);
     at.xyz += radius * (position.x * right + position.y * up + position.z * toCamera);
     vColor = mix(tint, vec3(1.0), 0.55) * 1.7 * lit.x;
     gl_Position = projectionMatrix * at;

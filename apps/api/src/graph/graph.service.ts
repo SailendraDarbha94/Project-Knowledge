@@ -109,6 +109,10 @@ const ref = (index: ContentIndex, storyline: Storyline): BranchRef => ({
 const recent = (storyline: Storyline) =>
   storyline.nodes.slice(-TREE_NODES_PER_BRANCH).reverse();
 
+/** The day of a storyline's first entry. Entries are kept oldest first, but two may swap days. */
+const startOf = (nodes: readonly Pick<NodeSummary, 'occurredOn'>[]) =>
+  nodes.reduce((first, node) => (node.occurredOn < first ? node.occurredOn : first), nodes[0].occurredOn);
+
 function sortValue(storyline: Storyline, sort: BranchSort, watchers: number): number {
   if (sort === 'entries') return storyline.nodes.length;
   if (sort === 'watchers') return watchers;
@@ -270,6 +274,7 @@ export class GraphService {
             .slice(-TREE_NODES_PER_BRANCH)
             .reverse()
             .map(({ causes: _causes, ...node }) => node),
+          startedOn: startOf(storyline.nodes),
         }),
       ),
     ];
@@ -411,6 +416,7 @@ export class GraphService {
         ...this.stats(index, storyline),
         attachToNodeId,
         nodes: recent(storyline).map(summary),
+        startedOn: startOf(storyline.nodes),
       })),
       influences: index.influences
         .filter((influence) => shown.has(influence.fromNodeId) && shown.has(influence.toNodeId))

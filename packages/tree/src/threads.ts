@@ -5,8 +5,9 @@
  * Drawn one by one, each costs the processor a round of preparation that has
  * nothing to do with its size, and that round is what a phone is slow at. So
  * the tubes are joined into one shape. What tells them apart travels with
- * their points (colour, seed, direction); the one thing that changes, how
- * brightly each burns, is a short list the shader looks up.
+ * their points (colour, seed, direction); the two things that change, how
+ * brightly each burns and how much of it there is, are a short list the
+ * shader looks up.
  */
 import {
   AdditiveBlending,
@@ -24,30 +25,53 @@ import {
 import { Fade } from './fade.js';
 
 /**
- * How many threads go into one shape. The list of brightnesses takes one slot
- * each out of the 256 that every phone is sure to have. A tree with more
- * threads, as a reader's own can have, is drawn as two shapes or three.
+ * How many threads go into one shape. The list the shader looks up takes one
+ * slot each out of the 256 that every phone is sure to have: a thread's
+ * brightness and its reach travel as one pair for that reason. A tree with
+ * more threads, as a reader's own can have, is drawn as two shapes or three.
  */
 const BATCH = 128;
 
 /** How quickly a thread brightens or dims. */
 const RATE = 4;
+/** How quickly a thread grows toward the length it should have, or draws back to it. */
+const GROW_RATE = 4;
+/**
+ * A thread thins out to nothing over this much of its length before the point
+ * it has grown to. A whole thread is told to reach this much past its end, so
+ * that its last stretch is as bright as the rest.
+ */
+const SOFT = 0.05;
 
 const THREAD_SIDES = 6;
 /** The light needs an even outline rather than a sharp one, being so much wider. */
 const LIGHT_SIDES = 8;
 
-const threadVertex = /* glsl */ `
-  uniform float uLevels[${BATCH}];
+/** Shared by both shaders: each thread's brightness (x) and how far along its curve it reaches (y). */
+const threadHead = /* glsl */ `
+  uniform vec2 uThreads[${BATCH}];
   attribute float along;
+  attribute float arc;
   attribute float thread;
   attribute vec3 tint;
   attribute vec3 flow;
+  // How far a point lies past where its thread has grown to. Nothing is
+  // drawn where that is more than nothing.
+  varying float vBeyond;
+`;
+
+/** 1 along a thread, falling to 0 at the point it has grown to. */
+const grown = /* glsl */ `(1.0 - smoothstep(${(-SOFT).toFixed(3)}, 0.0, vBeyond))`;
+
+const threadVertex = /* glsl */ `
+  ${threadHead}
   varying vec4 vTint;
   varying vec4 vFlow;
   void main() {
-    vTint = vec4(tint, uLevels[int(thread + 0.5)]);
+    vec2 state = uThreads[int(thread + 0.5)];
+    vTint = vec4(tint, state.x);
     vFlow = vec4(along, flow);
+    vBeyond = arc - state.y;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
@@ -56,8 +80,11 @@ const threadFragment = /* glsl */ `
   uniform float uTime;
   varying vec4 vTint;
   varying vec4 vFlow;
+  varying float vBeyond;
 
   void main() {
+    // A thread is solid: what is left of it past its end would hide what lies behind.
+    if (vBeyond > -0.001) discard;
     float along = vFlow.x;
     float seed = vFlow.y;
     float tipFade = vFlow.w;
@@ -68,26 +95,24 @@ const threadFragment = /* glsl */ `
     float pulse = smoothstep(0.96, 1.0, fract(along * 1.5 - travel * 0.08 + seed * 0.137));
     float body = mix(1.0, 0.15 + 0.85 * (1.0 - smoothstep(0.8, 1.0, along)), tipFade);
     vec3 color = vTint.rgb * (0.7 + 0.4 * ripple) + vec3(pulse);
-    gl_FragColor = vec4(color * vTint.a * body, 1.0);
+    gl_FragColor = vec4(color * vTint.a * body * ${grown}, 1.0);
     #include <colorspace_fragment>
   }
 `;
 
 const lightVertex = /* glsl */ `
-  uniform float uLevels[${BATCH}];
-  attribute float along;
-  attribute float thread;
-  attribute vec3 tint;
-  attribute vec3 flow;
+  ${threadHead}
   varying vec3 vTint;
   varying vec2 vAlong;
   varying vec3 vNormal;
   varying vec3 vToCamera;
   void main() {
     // A dimmed thread gives off next to no light: it falls away faster than the thread does.
-    float level = uLevels[int(thread + 0.5)];
+    vec2 state = uThreads[int(thread + 0.5)];
+    float level = state.x;
     vTint = tint * 0.3 * level * min(level, 1.0);
     vAlong = vec2(along, flow.z);
+    vBeyond = arc - state.y;
     vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
     vNormal = normalMatrix * normal;
     vToCamera = -viewPosition.xyz;
@@ -100,6 +125,7 @@ const lightFragment = /* glsl */ `
   varying vec2 vAlong;
   varying vec3 vNormal;
   varying vec3 vToCamera;
+  varying float vBeyond;
 
   void main() {
     // Brightest where the tube faces the camera, fading to nothing at its
@@ -107,7 +133,8 @@ const lightFragment = /* glsl */ `
     float facing = abs(dot(normalize(vNormal), normalize(vToCamera)));
     float halo = pow(facing, 2.6);
     float body = mix(1.0, 0.15 + 0.85 * (1.0 - smoothstep(0.8, 1.0, vAlong.x)), vAlong.y);
-    gl_FragColor = vec4(vTint * halo * body, 1.0);
+    // The light is added to what is behind it, so where there is none it need not be cut away.
+    gl_FragColor = vec4(vTint * halo * body * ${grown}, 1.0);
     #include <colorspace_fragment>
   }
 `;
@@ -171,6 +198,7 @@ export function joinTubes(tubes: readonly Tube[], sides: number, normals: boolea
   const position = new Float32Array(count * 3);
   const normal = normals ? new Float32Array(count * 3) : null;
   const along = new Float32Array(count);
+  const arc = new Float32Array(count);
   const thread = new Float32Array(count);
   const tint = new Float32Array(count * 3);
   const flow = new Float32Array(count * 3);
@@ -227,6 +255,7 @@ export function joinTubes(tubes: readonly Tube[], sides: number, normals: boolea
           normal[at + 2] = z;
         }
         along[vertex] = t;
+        arc[vertex] = MathUtils.lerp(from, 1, t);
         thread[vertex] = slot;
         tint[at] = color.r;
         tint[at + 1] = color.g;
@@ -255,6 +284,7 @@ export function joinTubes(tubes: readonly Tube[], sides: number, normals: boolea
   geometry.setAttribute('position', new BufferAttribute(position, 3));
   if (normal) geometry.setAttribute('normal', new BufferAttribute(normal, 3));
   geometry.setAttribute('along', new BufferAttribute(along, 1));
+  geometry.setAttribute('arc', new BufferAttribute(arc, 1));
   geometry.setAttribute('thread', new BufferAttribute(thread, 1));
   geometry.setAttribute('tint', new BufferAttribute(tint, 3));
   geometry.setAttribute('flow', new BufferAttribute(flow, 3));
@@ -264,19 +294,20 @@ export function joinTubes(tubes: readonly Tube[], sides: number, normals: boolea
 
 /** One shape's worth of threads, and of the light around them. */
 class Batch {
-  readonly levels = new Float32Array(BATCH);
+  /** Brightness and reach of each thread, side by side, as the shaders read them. */
+  readonly state = new Float32Array(BATCH * 2);
   readonly threads: Mesh<BufferGeometry, ShaderMaterial>;
   readonly light: Mesh<BufferGeometry, ShaderMaterial>;
 
   constructor(clock: IUniform<number>) {
-    const uLevels = { value: this.levels };
+    const uThreads = { value: this.state };
     this.threads = new Mesh(
       new BufferGeometry(),
       new ShaderMaterial({
         vertexShader: threadVertex,
         fragmentShader: threadFragment,
         toneMapped: false,
-        uniforms: { uLevels, uTime: clock },
+        uniforms: { uThreads, uTime: clock },
       }),
     );
     this.light = new Mesh(
@@ -288,7 +319,7 @@ class Batch {
         transparent: true,
         depthWrite: false,
         toneMapped: false,
-        uniforms: { uLevels },
+        uniforms: { uThreads },
       }),
     );
     this.light.renderOrder = 1;
@@ -335,15 +366,31 @@ export class Threads {
   private readonly batches: Batch[] = [];
   private keys: string[] = [];
   private fade = new Fade(0, RATE);
+  private reach = new Fade(0, GROW_RATE);
+  /** Threads that have not been told how long to be since they were made. */
+  private readonly unmeasured = new Set<number>();
 
   constructor(private readonly clock: IUniform<number>) {}
 
-  /** Changes which threads there are. Ones that stay keep their brightness; new ones start dark. */
+  /**
+   * Changes which threads there are. Ones that stay keep their brightness and
+   * their length. New ones start dark, at whatever length they are first told
+   * to have: a tree that comes on screen brightens, it does not grow.
+   */
   set(specs: readonly ThreadSpec[]): void {
-    const held = new Map(this.keys.map((key, i) => [key, this.fade.values[i]]));
+    const held = new Map(
+      this.keys.map((key, i) => [key, [this.fade.values[i], this.reach.values[i]] as const]),
+    );
     this.keys = specs.map((spec) => spec.key);
     this.fade = new Fade(specs.length, RATE);
-    this.keys.forEach((key, i) => this.fade.set(i, held.get(key) ?? 0));
+    this.reach = new Fade(specs.length, GROW_RATE);
+    this.unmeasured.clear();
+    this.keys.forEach((key, i) => {
+      const was = held.get(key);
+      this.fade.set(i, was?.[0] ?? 0);
+      if (was) this.reach.set(i, was[1]);
+      else this.unmeasured.add(i);
+    });
 
     const needed = Math.ceil(specs.length / BATCH);
     while (this.batches.length < needed) {
@@ -360,16 +407,27 @@ export class Threads {
     });
   }
 
-  /** Sets the brightness a thread is heading for, by its place in the list last given to `set`. */
-  aim(index: number, level: number): void {
+  /**
+   * Sets the brightness a thread is heading for, by its place in the list last
+   * given to `set`, and how much of its curve it is to run along (0–1).
+   */
+  aim(index: number, level: number, reach = 1): void {
     this.fade.aim(index, level);
+    if (this.unmeasured.delete(index)) this.reach.set(index, reach);
+    this.reach.aim(index, reach);
   }
 
   update(delta: number): void {
-    if (!this.fade.step(delta)) return;
-    this.batches.forEach((batch, i) =>
-      batch.levels.set(this.fade.values.subarray(i * BATCH, (i + 1) * BATCH)),
-    );
+    const brighter = this.fade.step(delta);
+    const longer = this.reach.step(delta);
+    if (!brighter && !longer) return;
+    this.batches.forEach((batch, b) => {
+      const count = Math.min(BATCH, this.keys.length - b * BATCH);
+      for (let i = 0; i < count; i++) {
+        batch.state[i * 2] = this.fade.values[b * BATCH + i];
+        batch.state[i * 2 + 1] = this.reach.values[b * BATCH + i] * (1 + SOFT);
+      }
+    });
   }
 
   dispose(): void {

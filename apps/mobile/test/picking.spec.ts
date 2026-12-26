@@ -24,6 +24,7 @@ function layout(heights: number[] = [2]): TreeLayout {
     branch,
     curve: line([0, 0], [0, 1], [0, 2], [0, 3]),
     uStart: 0.2,
+    reach: 1,
     labelAt: new Vector3(0, 3.3, 0),
     nodes,
   };
@@ -82,6 +83,17 @@ describe('what a finger lands on', () => {
     const crowded = layout([1.8, 2, 2.2]);
     // Beside the thread: too far for it, near enough for the node.
     expect(pick(crowded, THREAD_REACH + 2, -200, project)).toEqual({ kind: 'node', id: 'n2' });
+  });
+
+  it('finds a thread only as far as it has grown, on a tree being replayed', () => {
+    const tree = layout([]);
+    const [placed] = tree.branches;
+    // The thread runs from 0 to 3 units up; half of it is there, and it is named at that end.
+    placed.reach = 0.5;
+    placed.labelAt = new Vector3(0, 1.8, 0);
+    expect(pick(tree, 5, -120, project)).toEqual({ kind: 'branch', slug: 'apple' });
+    expect(pick(tree, 5, -175, project)).toEqual({ kind: 'branch', slug: 'apple' });
+    expect(pick(tree, 5, -260, project)).toBeNull();
   });
 
   it('finds nothing in empty sky', () => {
