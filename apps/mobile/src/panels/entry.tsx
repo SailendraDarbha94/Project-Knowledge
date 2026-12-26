@@ -7,19 +7,17 @@ import {
   type RealmSlug,
 } from '@yggdrasil/shared';
 import type { ReactNode } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { formatDay, hostOf } from '../format';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { formatDay } from '../format';
 import { colors, fonts } from '../theme';
+import { PointSources } from './sources';
+
+export { openLink } from './link';
 
 /*
  * What the panel of an entry is made of, whether it is on the public trees or
  * written on somebody's own.
  */
-
-export function openLink(url: string): void {
-  // Leaves the app for the phone's browser. Nothing to do if there is none.
-  void Linking.openURL(url).catch(() => undefined);
-}
 
 /** One dated point, with a link to where it comes from when it says. */
 export function PointItem({ point, color }: { point: Point; color: string }) {
@@ -30,17 +28,7 @@ export function PointItem({ point, color }: { point: Point; color: string }) {
         {point.date && <Text style={styles.pointDate}>{formatDay(point.date)}</Text>}
         <Text style={styles.pointBody}>
           {point.text}
-          {point.sourceUrl && (
-            <Text
-              style={styles.source}
-              accessibilityRole="link"
-              accessibilityLabel={`Source: ${hostOf(point.sourceUrl)}`}
-              onPress={() => openLink(point.sourceUrl!)}
-            >
-              {'  '}
-              {hostOf(point.sourceUrl)} ↗
-            </Text>
-          )}
+          <PointSources point={point} color={color} />
         </Text>
       </View>
     </View>
@@ -218,10 +206,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: colors.ink,
-  },
-  source: {
-    fontSize: 12.5,
-    color: colors.gold,
   },
   shaped: {
     marginTop: 6,
