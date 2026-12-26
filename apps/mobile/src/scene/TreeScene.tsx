@@ -2,6 +2,8 @@ import { Canvas, useThree } from '@react-three/fiber';
 import type { NodeOrder, TreeSnapshot } from '@yggdrasil/shared';
 import {
   FOV,
+  growthOn,
+  grownTree,
   layoutTree,
   lighting,
   shapeOf,
@@ -18,7 +20,6 @@ import {
   type RefObject,
 } from 'react';
 import {
-  AccessibilityInfo,
   AppState,
   PanResponder,
   Platform,
@@ -27,6 +28,7 @@ import {
   View,
 } from 'react-native';
 import type { Group } from 'three';
+import { useReducedMotion } from '../motion';
 import { Backdrop } from './Backdrop';
 import { CameraRig, type Covered } from './CameraRig';
 import { createControls, type SceneControls } from './controls';
@@ -69,23 +71,6 @@ function Picker({
   return null;
 }
 
-/** Whether the reader has asked their phone for less motion. */
-function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    let mounted = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((value) => {
-      if (mounted) setReduced(value);
-    });
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
-    return () => {
-      mounted = false;
-      subscription.remove();
-    };
-  }, []);
-  return reduced;
-}
-
 /** Whether the app is the one on screen. */
 function useAppActive(): boolean {
   const [active, setActive] = useState(AppState.currentState !== 'background');
@@ -110,18 +95,24 @@ export function TreeScene({
   tree,
   order,
   focus,
+  day,
   covered,
   byHand = null,
+  footRoom = HINT_ROOM,
   onOpen,
 }: {
   tree: TreeSnapshot;
   /** Which way time runs along each thread: the signed-in reader's choice, or the default. */
   order: NodeOrder;
   focus: Focus;
+  /** The day of the tree's replay to show (`replay.ts` in `packages/tree`). Null shows the tree as it stands. */
+  day: string | null;
   /** How much of the screen the header and the open panel take. */
   covered: Covered;
   /** How a shared link says the tree was turned and zoomed, while what it opened is open. */
   byHand?: ByHand | null;
+  /** What stands along the foot of the whole tree takes this much, in points. Names keep out of it. */
+  footRoom?: number;
   onOpen: (hit: Hit) => void;
 }) {
   // The screen's own shape, not what a panel leaves of it: the neighbouring
@@ -130,6 +121,9 @@ export function TreeScene({
   const shape = shapeOf(screen.width, screen.height);
   const layout = useMemo(() => layoutTree(tree, order, shape), [tree, order, shape]);
   const light = useMemo(() => lighting(layout, focus), [layout, focus]);
+  // The tree is drawn whole and told what to show; names and touches go by what there was that day.
+  const growth = useMemo(() => (day ? growthOn(layout, day) : null), [layout, day]);
+  const shown = useMemo(() => (growth ? grownTree(layout, growth) : layout), [layout, growth]);
   const controls = useMemo(createControls, []);
   const labels = useMemo<LabelRegistry>(() => new Map(), []);
   const group = useRef<Group>(null);
@@ -138,8 +132,8 @@ export function TreeScene({
 
   // On the whole tree there is no panel, but a line of explanation along the foot.
   const clear = useMemo(
-    () => ({ top: covered.top, bottom: Math.max(covered.bottom, HINT_ROOM) }),
-    [covered.top, covered.bottom],
+    () => ({ top: covered.top, bottom: Math.max(covered.bottom, footRoom) }),
+    [covered.top, covered.bottom, footRoom],
   );
 
   const surface = useRef<ComponentRef<typeof View>>(null);
@@ -224,6 +218,7 @@ export function TreeScene({
           <Backdrop />
           <Tree
             layout={layout}
+            growth={growth}
             focus={focus}
             light={light}
             reducedMotion={reducedMotion}
@@ -237,11 +232,17 @@ export function TreeScene({
             reducedMotion={reducedMotion}
             byHand={byHand}
           />
-          <Picker layout={layout} controls={controls} tree={group} />
+          <Picker layout={shown} controls={controls} tree={group} />
           <LabelProjector registry={labels} tree={group} clear={clear} />
         </Canvas>
       </View>
-      <Labels layout={layout} focus={focus} light={light} registry={labels} />
+      <Labels
+        layout={shown}
+        focus={focus}
+        light={light}
+        replaying={growth !== null}
+        registry={labels}
+      />
     </View>
   );
 }

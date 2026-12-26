@@ -272,7 +272,8 @@ The link is the page's own address with up to four things added, as in
 `/b/energy-transition?on=now&turn=24&tilt=-6&zoom=160`. `on` names the tree behind, when
 the address alone would open another. `turn` and `tilt` are degrees away from where the
 camera stands by itself, and `zoom` is a percentage of how close it stands. Being relative,
-they frame the same thing on a phone as on a wide screen.
+they frame the same thing on a phone as on a wide screen. A link does not say which day a
+replay stood at: it opens the tree as it is today.
 
 The app opens these links too. Installed as an app of its own it takes
 `yggdrasil://b/energy-transition?on=now`; in Expo Go it takes
@@ -283,6 +284,36 @@ store builds, neither of which is set up.
 Tried on 26 December 2026 in a browser, on the website and in the app's preview. **Not
 tried on a phone**: neither the share sheet, nor a link arriving from another app. Nor has
 a chat app fetched a preview from a hosted site.
+
+## Replay a tree
+
+"Replay", in the bottom corner of every tree on the website and above the foot of the
+screen in the app, plays the tree growing from its first day to today.
+
+- **One stop for each day on which something happened**, not one for each day of the
+  calendar: the Now tree runs from 1933 to 2026 in 94 stops. Drag the slider, tap it, or
+  move it with the arrow keys.
+- **Play** goes through the days by itself: about 24 seconds for a whole tree, and never
+  slower than 0.8 seconds a day or faster than a quarter of a second. At the last day the
+  button offers to play it again.
+- **The bar says what happened that day.** Choosing an entry there opens it. The replay
+  waits while something is open and is still on the same day afterwards. Opening something
+  that had not happened yet by that day ends it, and so does the cross or Escape.
+- **Nothing moves.** The tree is laid out as it stands today, and the replay only decides
+  what is lit. With the newest entries at the trunk (the default), a thread appears whole
+  on the day its storyline began and its entries fill in from the tip towards the trunk.
+  With the newest at the tip, the thread itself grows outward.
+- A tree shows only the newest entries of a long storyline, so those are the ones a replay
+  has. The thread still appears on the day the storyline really began.
+- On a realm's tree, the small tree of another realm appears with the first link that leads
+  to it, once the entry here and the event over there have both happened.
+- For a reader who asked their device for less motion, it opens on the first day and waits.
+
+It works on the Now tree, the realm trees, a reader's own trees, trees shared with them and
+published ones. Tried on 26 December 2026 in a browser: the website on the public trees and
+on a reader's own tree with a storyline they wrote (Auth emulator, data in memory), and the
+app's preview on the public trees. **Not tried on a phone**, where the slider is drawn and
+dragged by the app's own code.
 
 ## Reports and moderators
 

@@ -10,10 +10,16 @@ import {
   type WrittenStoryline,
 } from '@yggdrasil/shared';
 import {
+  replayDays,
+  replayPace,
+  replayStep,
   sameTree,
   sharePath,
   treeAt,
+  wasThere,
   type ByHand,
+  type Replay,
+  type ReplayAction,
   type SharedView,
   type TreeAt,
   type TreeRef,
@@ -39,6 +45,7 @@ import { Foot, FootButton, FootButtons, FootText, FootTitle } from './Foot';
 import { formatDay } from './format';
 import { Screen } from './forms';
 import { Header } from './Header';
+import { useReducedMotion } from './motion';
 import { branchFocus, currentFocus, focusOn, navigate, nodeFocus, writtenOn } from './nav';
 import { BranchSheet } from './panels/BranchSheet';
 import { NodeSheet } from './panels/NodeSheet';
@@ -46,6 +53,7 @@ import { TagSheet } from './panels/TagSheet';
 import { Pending } from './panels/ui';
 import { NewInfoScreen } from './proposals/NewInfoScreen';
 import { SuggestEditScreen } from './proposals/SuggestEditScreen';
+import { ReplayBar, ReplayButton } from './replay/ReplayBar';
 import type { Hit } from './scene/picking';
 import { TreeScene } from './scene/TreeScene';
 import { useSharedLinks } from './share/incoming';
@@ -206,13 +214,57 @@ function World() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readId]);
 
+  // The time slider. A replay belongs to the tree it was started on: any other is shown as it stands.
+  const reducedMotion = useReducedMotion();
+  const days = useMemo(() => (tree ? replayDays(tree) : []), [tree]);
+  const [started, setStarted] = useState<{ on: TreeSnapshot; replay: Replay } | null>(null);
+  const replay = tree && started?.on === tree ? started.replay : null;
+  const replaying = useCallback(
+    (action: ReplayAction) =>
+      setStarted((current) => {
+        if (!tree) return null;
+        const next = replayStep(current?.on === tree ? current.replay : null, action, days.length);
+        return next && { on: tree, replay: next };
+      }),
+    [tree, days.length],
+  );
+  const day = replay ? days[replay.index].day : null;
+  // It plays over the whole tree. A day stays in view while the reader opens something from it, and waits there.
+  const onTree = focus.kind === 'tree' && over === null;
+  const playing = replay?.playing ?? false;
+  useEffect(() => {
+    if (!playing) return;
+    if (!onTree) return replaying({ type: 'pause' });
+    const timer = setInterval(() => replaying({ type: 'tick' }), replayPace(days.length));
+    return () => clearInterval(timer);
+  }, [playing, onTree, replaying, days.length]);
+  // Opening what had not happened yet on that day ends the replay: it could not be shown.
+  useEffect(() => {
+    if (tree && day && !wasThere(tree, focus, day)) replaying({ type: 'close' });
+  }, [tree, focus, day, replaying]);
+
   const [headerHeight, setHeaderHeight] = useState(insets.top + 84);
   const [footHeight, setFootHeight] = useState(0);
+  const [hintHeight, setHintHeight] = useState(34);
+  // The slider at its tallest so far: a day with more to say must not move the tree.
+  const [barHeight, setBarHeight] = useState(170);
   const sheetHeight = focus.kind === 'tree' ? 0 : Math.round(height * SHEET_SHARE[focus.kind]);
-  // On the whole of a personal tree, its name and its buttons stand along the foot.
+  // On the whole of a tree being replayed, the slider stands along the foot;
+  // on the whole of a personal tree, its name and its buttons.
   const foot =
-    focus.kind === 'tree' && tree?.personal ? footHeight + insets.bottom + 26 : sheetHeight;
+    focus.kind !== 'tree'
+      ? sheetHeight
+      : replay
+        ? barHeight + insets.bottom + 12
+        : tree?.personal
+          ? footHeight + insets.bottom + 26
+          : 0;
   const covered = useMemo(() => ({ top: headerHeight, bottom: foot }), [headerHeight, foot]);
+  // What runs along the foot of the whole tree: a personal tree's own lines, or the hint.
+  const footLine = insets.bottom + 14 + (tree?.personal ? footHeight : hintHeight);
+  const canReplay = focus.kind === 'tree' && days.length > 1;
+  /** The names on the tree keep out of this much at its foot. */
+  const footRoom = replay ? barHeight + insets.bottom + 20 : footLine + (canReplay ? 56 : 12);
 
   const chooseRealm = useCallback((next: RealmSlug | null) => {
     go({ type: 'home' });
@@ -398,8 +450,10 @@ function World() {
           tree={tree}
           order={nodeOrder}
           focus={focus}
+          day={day}
           covered={covered}
           byHand={byHand}
+          footRoom={footRoom}
           onOpen={openHit}
         />
       )}
@@ -427,7 +481,7 @@ function World() {
           onList={() => setOver({ kind: 'trees', open: { view: 'list' } })}
         />
       )}
-      {tree && focus.kind === 'tree' && mark && (
+      {tree && focus.kind === 'tree' && mark && !replay && (
         <Foot onHeight={setFootHeight}>
           {card ? (
             <PublishedFoot
@@ -503,10 +557,11 @@ function World() {
           )}
         </Foot>
       )}
-      {tree && focus.kind === 'tree' && !tree.personal && (
+      {tree && focus.kind === 'tree' && !tree.personal && !replay && (
         <Text
           style={[styles.hint, { bottom: insets.bottom + 14 }]}
           accessibilityRole={notice ? 'alert' : undefined}
+          onLayout={(event) => setHintHeight(Math.round(event.nativeEvent.layout.height))}
         >
           {notice ? (
             <>
@@ -531,6 +586,22 @@ function World() {
             'Every thread is a story unfolding · every light a moment · every root a tag · tap one to open it'
           )}
         </Text>
+      )}
+
+      {tree && canReplay && !replay && (
+        <ReplayButton
+          bottom={footLine + 12}
+          onPress={() => replaying({ type: 'open', play: !reducedMotion })}
+        />
+      )}
+      {tree && focus.kind === 'tree' && replay && (
+        <ReplayBar
+          days={days}
+          replay={replay}
+          dispatch={replaying}
+          onOpen={(node) => openHit({ kind: 'node', id: node.id })}
+          onHeight={(height) => setBarHeight((tallest) => Math.max(tallest, height))}
+        />
       )}
 
       {focus.kind === 'branch' && readAt && (

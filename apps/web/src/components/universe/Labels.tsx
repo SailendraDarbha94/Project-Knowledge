@@ -168,10 +168,12 @@ interface LabelsProps {
   focus: Focus;
   light: Lighting;
   hover: Hover;
+  /** While the tree is replayed: the entries that happened on the day in view. */
+  arrived?: ReadonlySet<string>;
   registry: LabelRegistry;
 }
 
-export function Labels({ layout, focus, light, hover, registry }: LabelsProps) {
+export function Labels({ layout, focus, light, hover, arrived, registry }: LabelsProps) {
   const hoveredNode =
     hover?.kind === 'node' ? layout.nodeById.get(hover.key) : undefined;
   // Pointing at a storyline's thread or at one of its nodes names the storyline.
@@ -182,6 +184,13 @@ export function Labels({ layout, focus, light, hover, registry }: LabelsProps) {
   const hoveredIsCaptioned =
     hoveredNode !== undefined &&
     captioned.some((placed) => placed.branch.slug === hoveredNode.branch.slug);
+  // A replay names the storylines something has just happened in, as pointing
+  // at them would: the bar says what happened, this says where.
+  const stirring = new Set(
+    arrived && focus.kind === 'tree'
+      ? [...arrived].flatMap((id) => layout.nodeById.get(id)?.branch.slug ?? [])
+      : [],
+  );
   const linksOf = (placed: PlacedNode) =>
     layout.crossLinks.filter((cross) => cross.near === placed);
   const hoveredFar = hover?.kind === 'far' ? layout.farById.get(hover.key) : undefined;
@@ -189,10 +198,14 @@ export function Labels({ layout, focus, light, hover, registry }: LabelsProps) {
   return (
     <div className="label-layer">
       {layout.branches
-        .filter((placed) => showsBranchLabel(placed, focus, light, hoveredSlug))
+        .filter(
+          (placed) =>
+            showsBranchLabel(placed, focus, light, hoveredSlug) ||
+            stirring.has(placed.branch.slug),
+        )
         .map((placed) => {
           const { slug, title, color, nodeCount } = placed.branch;
-          const hovered = hoveredSlug === slug;
+          const hovered = hoveredSlug === slug || stirring.has(slug);
           return (
             <Anchor
               key={`branch:${slug}`}
@@ -210,9 +223,12 @@ export function Labels({ layout, focus, light, hover, registry }: LabelsProps) {
                 style={{ '--branch': color } as CSSProperties}
               >
                 {title}
-                <span>
-                  {nodeCount} {nodeCount === 1 ? 'entry' : 'entries'}
-                </span>
+                {/* How many it has today, which is not how many it had on a day being replayed. */}
+                {!arrived && (
+                  <span>
+                    {nodeCount} {nodeCount === 1 ? 'entry' : 'entries'}
+                  </span>
+                )}
               </Link>
             </Anchor>
           );

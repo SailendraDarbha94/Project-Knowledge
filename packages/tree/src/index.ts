@@ -14,4 +14,5 @@ export * from './lighting.js';
 export * from './frameRate.js';
 export * from './halo.js';
 export * from './model.js';
+export * from './replay.js';
 export * from './share.js';
