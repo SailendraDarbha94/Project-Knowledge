@@ -7,6 +7,7 @@ import {
   layoutTree,
   lighting,
   shapeOf,
+  type ByHand,
   type Focus,
   type TreeLayout,
 } from '@yggdrasil/tree';
@@ -96,6 +97,7 @@ export function TreeScene({
   focus,
   day,
   covered,
+  byHand = null,
   footRoom = HINT_ROOM,
   onOpen,
 }: {
@@ -107,6 +109,8 @@ export function TreeScene({
   day: string | null;
   /** How much of the screen the header and the open panel take. */
   covered: Covered;
+  /** How a shared link says the tree was turned and zoomed, while what it opened is open. */
+  byHand?: ByHand | null;
   /** What stands along the foot of the whole tree takes this much, in points. Names keep out of it. */
   footRoom?: number;
   onOpen: (hit: Hit) => void;
@@ -226,6 +230,7 @@ export function TreeScene({
             covered={covered}
             controls={controls}
             reducedMotion={reducedMotion}
+            byHand={byHand}
           />
           <Picker layout={shown} controls={controls} tree={group} />
           <LabelProjector registry={labels} tree={group} clear={clear} />

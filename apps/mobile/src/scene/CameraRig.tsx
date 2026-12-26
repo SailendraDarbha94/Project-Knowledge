@@ -1,7 +1,15 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { poseFor, type Focus, type TreeLayout } from '@yggdrasil/tree';
+import {
+  byHandBetween,
+  movedByHand,
+  poseFor,
+  type ByHand,
+  type Focus,
+  type TreeLayout,
+} from '@yggdrasil/tree';
 import { useEffect, useRef } from 'react';
 import { MathUtils, Vector3, type PerspectiveCamera } from 'three';
+import { camera as shareCamera } from '../share/camera';
 import type { SceneControls } from './controls';
 
 /** Parts of the canvas covered by the header and by a panel, in pixels. */
@@ -55,17 +63,22 @@ export function CameraRig({
   covered,
   controls,
   reducedMotion,
+  byHand,
 }: {
   layout: TreeLayout;
   focus: Focus;
   covered: Covered;
   controls: SceneControls;
   reducedMotion: boolean;
+  /** How the sender of a shared link had moved the tree from where the camera stands by itself. */
+  byHand: ByHand | null;
 }) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const size = useThree((state) => state.size);
   const goal = useRef<Orbit | null>(null);
   const now = useRef<Orbit | null>(null);
+  /** Where the camera stands by itself for what is open, before a hand or a link moves it. */
+  const own = useRef<Pick<Orbit, 'azimuth' | 'elevation' | 'distance'> | null>(null);
   const ease = useRef(EASE.arrive);
   /** What the camera's view was last set from, so it is only set again when that changes. */
   const framed = useRef({ width: 0, height: 0, lift: NaN });
@@ -103,6 +116,14 @@ export function CameraRig({
       ),
       lift: (covered.bottom - covered.top) / 2,
     };
+    own.current = { azimuth: next.azimuth, elevation: next.elevation, distance: next.distance };
+    if (byHand) {
+      // As far as the link says, and no further than a hand could have gone here.
+      const moved = movedByHand(own.current, byHand);
+      next.azimuth = MathUtils.clamp(moved.azimuth, -MAX_TURN, MAX_TURN);
+      next.elevation = MathUtils.clamp(moved.elevation, MIN_ELEVATION, MAX_ELEVATION);
+      next.distance = MathUtils.clamp(moved.distance, MIN_DISTANCE, MAX_DISTANCE);
+    }
     if (!now.current) {
       // Starts far out; the first pose flies in from here.
       now.current = { ...next, target: next.target.clone(), distance: next.distance * 1.7 };
@@ -111,7 +132,17 @@ export function CameraRig({
       ease.current = focus.kind === 'node' ? EASE.node : EASE.move;
     }
     goal.current = next;
-  }, [focus, layout, size, covered.top, covered.bottom]);
+  }, [focus, layout, size, covered.top, covered.bottom, byHand]);
+
+  // The Share button asks how far the reader has moved the tree by hand.
+  useEffect(() => {
+    const answer = () =>
+      own.current && goal.current ? byHandBetween(own.current, goal.current) : null;
+    shareCamera.byHand = answer;
+    return () => {
+      if (shareCamera.byHand === answer) shareCamera.byHand = null;
+    };
+  }, []);
 
   useFrame((_, delta) => {
     const to = goal.current;

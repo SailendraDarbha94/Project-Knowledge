@@ -588,7 +588,10 @@ day, because reaching 1914 from today takes many swipes.
 ### Not built yet
 
 - A page for moderators. They decide on the website, which works at phone size.
-- Deep links, so that a shared address opens the app at a storyline or entry.
+- Links to the website opening the app. The app reads a shared address in its own form
+  and in Expo Go's (section 12), but an `https://` link opens the phone's browser until
+  the site has a domain that names the app (universal links on an iPhone, app links on
+  Android), which waits for store builds.
 - Push notifications. What grew on a followed storyline is on a card when the app is
   opened, and in the digest email.
 - Store builds. Nothing is set up for them: no bundle identifiers, no EAS project, no
@@ -1156,3 +1159,56 @@ recap written again, which is what to do after changing the instructions.
   changes: the first reader after a change waits.
 - The model is `claude-opus-5-6` (`RECAP_MODEL`), at medium effort. Whether a smaller model
   writes them well enough is a question for after the first real ones.
+
+## 12. Sharing a view (built)
+
+Built on 26 December 2026. A view is three things: what is open (a tree, a storyline, an
+entry or a tag), the tree it stands on, and how the reader turned and zoomed that tree.
+The website's addresses already said the first. A shared link says all three.
+
+**One format, in `packages/tree/src/share.ts`.** Both clients write and read links with
+it, so a link made in one opens the same view in the other.
+
+- `on` names the tree behind: `now`, a realm, `y.<id>` for a personal tree or `c.<id>` for
+  a published one. It is written only when the address alone would open another tree. A
+  storyline opened from the Now tree is the usual case: `/b/<slug>` by itself opens on its
+  own realm's.
+- `turn`, `tilt` and `zoom` are relative to the pose the camera takes by itself
+  (`poseFor`). Each camera keeps that pose apart from where a hand moved it, and the link
+  carries the difference in whole degrees and percent. An absolute camera position would
+  frame something else on a screen of another shape, or once the tree has grown. Values
+  are clamped when read, and each client clamps again to what its own controls allow.
+
+**Website.** `TreeBehind`, in the root layout, fetches the tree that `on` names and puts
+it behind the page if it draws what is open; otherwise the page's own tree stays, which is
+also what somebody gets who may not see a personal tree. `CameraRig` reads the three
+numbers from the address. The share button is outside the canvas, so it asks the scene
+through a small handle (`components/share/scene.ts`) for the camera's offset and for one
+frame.
+
+**The picture** is put together in the browser (`lib/share/picture.ts`): one frame of the
+WebGL canvas, drawn on demand since nothing keeps the last one, then the names from the
+label layer redrawn over it word by word, then a caption band underneath. Nothing is
+uploaded.
+
+**The preview a chat shows** is a different picture, because a server has no WebGL. Each
+route that shows a tree has an `opengraph-image.tsx`; `lib/share/card.tsx` projects the
+same layout (`layoutTree`, `poseFor`) through a camera and draws it as an SVG inside
+`next/og`. A personal tree cannot be read without its reader's sign-in, so its links get
+the Now tree's picture. The preview does not follow `on`, `turn`, `tilt` or `zoom`: it
+shows what the address opens, as it stands by itself. Every card is drawn when it is asked
+for. The home page's would otherwise be drawn once at build time, and `next build` fails
+on it: with Cache Components an `ImageResponse` this large does not finish inside the
+prerender, hence the `connection()` in `app/opengraph-image.tsx`.
+
+**Mobile app** (`apps/mobile/src/share`). The button builds the website's address for the
+view (`sharePath`) and hands it to the phone's share sheet. Incoming links are heard with
+React Native's `Linking`, in the website's form, the app's own (`yggdrasil://`) and Expo
+Go's (`exp://…/--/…`). A public storyline or entry does not say its tree, so the API is
+asked for its realm first. The tree is then put on screen before what was open is opened:
+the other way round, a storyline's panel would call in its own realm's tree over the one
+the link asked for.
+
+**Not built.** Links to the website opening the app (section 8). A picture from the app,
+which would need a snapshot of the GL view and a module to hand a file to the share sheet.
+Short links. A preview that shows a personal tree.

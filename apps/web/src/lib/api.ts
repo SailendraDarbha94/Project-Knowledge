@@ -5,11 +5,13 @@
  */
 import {
   branchDetailSchema,
+  communityTreeSchema,
   nodeDetailSchema,
   tagBranchesSchema,
   treeSnapshotSchema,
   type BranchDetail,
   type BranchSort,
+  type CommunityTree,
   type NodeDetail,
   type RealmSlug,
   type TagBranches,
@@ -90,4 +92,14 @@ export async function getTagBranches(
     `/tags/${encodeURIComponent(slug)}/branches?${query.toString()}`,
   );
   return body === null ? null : tagBranchesSchema.parse(body);
+}
+
+/**
+ * A tree somebody published, for the picture beside a link to it. Not cached:
+ * its owner may take it back, or a moderator take it down, at any moment. The
+ * pages themselves fetch it in the browser.
+ */
+export async function getCommunityTree(id: string): Promise<CommunityTree | null> {
+  const body = await read(`/community/${encodeURIComponent(id)}`);
+  return body === null ? null : communityTreeSchema.parse(body);
 }

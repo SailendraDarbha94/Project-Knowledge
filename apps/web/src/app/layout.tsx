@@ -6,6 +6,8 @@ import { AccountButton } from '@/components/account/AccountButton';
 import { AccountProvider } from '@/components/account/AccountProvider';
 import { FollowsProvider } from '@/components/follows/FollowsProvider';
 import { GrowthNotice } from '@/components/follows/GrowthNotice';
+import { ShareViewButton } from '@/components/share/ShareView';
+import { TreeBehind } from '@/components/share/TreeBehind';
 import { ShareNotice } from '@/components/trees/ShareNotice';
 import { TreesProvider } from '@/components/trees/TreesProvider';
 import { RealmNav } from '@/components/universe/RealmNav';
@@ -22,7 +24,16 @@ const cinzel = Cinzel({
   weight: ['600'],
 });
 
+/** The site's own address, when it is set and reads as one. */
+function siteUrl(): URL | undefined {
+  const address = process.env.SITE_URL;
+  if (!address) return undefined;
+  return URL.canParse(address) ? new URL(address) : undefined;
+}
+
 export const metadata: Metadata = {
+  // Where the site is, for the addresses of the pictures beside its links (`opengraph-image`).
+  metadataBase: siteUrl(),
   title: {
     default: 'Yggdrasil — the tree of what’s happening',
     template: '%s · Yggdrasil',
@@ -80,13 +91,21 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
                       <span> · {notice.detail}</span>
                     </span>
                   )}
-                  <AccountButton />
+                  <div className="hud__buttons">
+                    {/* Like the notice below, it asks which page is open. */}
+                    <Suspense fallback={null}>
+                      <ShareViewButton />
+                    </Suspense>
+                    <AccountButton />
+                  </div>
                 </div>
               </header>
               {/* It asks which page is open, which is not known while a page is prerendered. */}
               <Suspense fallback={null}>
                 <ShareNotice />
                 <GrowthNotice />
+                {/* The tree a shared link asks to see behind the page. */}
+                <TreeBehind />
               </Suspense>
               <main>{children}</main>
             </TreeProvider>

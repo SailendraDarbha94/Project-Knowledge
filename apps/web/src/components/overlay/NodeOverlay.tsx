@@ -22,6 +22,7 @@ import {
   type CSSProperties,
 } from 'react';
 import { formatCount, formatDay, formatPeriod } from '@/lib/format';
+import { ShareViewButton } from '@/components/share/ShareView';
 import { entryHref, storylineHref, tagHref } from '@/lib/links';
 import { NewInfoDialog } from './NewInfoDialog';
 import { PointSources, SourceMeter, SourcesPanel } from './Sources';
@@ -370,6 +371,8 @@ export function NodeOverlay({ node, written }: { node: NodeDetail; written?: Wri
               </button>
             )}
             <div className="overlay__actions">
+              {/* The header's own button is out of reach behind this entry. */}
+              <ShareViewButton label="Share" className="add-info add-info--quiet" />
               {written?.onEdit && (
                 <button
                   type="button"

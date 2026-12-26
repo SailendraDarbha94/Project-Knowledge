@@ -1,4 +1,5 @@
 import { REALMS, type RealmSlug, type TreeSnapshot } from '@yggdrasil/shared';
+import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccount } from './account/AccountProvider';
@@ -56,6 +57,7 @@ function AccountButton({ onPress }: { onPress: () => void }) {
  */
 export function Header({
   tree,
+  share,
   onRealm,
   onAccount,
   onTrees,
@@ -64,6 +66,8 @@ export function Header({
   onLayout,
 }: {
   tree: TreeSnapshot | undefined;
+  /** The button that shares the view on screen. */
+  share?: ReactNode;
   onRealm: (realm: RealmSlug | null) => void;
   onAccount: () => void;
   /** Opens the reader's own trees. */
@@ -88,7 +92,10 @@ export function Header({
         <Pressable onPress={() => onRealm(null)} accessibilityRole="button" hitSlop={6}>
           <Text style={styles.wordmark}>Yggdrasil</Text>
         </Pressable>
-        <AccountButton onPress={onAccount} />
+        <View style={styles.buttons}>
+          {share}
+          <AccountButton onPress={onAccount} />
+        </View>
       </View>
       {notice && <Text style={styles.notice}>{notice}</Text>}
       {tree && tree.realms.length > 0 && (
@@ -208,7 +215,14 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
     color: colors.mute,
   },
+  buttons: {
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   account: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
