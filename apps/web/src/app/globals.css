@@ -1911,6 +1911,7 @@ button {
 }
 
 .desk__decision > button,
+.follow-list__head > button,
 .desk__back,
 .desk__more,
 .desk .account__note button {
@@ -2161,6 +2162,101 @@ button {
 
 .pin-button[data-pinned]::before {
   content: '✓ ';
+}
+
+/* ───────────── Following ───────────── */
+
+/* Under the buttons of a storyline's panel: what grew on it, or what following it does. */
+.follow-note {
+  order: 1;
+  flex-basis: 100%;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-mute);
+}
+
+.follow-note strong {
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.follow-note a {
+  color: #ffdf9e;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 207, 122, 0.4);
+  text-underline-offset: 3px;
+}
+
+/* The storylines a reader follows, on the page that lists them. */
+.follow-list > li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+}
+
+.follow-list__head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.follow-list__head > a {
+  flex: 1;
+  min-width: 0;
+}
+
+.follow-list__head strong {
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* The storyline's own colour, as on the tree. */
+.follow-list__head strong::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: var(--branch, var(--color-gold));
+}
+
+.follow-list__head > a:hover strong {
+  color: #fff3d6;
+}
+
+.follow-list__head strong em {
+  margin-left: 8px;
+  font-size: 11px;
+  font-style: normal;
+  color: var(--color-gold);
+}
+
+/* What was added to one of them since the reader last looked. */
+.follow-list__grew {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-left: 18px;
+}
+
+.follow-list__grew > li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.follow-list__grew a {
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 207, 122, 0.4);
+  text-underline-offset: 3px;
+}
+
+.follow-list__grew a:hover {
+  color: #fff3d6;
 }
 
 /* Along the foot of a reader's own tree: what it is, and the way to edit it. */

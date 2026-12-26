@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense, type CSSProperties } from 'react';
+import { FollowButton } from '@/components/follows/FollowButton';
 import { PinButton } from '@/components/trees/PinButton';
 import { TreeBackLink } from '@/components/universe/RealmNav';
 import { TreeAnchor } from '@/components/universe/TreeProvider';
@@ -52,15 +53,20 @@ async function BranchPanel({ params }: Pick<Props, 'params'>) {
         </p>
         <h1>{branch.title}</h1>
       </div>
-      {/* A merged thread comes along with the storyline it flowed into; it is not pinned by itself. */}
-      {branch.status !== 'merged' && <PinButton slug={branch.slug} title={branch.title} />}
+      {/* A merged thread comes along with the storyline it flowed into; it is not pinned or followed by itself. */}
+      {branch.status !== 'merged' && (
+        <div className="branch-panel__actions">
+          <FollowButton slug={branch.slug} title={branch.title} />
+          <PinButton slug={branch.slug} title={branch.title} />
+        </div>
+      )}
       <dl className="stats">
         <div>
           <dt>Entries</dt>
           <dd>{branch.nodeCount}</dd>
         </div>
         <div>
-          <dt>Watching</dt>
+          <dt>Following</dt>
           <dd>{formatCount(branch.watcherCount)}</dd>
         </div>
         <div>

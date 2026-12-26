@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { AccountButton } from '@/components/account/AccountButton';
 import { AccountProvider } from '@/components/account/AccountProvider';
+import { FollowsProvider } from '@/components/follows/FollowsProvider';
+import { GrowthNotice } from '@/components/follows/GrowthNotice';
 import { ShareNotice } from '@/components/trees/ShareNotice';
 import { TreesProvider } from '@/components/trees/TreesProvider';
 import { RealmNav } from '@/components/universe/RealmNav';
@@ -60,6 +62,8 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
         <AccountProvider>
           {/* The reader's own trees, fetched in the browser like the account itself. */}
           <TreesProvider>
+            {/* The storylines they follow, fetched the same way. */}
+            <FollowsProvider>
             <TreeProvider>
               {/* Inside the account provider: the tree is drawn the way the signed-in reader prefers. */}
               <Universe />
@@ -82,9 +86,11 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
               {/* It asks which page is open, which is not known while a page is prerendered. */}
               <Suspense fallback={null}>
                 <ShareNotice />
+                <GrowthNotice />
               </Suspense>
               <main>{children}</main>
             </TreeProvider>
+            </FollowsProvider>
           </TreesProvider>
         </AccountProvider>
       </body>
