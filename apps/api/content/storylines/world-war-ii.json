@@ -19,7 +19,11 @@
         {
           "date": "1933-01-30",
           "text": "President Paul von Hindenburg appointed Adolf Hitler chancellor of Germany.",
-          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/article/the-nazi-rise-to-power"
+          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/article/the-nazi-rise-to-power",
+          "otherSourceUrls": [
+            "https://www.ebsco.com/research-starters/history/hitler-comes-power-germany",
+            "https://www.history.com/this-day-in-history/january-30/adolf-hitler-is-named-chancellor-of-germany"
+          ]
         },
         {
           "date": "1933-03-23",
@@ -34,7 +38,10 @@
         {
           "date": "1937-07-07",
           "text": "Chinese and Japanese troops clashed near the Marco Polo Bridge outside Beijing. The incident is generally taken as the start of the Second Sino-Japanese War, and fighting grew into full-scale war over the following weeks.",
-          "sourceUrl": "https://en.wikipedia.org/wiki/Marco_Polo_Bridge_incident"
+          "sourceUrl": "https://en.wikipedia.org/wiki/Marco_Polo_Bridge_incident",
+          "otherSourceUrls": [
+            "https://origins.osu.edu/read/marco-polo-bridge-incident-1937"
+          ]
         },
         {
           "date": "1937-12-13",
@@ -67,17 +74,26 @@
         {
           "date": "1939-09-01",
           "text": "German troops invaded Poland. The US Holocaust Memorial Museum describes this as the event that triggered World War II.",
-          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/article/invasion-of-poland-fall-1939"
+          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/article/invasion-of-poland-fall-1939",
+          "otherSourceUrls": [
+            "https://www.worldhistory.org/article/2559/the-invasion-of-poland-in-1939/"
+          ]
         },
         {
           "date": "1939-09-03",
           "text": "Britain and France, which had pledged to defend Poland, declared war on Germany. Their help to Poland was very limited.",
-          "sourceUrl": "https://en.wikipedia.org/wiki/Invasion_of_Poland"
+          "sourceUrl": "https://en.wikipedia.org/wiki/Invasion_of_Poland",
+          "otherSourceUrls": [
+            "https://www.worldhistory.org/article/2559/the-invasion-of-poland-in-1939/"
+          ]
         },
         {
           "date": "1939-09-17",
           "text": "The Soviet Union invaded Poland from the east.",
-          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/article/invasion-of-poland-fall-1939"
+          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/article/invasion-of-poland-fall-1939",
+          "otherSourceUrls": [
+            "https://www.worldhistory.org/article/2559/the-invasion-of-poland-in-1939/"
+          ]
         },
         {
           "date": "1939-10-06",
@@ -119,7 +135,10 @@
         {
           "date": "1940-09-27",
           "text": "Germany, Italy and Japan signed the Tripartite Pact in Berlin. It was a defensive alliance, largely meant to deter the United States from entering the war.",
-          "sourceUrl": "https://www.nationalww2museum.org/war/articles/germany-japan-tripartite-pact"
+          "sourceUrl": "https://www.nationalww2museum.org/war/articles/germany-japan-tripartite-pact",
+          "otherSourceUrls": [
+            "https://encyclopedia.ushmm.org/content/en/article/axis-powers-in-world-war-ii?series=7"
+          ]
         },
         {
           "date": "1940-10-31",
@@ -168,7 +187,10 @@
         {
           "date": "1941-12-08",
           "text": "The United States declared war on Japan. Germany, Japan's ally under the Tripartite Pact, then declared war on the United States.",
-          "sourceUrl": "https://history.state.gov/milestones/1937-1945/pearl-harbor"
+          "sourceUrl": "https://history.state.gov/milestones/1937-1945/pearl-harbor",
+          "otherSourceUrls": [
+            "https://encyclopedia.ushmm.org/content/en/article/pearl-harbor"
+          ]
         }
       ],
       "media": [
@@ -205,7 +227,10 @@
         {
           "date": "1945-01-27",
           "text": "Soviet troops entered Auschwitz and freed about 7,000 prisoners, according to the US Holocaust Memorial Museum.",
-          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/timeline-event/holocaust/1942-1945/soviet-forces-liberate-auschwitz"
+          "sourceUrl": "https://encyclopedia.ushmm.org/content/en/timeline-event/holocaust/1942-1945/soviet-forces-liberate-auschwitz",
+          "otherSourceUrls": [
+            "https://www.auschwitz.org/en/history/liberation/day-of-liberation"
+          ]
         }
       ],
       "media": [
@@ -275,7 +300,10 @@
         {
           "date": "1944-06-06",
           "text": "General Dwight Eisenhower was Supreme Commander and oversaw all air, land and sea units in the operation.",
-          "sourceUrl": "https://www.nam.ac.uk/explore/d-day"
+          "sourceUrl": "https://www.nam.ac.uk/explore/d-day",
+          "otherSourceUrls": [
+            "https://encyclopedia.ushmm.org/content/en/article/d-day"
+          ]
         },
         {
           "date": "1944-06-22",
@@ -310,7 +338,10 @@
         {
           "date": "1945-05-07",
           "text": "General Alfred Jodl signed Germany's unconditional surrender at Eisenhower's headquarters in Reims. A second ceremony was held in Berlin at Soviet insistence, late on 8 May by Central European time (some accounts date it 9 May). The Western Allies marked 8 May as Victory in Europe Day, and Russia marks 9 May.",
-          "sourceUrl": "https://www.military.com/history/why-allies-forced-nazi-germany-surrender-twice-end-world-war-ii.html"
+          "sourceUrl": "https://www.military.com/history/why-allies-forced-nazi-germany-surrender-twice-end-world-war-ii.html",
+          "otherSourceUrls": [
+            "https://www.nationalgeographic.com/history/reference/modern-history/germany-surrendered-twice-world-war-ii/"
+          ]
         },
         {
           "date": "1945-06-26",
@@ -330,7 +361,11 @@
         {
           "date": "1945-09-02",
           "text": "Japan's delegation signed the formal surrender on the USS Missouri. Emperor Hirohito had announced the surrender by radio on 15 August, and V-J Day is marked on different dates for this reason.",
-          "sourceUrl": "https://www.nationalww2museum.org/war/articles/what-and-when-v-j-day"
+          "sourceUrl": "https://www.nationalww2museum.org/war/articles/what-and-when-v-j-day",
+          "otherSourceUrls": [
+            "https://www.cfr.org/timelines/last-days-of-imperial-japan",
+            "https://www.history.com/this-day-in-history/september-2/japan-surrenders"
+          ]
         },
         {
           "date": "1945-10-24",

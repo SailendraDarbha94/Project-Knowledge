@@ -20,7 +20,10 @@
         {
           "date": "2015-07-14",
           "text": "Iran and six world powers announce a comprehensive nuclear agreement, known as the JCPOA. It limits Iran's enrichment of uranium in return for relief from sanctions.",
-          "sourceUrl": "https://www.armscontrol.org/factsheets/Timeline-of-Nuclear-Diplomacy-With-Iran"
+          "sourceUrl": "https://www.armscontrol.org/factsheets/Timeline-of-Nuclear-Diplomacy-With-Iran",
+          "otherSourceUrls": [
+            "https://www.pbs.org/newshour/world/key-moments-in-the-unraveling-of-the-iran-nuclear-deal"
+          ]
         },
         {
           "date": "2016-01-16",
@@ -73,17 +76,26 @@
         {
           "date": "2024-07-31",
           "text": "Hamas political chief Ismail Haniyeh is killed in an air strike on his building in Tehran. Hamas and Iran blame Israel.",
-          "sourceUrl": "https://www.aljazeera.com/news/2024/10/2/timeline-the-key-moments-that-led-to-irans-missile-attacks-on-israel"
+          "sourceUrl": "https://www.aljazeera.com/news/2024/10/2/timeline-the-key-moments-that-led-to-irans-missile-attacks-on-israel",
+          "otherSourceUrls": [
+            "https://gulfnews.com/world/mena/israel-iran-tensions-key-dates-since-october-7-attack-1.104266986"
+          ]
         },
         {
           "date": "2024-09-27",
           "text": "Israel kills Hezbollah leader Hassan Nasrallah in a strike on a residential block in Beirut, after days of heavy air strikes on Lebanon.",
-          "sourceUrl": "https://www.aljazeera.com/news/2024/10/2/timeline-the-key-moments-that-led-to-irans-missile-attacks-on-israel"
+          "sourceUrl": "https://www.aljazeera.com/news/2024/10/2/timeline-the-key-moments-that-led-to-irans-missile-attacks-on-israel",
+          "otherSourceUrls": [
+            "https://gulfnews.com/world/mena/israel-iran-tensions-key-dates-since-october-7-attack-1.104266986"
+          ]
         },
         {
           "date": "2024-10-01",
           "text": "On the evening of 1 October Iran fires at least 180 ballistic missiles at Israel. Iran says it is answering the killings of Hamas, Hezbollah and Revolutionary Guard leaders.",
-          "sourceUrl": "https://www.pbs.org/newshour/world/israel-says-it-launched-strikes-on-military-targets-in-iran-after-explosions-heard-near-tehran"
+          "sourceUrl": "https://www.pbs.org/newshour/world/israel-says-it-launched-strikes-on-military-targets-in-iran-after-explosions-heard-near-tehran",
+          "otherSourceUrls": [
+            "https://iranprimer.usip.org/node/13116?page=27"
+          ]
         },
         {
           "date": "2024-10-26",
@@ -117,7 +129,10 @@
         {
           "date": "2025-06-13",
           "text": "Israel strikes Iran, including the Natanz enrichment plant and the Isfahan nuclear complex, during a period of US-Iran nuclear talks. Iran answers with drones and missiles.",
-          "sourceUrl": "https://www.aljazeera.com/news/2025/6/24/is-the-12-day-israel-iran-war-really-over-and-who-gained"
+          "sourceUrl": "https://www.aljazeera.com/news/2025/6/24/is-the-12-day-israel-iran-war-really-over-and-who-gained",
+          "otherSourceUrls": [
+            "https://www.thenationalnews.com/news/mena/2025/06/24/israel-iran-conflict-how-did-things-get-here"
+          ]
         },
         {
           "date": "2025-06-22",
@@ -171,7 +186,10 @@
         {
           "date": "2026-02-06",
           "text": "Iran and the US hold indirect talks in Oman. Iran's foreign minister calls them a good start. The US wants Iran to give up enrichment fully and to discuss missiles and allied groups. Iran says only the nuclear programme is on the table.",
-          "sourceUrl": "https://www.aljazeera.com/news/2026/2/6/iran-us-hold-talks-in-oman-as-fears-of-war-hang-over-region"
+          "sourceUrl": "https://www.aljazeera.com/news/2026/2/6/iran-us-hold-talks-in-oman-as-fears-of-war-hang-over-region",
+          "otherSourceUrls": [
+            "https://www.dawn.com/news/1971383"
+          ]
         }
       ],
       "media": []
@@ -233,7 +251,10 @@
         {
           "date": "2026-04-12",
           "text": "After the Islamabad talks fail, President Trump announces a naval blockade. It takes effect on 13 April. US Central Command says it applies to ships going to or from Iranian ports.",
-          "sourceUrl": "https://www.centcom.mil/MEDIA/PUBLIC-RELEASES/Article/4457255/us-to-blockade-ships-entering-or-exiting-iranian-ports/"
+          "sourceUrl": "https://www.centcom.mil/MEDIA/PUBLIC-RELEASES/Article/4457255/us-to-blockade-ships-entering-or-exiting-iranian-ports/",
+          "otherSourceUrls": [
+            "https://www.dawn.com/news/1991295"
+          ]
         },
         {
           "date": null,
@@ -248,7 +269,12 @@
         {
           "date": "2026-06-17",
           "text": "The US and Iran sign a 14-point memorandum of understanding. Outlets differ on who signed it: Al Jazeera says Presidents Pezeshkian and Trump did so electronically. It opens a 60-day window to negotiate a wider deal on the nuclear programme, sanctions and the strait.",
-          "sourceUrl": "https://www.aljazeera.com/amp/news/2026/8/17/us-iran-memorandum-of-understanding-expires-how-and-why-it-fell-apart"
+          "sourceUrl": "https://www.aljazeera.com/amp/news/2026/8/17/us-iran-memorandum-of-understanding-expires-how-and-why-it-fell-apart",
+          "otherSourceUrls": [
+            "https://www.goodmorningamerica.com/news/story/us-iran-ceasefire-mou-broke-timeline-134622392",
+            "https://www.armscontrol.org/act/2026-07/news/fighting-mars-us-iranian-pledges-end-war-restart-nuclear-talks",
+            "https://www.newsweek.com/us-iran-strikes-threaten-peace-deal-full-timeline-of-violation-claims-12132032"
+          ]
         }
       ],
       "media": []
