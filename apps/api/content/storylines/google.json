@@ -276,8 +276,11 @@
         },
         {
           "date": "2023-02-08",
-          "text": "In a livestream demo Bard gave a wrong answer about the James Webb Space Telescope. Alphabet's share price fell about 8 percent that day, and news outlets put the loss at roughly $100 billion in market value.",
-          "sourceUrl": "https://www.aljazeera.com/economy/2023/2/8/google-shares-tank-8-as-ai-chatbot-bard-flubs-answer-in-ad"
+          "text": "An advert for Bard posted on Twitter showed it giving a wrong answer about the James Webb Space Telescope, hours before a launch event in Paris. Alphabet's shares fell about 8 percent that day, and as much as 9 percent at one point, NPR reported. The company lost about $100 billion in market value.",
+          "sourceUrl": "https://www.aljazeera.com/economy/2023/2/8/google-shares-tank-8-as-ai-chatbot-bard-flubs-answer-in-ad",
+          "otherSourceUrls": [
+            "https://www.npr.org/2023/02/09/1155650909/google-chatbot--error-bard-shares"
+          ]
         },
         {
           "date": "2023-12-06",

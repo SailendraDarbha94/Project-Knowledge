@@ -117,7 +117,10 @@ and scope, and today's date.
    the first (a syndicated copy, or an article quoting it as its source). It must
    support the whole point: the event, the date and each number. Do this first for
    large or disputed claims: casualty figures, sums of money, who did what. Leave the
-   field out when you found nobody else, rather than guess.
+   field out when you found nobody else, rather than guess. One exception: where the
+   point itself says that two outlets differ on a detail and names them, the second
+   outlet's page goes here too, so that a reader can open both. It must still report
+   the same event and date.
 6. **Check dates.** Give the exact day where sources give one. Otherwise set `date` to
    `null` and say the month or year in the text.
 7. **For an active storyline, the last node is where things stand today.** Search

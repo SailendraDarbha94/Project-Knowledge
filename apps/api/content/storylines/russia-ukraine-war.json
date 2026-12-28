@@ -119,8 +119,11 @@
         },
         {
           "date": "2026-07-23",
-          "text": "The EU adopted its 21st sanctions package. It adds 218 listings, widens bans on Russian banks and crypto services, and adds 41 shadow-fleet vessels. It also pauses automatic changes to the oil price cap until July 2027.",
-          "sourceUrl": "https://finance.ec.europa.eu/news/eu-adopts-21st-package-sanctions-against-russia-2026-07-23_en"
+          "text": "The EU adopted its 21st sanctions package. The European Commission counts 218 new listings; the law firm Steptoe counts 216 for Russia and two for Belarus. The package widens bans on Russian banks and crypto services, adds 41 shadow-fleet vessels and pauses automatic changes to the oil price cap until July 2027.",
+          "sourceUrl": "https://finance.ec.europa.eu/news/eu-adopts-21st-package-sanctions-against-russia-2026-07-23_en",
+          "otherSourceUrls": [
+            "https://www.steptoe.com/en/news-publications/international-compliance-blog/eu-council-adopts-21st-sanctions-package-against-russia.html"
+          ]
         },
         {
           "date": "2026-11-18",
@@ -315,8 +318,11 @@
       "points": [
         {
           "date": "2026-08-13",
-          "text": "The UN monitoring mission reported at least 437 civilians killed and 2,610 injured in Ukraine in July 2026, the most casualties in a month since March 2022. It counts at least 16,874 civilians killed since February 2022. Russian authorities reported 79 killed in Russia, which the UN could not verify.",
-          "sourceUrl": "https://news.un.org/en/story/2026/08/1168134"
+          "text": "UN monitors reported at least 437 civilians killed and 2,610 injured in Ukraine in July 2026, the most killed or injured in a month since March 2022. Al Jazeera reported the deaths as the most since May 2022. The UN counts at least 16,874 killed since February 2022 and could not verify 79 deaths reported inside Russia.",
+          "sourceUrl": "https://news.un.org/en/story/2026/08/1168134",
+          "otherSourceUrls": [
+            "https://www.aljazeera.com/news/2026/8/13/civilian-deaths-in-ukraine-in-july-hit-highest-level-since-may-2022-un"
+          ]
         },
         {
           "date": "2026-10-11",

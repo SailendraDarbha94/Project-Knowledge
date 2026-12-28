@@ -295,6 +295,7 @@ const KNOWN: readonly (readonly [string, OutletKind, ...string[]])[] = [
   ['Gibson Dunn', 'other', 'gibsondunn.com'],
   ['Lewis Silkin', 'other', 'lewissilkin.com'],
   ['Renaissance Capital', 'other', 'renaissancecapital.com'],
+  ['Steptoe', 'other', 'steptoe.com'],
   ['Warfare History Network', 'other', 'warfarehistorynetwork.com'],
 ];
 

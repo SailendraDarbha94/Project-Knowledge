@@ -565,8 +565,10 @@ the app.
   fact. A point carries those in `otherSourceUrls`, beside the `sourceUrl` it rests on.
   A first research pass (December 2026) added further outlets to 82 of the 486 drafted
   points, in every storyline; a page was added only after opening it and finding the
-  point's event, date and numbers there. Most points still have one source, and the
-  brief for drafting and fact-checking agents asks for second sources.
+  point's event, date and numbers there. Five points where a second outlet said
+  something different were then reworded to say who reports what, and cite both
+  outlets. Most points still have one source, and the brief for drafting and
+  fact-checking agents asks for second sources.
 
 The meter counts and names. It does not say that a page is right, or that it says what
 the point claims: that is what review is for (below).

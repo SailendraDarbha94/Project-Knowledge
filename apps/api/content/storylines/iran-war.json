@@ -263,8 +263,11 @@
         },
         {
           "date": "2026-06-14",
-          "text": "A Pakistan-mediated interim deal is agreed. It covers reopening the Strait of Hormuz, an end to fighting between Hezbollah and Israel in Lebanon, and a 60-day halt to hostilities.",
-          "sourceUrl": "https://www.cfr.org/global-conflict-tracker/conflict/confrontation-between-united-states-and-iran"
+          "text": "A Pakistan-mediated interim deal between the US and Iran is agreed. It covers reopening the Strait of Hormuz and an end to fighting, including in Lebanon. The Council on Foreign Relations describes a 60-day halt to hostilities; the Arms Control Association says the 60 days are for negotiating a final deal.",
+          "sourceUrl": "https://www.cfr.org/global-conflict-tracker/conflict/confrontation-between-united-states-and-iran",
+          "otherSourceUrls": [
+            "https://www.armscontrol.org/act/2026-07/news/fighting-mars-us-iranian-pledges-end-war-restart-nuclear-talks"
+          ]
         },
         {
           "date": "2026-06-17",

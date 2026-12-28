@@ -272,8 +272,11 @@
       "points": [
         {
           "date": "2025-05-31",
-          "text": "India's chief of defence staff, General Anil Chauhan, told Reuters that India lost aircraft early in the fighting but gave no numbers. Pakistan says it downed six Indian planes, at least three of them Rafales, and says it lost none. India says it struck Pakistani air bases on 7, 8 and 10 May.",
-          "sourceUrl": "https://www.arabnews.pk/pakistan/india-lost-fighter-jets-in-recent-conflict-with-pakistan-indian-defense-chief-confirms-2602855"
+          "text": "India's top general, Anil Chauhan, told Reuters that India lost aircraft early on but gave no number. He said India hit Pakistani air bases on 7, 8 and 10 May. Pakistan said it downed six Indian planes, which he told Bloomberg was wrong; a Pakistani official later told Al Jazeera five. Pakistan says it lost none.",
+          "sourceUrl": "https://www.arabnews.pk/pakistan/india-lost-fighter-jets-in-recent-conflict-with-pakistan-indian-defense-chief-confirms-2602855",
+          "otherSourceUrls": [
+            "https://www.aljazeera.com/news/2025/6/1/india-general-admits-jet-losses-in-clash-with-pakistan-heres-what-he-said"
+          ]
         },
         {
           "date": "2026-04-26",
