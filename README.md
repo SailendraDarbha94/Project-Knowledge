@@ -70,8 +70,9 @@ zoomed with two; storylines, entries with their sources and causes, and tags; si
 with the same accounts as the website, and [trees of your own](#your-own-trees); and, on
 an entry, "Add new info" and "Suggest edit", which wait for review as they do on the
 website.
-**It has been run in a browser and bundled for both phones, but not yet opened on a real
-phone**; `docs/ARCHITECTURE.md` section 8 says what that leaves unknown.
+**It has been run in a browser and bundled for both phones. The first try in Expo Go, on
+29 December 2026, stopped as the app started; that is fixed, but nobody has yet seen it
+draw on a real phone**; `docs/ARCHITECTURE.md` section 8 says what that leaves unknown.
 
 #### Sign-in in the mobile app
 

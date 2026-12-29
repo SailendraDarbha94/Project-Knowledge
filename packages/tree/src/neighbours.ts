@@ -24,17 +24,8 @@ import {
   type TreeSnapshot,
 } from '@yggdrasil/shared';
 import { CatmullRomCurve3, QuadraticBezierCurve3, Vector3 } from 'three';
-import {
-  arcFraction,
-  DEG,
-  fan,
-  lerp,
-  randomFor,
-  TOWARD_VIEWER,
-  UP,
-  type PlacedBranch,
-  type PlacedNode,
-} from './layout.js';
+import { arcFraction, DEG, fan, lerp, randomFor, TOWARD_VIEWER, UP } from './basics.js';
+import type { PlacedBranch, PlacedNode } from './layout.js';
 
 /**
  * The shape of the view a tree is drawn in. A wide one has room beside the

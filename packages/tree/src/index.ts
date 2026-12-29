@@ -7,6 +7,7 @@
  * the same place and looks the same in each. Nothing here touches a browser
  * or a phone: it needs three.js and nothing else.
  */
+export * from './basics.js';
 export * from './layout.js';
 export * from './neighbours.js';
 export * from './focus.js';

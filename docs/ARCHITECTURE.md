@@ -557,8 +557,24 @@ server answering Expo Go's request for the app; and every screen in a browser at
 size, where React Native's views run through `react-native-web` and the scene through
 the browser's WebGL, with one-finger and two-finger gestures sent as touch events.
 
-**Not checked: the app on a phone.** The container cannot run an iPhone or Android
-emulator. So these are still open, in order of how likely they are to need work:
+**The first try on a phone (29 December 2026) stopped as the app started**, in Expo Go
+on an iPhone: "[runtime not ready]: TypeError: undefined is not a function". three.js is
+an ES module, and what it still hands to `require('three')` is a small file that warns
+through Node's `process.emitWarning` before passing the ES module on. React Three
+Fiber's build for phones asks for three that way, and a phone has no such function. A
+browser never met it, and bundling does not run the code, which is why both checks above
+passed. `apps/mobile/metro.config.js` now answers every request for `three` with the ES
+module, and `test/bundling.spec.ts` holds it there.
+
+To find it, and to see that nothing else stops the start, the iOS bundle was run in
+Hermes itself, the JavaScript engine of Expo Go: built from the tag React Native names
+in `sdks/hermes-engine/version.properties`, with stand-ins for what the phone provides
+(native modules, views, timers, the network). With the fix the whole bundle loads, the
+first screen asks the API on the computer for the Now tree, lays it out and mounts the
+3D view. That is as far as it goes without a phone: the stand-ins draw nothing.
+
+**Still not checked: the app drawing on a phone.** The container cannot run an iPhone or
+Android emulator. So these are still open, in order of how likely they are to need work:
 
 1. Whether `expo-gl` draws the scene as the browser does. The scene keeps to the plain
    parts of WebGL for that reason: no render targets, no float textures, no
