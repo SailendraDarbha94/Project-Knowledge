@@ -641,9 +641,11 @@ day, because reaching 1914 from today takes many swipes.
   Android), which waits for store builds.
 - Push notifications. What grew on a followed storyline is on a card when the app is
   opened, and in the digest email.
-- Store builds. Nothing is set up for them: no bundle identifiers, no EAS project, no
-  icons beyond Expo's placeholders. A store build also needs the API hosted somewhere
-  public (section 7), and its own `EXPO_PUBLIC_FIREBASE_*` values.
+- Store builds. Set up on 31 December 2026 (`apps/mobile/eas.json`; README, "A build for
+  the App Store") and never run. Still missing: bundle identifiers, which wait for a
+  domain; an EAS project; icons beyond Expo's placeholders; and the API hosted somewhere
+  public (section 7). A build for a store stops if it is not given that address, the
+  website's and its own `EXPO_PUBLIC_FIREBASE_*` values.
 - Tablets and landscape. The app is locked upright and uses the phone layout on a tablet.
 
 ### Later

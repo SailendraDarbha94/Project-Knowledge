@@ -9,7 +9,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "eas-build-post-install": "pnpm --filter @yggdrasil/shared --filter @yggdrasil/tree build"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",

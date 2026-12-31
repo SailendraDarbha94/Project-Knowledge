@@ -1,0 +1,18 @@
+{
+  "cli": {
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "production": {
+      "node": "22.24.0",
+      "pnpm": "9.15.4",
+      "distribution": "store",
+      "autoIncrement": true,
+      "environment": "production",
+      "env": {}
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

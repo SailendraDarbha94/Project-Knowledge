@@ -97,6 +97,49 @@ A build that goes to a store has no website file beside it. Give it the four val
 `EXPO_PUBLIC_FIREBASE_*` variables instead (see `apps/mobile/.env.example`); when set,
 they win over the website's.
 
+#### A build for the App Store
+
+A store build is made by Expo's build service, EAS, on its own machines, so the Mac needs
+no Xcode. **This was set up on 31 December 2026 and has never been run: no build has been
+made yet.** Three things are still missing before the first one:
+
+- **A bundle identifier**: `ios.bundleIdentifier` in `apps/mobile/app.json`, and
+  `android.package` for Google Play. It is the app's permanent name at Apple and cannot be
+  changed after the first upload, so it waits for the domain.
+- **Where the servers are.** Put these under `build.production.env` in
+  `apps/mobile/eas.json`: `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SITE_URL` and the four
+  `EXPO_PUBLIC_FIREBASE_*` values. All six are public by design. A build for the store
+  stops before it starts without them, or with an address that is not `https://` or that
+  names your own computer, and says which one is wrong (`apps/mobile/app.config.js`).
+  Otherwise it would build, upload, and then show everybody who installs it that it
+  cannot reach anything.
+- **A real icon.** `apps/mobile/assets/icon.png` is still Expo's placeholder.
+
+Then, in `apps/mobile`:
+
+```bash
+npm install --global eas-cli
+eas login       # with a free account from expo.dev
+eas init        # once: writes the project's id into app.json; commit that change
+eas build --platform ios --profile production
+eas submit --platform ios --latest
+```
+
+The first `eas build` asks for your Apple ID and makes the signing certificate itself.
+`eas submit` uploads the build to App Store Connect, where it shows in TestFlight some
+minutes later; install it from there on a phone before sending it to review.
+
+What is already set: version 1.0.0, with EAS counting the build number up at every build
+(`appVersionSource` and `autoIncrement` in `eas.json`); the answer to Apple's question
+about encryption (`usesNonExemptEncryption: false`, since the app only uses HTTPS); and
+iPhone only (`supportsTablet: false`), because the app has no tablet layout, and with
+tablet support on Apple asks for iPad screenshots and reviews the app on one.
+
+The build machine starts from a fresh checkout, so before the app is bundled it builds the
+two packages the app shares with the website (`eas-build-post-install` in
+`apps/mobile/package.json`). When the app starts to depend on another package of this
+repository, add it there; a test fails until you do.
+
 ### Other commands
 
 All from the repo root:
